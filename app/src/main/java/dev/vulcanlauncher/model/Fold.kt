@@ -17,11 +17,11 @@ fun innerScreen(context: Context, looks: Looks) =
 
 fun useInnerLayout(on: Boolean, foldable: Boolean, smallestWidthDp: Int) = on && foldable && smallestWidthDp >= 600
 
-/**
- * The unfolded grid is two folded ones side by side, so a widget keeps its size. ponytail: capped at the 12 columns the
- * grid setting allows, so from 7 columns up the halves aren't equal.
- */
-fun innerCols(cols: Int) = (cols * 2).coerceAtMost(12)
+/** The unfolded grid is two folded ones side by side, so a widget keeps its size and the halves are equal. */
+fun innerCols(cols: Int) = cols * 2
+
+/** The unfolded app drawer holds at least this many columns. */
+const val INNER_DRAWER_COLS = 7
 
 /** The unfolded dock holds at least this many, so there's room beside a usual dock's five. */
 const val INNER_DOCK_COLS = 7

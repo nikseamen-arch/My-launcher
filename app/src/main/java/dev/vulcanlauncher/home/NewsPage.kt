@@ -287,17 +287,20 @@ fun MainActivity.buildNewsPage(): NowPanel {
         bar.addView(chips)
         val stories = all.filter { NewsCache.category == null || it.category == NewsCache.category }
         val summarised = if (looks.on("newsSummary")) summaryStories(stories) else emptyList()
-        val top = listOfNotNull(hero(stories.first()), summarised.takeIf { it.isNotEmpty() }?.let(::summaries))
+        val lead = hero(stories.first())
+        val summary = summarised.takeIf { it.isNotEmpty() }?.let(::summaries)
         val rows = stories.drop(1).map(::row)
-        // Unfolded: the lead on the left, the list on the right.
+        // Unfolded: the lead and the list on the left, the summary on the right; without one, the list moves there.
         if (resources.configuration.screenWidthDp >= 600) {
+            val left = if (summary != null) listOf(lead) + rows else listOf(lead)
+            val right = if (summary != null) listOf(summary) else rows
             body.addView(
                 LinearLayout(this).apply {
-                    addView(column(top), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad * 3 / 4 })
-                    addView(column(rows), LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(column(left), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad * 3 / 4 })
+                    addView(column(right), LinearLayout.LayoutParams(0, -2, 1f))
                 },
             )
-        } else (top + rows).forEach(body::addView)
+        } else (listOfNotNull(lead, summary) + rows).forEach(body::addView)
     }
 
     fun load() {

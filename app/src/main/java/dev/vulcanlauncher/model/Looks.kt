@@ -1279,6 +1279,10 @@ class Looks(context: Context) {
     }
         .getOrDefault(android.graphics.Color.WHITE)
 
+    /** The portrait drawer columns on this screen. */
+    val drawerColsHere
+        get() = int("drawerCols").let { if (inner) maxOf(it, INNER_DRAWER_COLS) else it }
+
     /** Set with [Store.useInner]: the grid is then the unfolded screen's. */
     var inner = false
 

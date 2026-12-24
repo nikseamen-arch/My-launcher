@@ -446,7 +446,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         CONTRIBUTORS_PAGE -> contributorsPage(list)
         else -> settingsCategory(page, list)
     }
-    val maxW = (640 * dp).roundToInt()
+    // The front page's two columns need more room than a list does.
+    val maxW = ((if (page == "" && twoColumns()) 900 else 640) * dp).roundToInt()
     val container =
         object : android.widget.FrameLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -622,6 +623,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
     }
 }
 
+private fun SettingsActivity.twoColumns() = home.store.inner && resources.configuration.screenWidthDp >= 600
+
 /** Builds the settings home into [page]; returns the search: given a query, its matches replace the page. */
 private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit {
     val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -678,13 +681,25 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                 showPage(name)
             }
         }
+    // The unfolded screen of a foldable: the name on top, then the two panels side by side.
+    val wide = twoColumns()
+    val (first, second) =
+        if (!wide) list to list
+        else {
+            list.addView(nameplate())
+            val columns = List(2) { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
+            list.addView(
+                LinearLayout(this).apply { columns.forEach { addView(it, LinearLayout.LayoutParams(0, -2, 1f)) } },
+            )
+            columns[0] to columns[1]
+        }
     panel(
-        list,
+        first,
         getString(R.string.settings),
         listOf(HOME, DRAWER, FOLDERS, LOOK, SEARCH_GROUP, GESTURES, NOW, BADGES).map(::category),
     )
     panel(
-        list,
+        second,
         getString(R.string.panel_launcher),
         listOf(
             listItem(
@@ -747,7 +762,7 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
         ),
     )
     // Name and version close the page: the settings themselves come first.
-    list.addView(nameplate())
+    if (!wide) list.addView(nameplate())
     return search
 }
 

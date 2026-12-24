@@ -5977,7 +5977,7 @@
     "format": {
       "const": "vulcan-backup-2"
     },
-    "foldHome": {"description": "The unfolded screen's own home, on foldables with settings.foldLayout on. Its grid is twice settings.cols wide, up to 12.", "additionalProperties": false, "type": "object", "properties": {"sub": {"description": "2 when positions and sizes count half cells (settings.subgrid on).", "enum": [1, 2]}, "pages": {"description": "How many home pages there are. Wins over settings.pages, which is kept for older versions of Vulcan.", "type": "integer", "minimum": 1, "maximum": 9}, "defaultPage": {"description": "The page the Home button goes to, 0 for the first. Wins over settings.defaultPage.", "type": "integer", "minimum": 0, "maximum": 8}, "items": {"type": "array", "items": {"$ref": "#/$defs/item"}}}},
+    "foldHome": {"description": "The unfolded screen's own home, on foldables with settings.foldLayout on. Its grid is twice settings.cols wide.", "additionalProperties": false, "type": "object", "properties": {"sub": {"description": "2 when positions and sizes count half cells (settings.subgrid on).", "enum": [1, 2]}, "pages": {"description": "How many home pages there are. Wins over settings.pages, which is kept for older versions of Vulcan.", "type": "integer", "minimum": 1, "maximum": 9}, "defaultPage": {"description": "The page the Home button goes to, 0 for the first. Wins over settings.defaultPage.", "type": "integer", "minimum": 0, "maximum": 8}, "items": {"type": "array", "items": {"$ref": "#/$defs/item"}}}},
     "home": {
       "additionalProperties": false,
       "type": "object",

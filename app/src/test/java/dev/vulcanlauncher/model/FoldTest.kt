@@ -17,7 +17,7 @@ class FoldTest {
     @Test
     fun theUnfoldedGridIsTwoFoldedOnes() {
         assertEquals(10, innerCols(5))
-        assertEquals(12, innerCols(8))
+        assertEquals(16, innerCols(8))
     }
 
     @Test

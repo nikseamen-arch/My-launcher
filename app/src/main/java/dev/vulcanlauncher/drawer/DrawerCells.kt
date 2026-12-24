@@ -20,7 +20,7 @@ fun drawerGrid(cols: Int, rows: Int, land: String, w: Int, h: Int): Pair<Int, In
 
 private fun drawerGrid(looks: Looks, dm: android.util.DisplayMetrics) =
     drawerGrid(
-        looks.int("drawerCols"),
+        looks.drawerColsHere,
         looks.int("drawerRows"),
         looks.str("drawerGridLand"),
         dm.widthPixels,
