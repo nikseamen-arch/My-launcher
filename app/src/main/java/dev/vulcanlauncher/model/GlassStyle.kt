@@ -16,11 +16,13 @@ data class GlassStyle(
     val dark: Boolean,
     /** How much the wallpaper under home is darkened (%); no theme dims by itself. */
     val dim: Int = 0,
+    /** The quieter text on the glass. */
+    val quiet: Int = if (dark) 0xD1D1D6 else 0x505055,
 )
 
 val GLASS_THEMES =
     mapOf(
-        "graphite" to GlassStyle(0x191B20, 82, 18, 12, 0.7f, 8, 24, 30, true),
+        "graphite" to GlassStyle(0x191B20, 82, 18, 12, 0.7f, 8, 24, 30, true, quiet = 0xB8BAC2),
         "smoked" to GlassStyle(0x393B42, 60, 30, 24, 0.8f, 18, 24, 30, true),
         "frost" to GlassStyle(0xF2F3F7, 76, 36, 55, 0.8f, 15, 24, 30, false),
     )

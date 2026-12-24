@@ -42,6 +42,22 @@ fun readsOnGlass(logo: IntArray, glass: Int): Boolean {
     return solid > 0 && clear * 5 >= solid * 4
 }
 
+/** Part of an icon's square that solid pixels must cover to count as a plate of its own. */
+private const val PLATE_COVER = 0.6f
+
+/** Whether these pixels already are a plate with a logo on it: glass behind it would be a frame inside a frame. */
+fun isPlate(px: IntArray): Boolean = px.isNotEmpty() && px.count { it ushr 24 > 200 } >= px.size * PLATE_COVER
+
+/** Whether [icon] brings its own plate: a legacy picture, or an adaptive foreground, that fills its square. */
+fun hasOwnPlate(icon: Drawable): Boolean {
+    val adaptive = icon as? AdaptiveIconDrawable
+    val logo = if (adaptive != null) adaptive.foreground else icon
+    // The adaptive layer's visible window is the 32px sample; a legacy icon is its whole picture.
+    val bounds = if (adaptive != null) Rect(-8, -8, 40, 40) else Rect(0, 0, 32, 32)
+    val old = logo?.let { Rect(it.bounds) }
+    return isPlate(sample(logo, bounds)).also { old?.let { logo.bounds = it } }
+}
+
 /**
  * The colour of an icon's glass: the theme's own, unless the icon's background [plate] is coloured, or its [logo] would
  * fade into the theme's glass; then the glass takes the background's colour.

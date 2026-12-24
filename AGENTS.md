@@ -52,3 +52,4 @@ tools/check.sh
   - **After a release ships:** Pull `origin/main` (including CI's release commit) and merge `main` into active local branches so ongoing work stays current and avoids drift.
 - **Git & worktree hygiene:** Check `git worktree list` before committing or pushing so you never confuse a feature checkout with `main`. Stage files explicitly (never `git add -A`, as untracked scratch folders may exist), and clean up merged feature branches and temporary worktrees.
 - `minSdk 26`, `targetSdk 36`, Java/Kotlin target 17.
+- Glass comes from `glassStyle()` (`model/GlassStyle.kt`), animation times from `Motion.ms()` (`model/Motion.kt`); update `PROJECT.md` and `CHANGELOG.md` with user-visible changes.

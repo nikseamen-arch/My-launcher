@@ -31,4 +31,13 @@ class GlassIconTest {
         assertEquals(smoked, backingColor(black, logo(white), smoked))
         assertEquals(smoked, backingColor(null, logo(white), smoked))
     }
+
+    @Test
+    fun aFilledSquareIsItsOwnPlate() {
+        val filled = IntArray(100) { if (it < 75) black else 0 }
+        val logoOnly = IntArray(100) { if (it < 35) white else 0 }
+        assertTrue(isPlate(filled))
+        assertFalse(isPlate(logoOnly))
+        assertFalse(isPlate(IntArray(0)))
+    }
 }

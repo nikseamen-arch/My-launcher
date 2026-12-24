@@ -52,7 +52,7 @@ val GlassStyle.ink
     get() = (if (dark) 0xFFF7F7F9 else 0xFF151518).toInt()
 
 val GlassStyle.inkQuiet
-    get() = (if (dark) 0xFFD1D1D6 else 0xFF505055).toInt()
+    get() = 0xFF000000.toInt() or quiet
 
 /** Labels that stand out from the text: cool blue on the dark glasses, plain dark on Light Frost. */
 val GlassStyle.inkAccent

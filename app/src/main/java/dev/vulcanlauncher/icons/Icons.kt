@@ -980,7 +980,7 @@ fun snapshot(w: Int, h: Int, draw: (Canvas) -> Unit): Bitmap {
  * Vulcan's APK mtime keeps the disk cache warm across ordinary app updates, avoiding a 15–30 MB `.apk mmap` burst from
  * re-opening every installed app's APK on the first launch after an update.
  */
-private const val ICON_CACHE_VERSION = 2
+private const val ICON_CACHE_VERSION = 3
 
 /**
  * Each app's finished icon and label on disk, as Launcher3's IconCache keeps them. Asking the app itself opens its APK,
@@ -1383,7 +1383,7 @@ class Icons(private val context: Context, private val looks: Looks, glass: Boole
      * seen as drawn, only by "always"), then [drawn].
      */
     private fun finished(icon: Drawable, fromPack: Boolean): Drawable {
-        if (backing != null)
+        if (backing != null && !hasOwnPlate(icon))
             return flat(GlassIcon(icon, looks.str("shape"), backing, context.resources.displayMetrics.density))
         if (icon is AdaptiveIconDrawable) return drawn(icon)
         val reshape = looks.str("reshape")
