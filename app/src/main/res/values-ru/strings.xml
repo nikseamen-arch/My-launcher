@@ -1488,4 +1488,9 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="set_glassEdgeWidth">Толщина окантовки</string>
     <string name="set_glassRadius">Скругление</string>
     <string name="set_glassShadow">Тень</string>
+    <string name="set_newsChips">Панель категорий</string>
+    <string name="set_newsSummary">AI-резюме</string>
+    <string name="set_newsSummary_info">Показывается, когда в Premium News есть резюме</string>
+    <string name="news_expand">Показать резюме полностью</string>
+    <string name="news_collapse">Свернуть</string>
 </resources>

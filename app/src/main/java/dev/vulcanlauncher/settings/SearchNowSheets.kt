@@ -124,7 +124,23 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                 applyChoice(master, if (i == 0) "news" else "on")
                 refresh()
             }
-    panel(list, null, listOfNotNull(masterRow, content, colorsLink()))
+    val news = looks.str("nowPage") == "news"
+    val newsRows =
+        if (!news) emptyList()
+        else
+            listOf("newsChips", "newsSummary").map { key ->
+                val c = choiceOf(key)!!
+                sheetToggle(
+                        title = getString(c.title),
+                        summary = if (c.info != 0) getString(c.info) else null,
+                        checked = looks[c] == "on",
+                        enabled = true,
+                    ) { on ->
+                        applyChoice(c, if (on) "on" else "off")
+                    }
+                    .apply { tag = c.key }
+            }
+    panel(list, null, listOfNotNull(masterRow, content) + newsRows + colorsLink())
 
     val cardRows = NOW_CARD_KEYS.flatMap { key ->
         val c = choiceOf(key)!!

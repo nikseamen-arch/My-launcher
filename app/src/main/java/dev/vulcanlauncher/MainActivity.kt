@@ -120,7 +120,7 @@ import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.onHold
 import dev.vulcanlauncher.ui.glass
-import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.GlassBox
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.well
@@ -604,6 +604,7 @@ class MainActivity : VulcanActivity() {
      */
     private fun teardown() {
         cutTouch()
+        if (::dockBox.isInitialized) dockBox.semBlur(0, 0, 0f) // the old dock's blur goes with it
         overlays.closeAll()
         folderFx.clearOpenFolder()
         drag.reset()
@@ -868,7 +869,7 @@ class MainActivity : VulcanActivity() {
                 onScroll = { if (deferredItems.isNotEmpty() && it != dock.current.toFloat()) flushDeferredRender() }
             }
         dockBox =
-            LinearLayout(this).apply {
+            GlassBox(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (looks.dockOn) View.VISIBLE else View.GONE
                 // Landscape: the dock is a column down the right edge; its search bar moves under the pages.
@@ -888,9 +889,7 @@ class MainActivity : VulcanActivity() {
                 // with a recessed channel that the icons sit in.
                 val glass = glass()
                 if (glass != null && bg != DockBg.NONE) {
-                    glassSurface(this, glass, (glass.radius + 8) * dp)
-                    elevation = glass.shadow * 16 / 100f * dp
-                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    glass(this@MainActivity, glass, (glass.radius + 8) * dp)
                 } else if (bg == DockBg.HOUSING) {
                     val c = themed("dockColor", m3.surface)
                     val hasSearchInDock = !landscape && (search == "dockAbove" || search == "dockBelow")

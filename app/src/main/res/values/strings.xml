@@ -1427,4 +1427,9 @@
     <string name="set_glassEdgeWidth">Edge width</string>
     <string name="set_glassRadius">Corner rounding</string>
     <string name="set_glassShadow">Shadow</string>
+    <string name="set_newsChips">Category bar</string>
+    <string name="set_newsSummary">AI summary</string>
+    <string name="set_newsSummary_info">Shown when Premium News has summaries</string>
+    <string name="news_expand">Show full summaries</string>
+    <string name="news_collapse">Show less</string>
 </resources>

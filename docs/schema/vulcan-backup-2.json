@@ -307,6 +307,8 @@
         {
           "keys": [
             "nowPage",
+            "newsChips",
+            "newsSummary",
             "nowClock",
             "nowMedia",
             "nowCalendar",
@@ -2064,6 +2066,46 @@
           ],
           "description": "Look & feel. Needs Android 12+ Values: on (On), off (Off).",
           "title": "Blur the home screen behind panels"
+        },
+        "newsChips": {
+          "default": "on",
+          "x-names": {
+            "off": "Off",
+            "on": "On"
+          },
+          "anyOf": [
+            {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "Now page. Values: on (On), off (Off).",
+          "title": "Category bar"
+        },
+        "newsSummary": {
+          "default": "on",
+          "x-names": {
+            "off": "Off",
+            "on": "On"
+          },
+          "anyOf": [
+            {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "Now page. Values: on (On), off (Off).",
+          "title": "AI summary"
         },
         "nowClock": {
           "default": "on",

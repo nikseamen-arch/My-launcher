@@ -949,6 +949,8 @@ val LOOKS =
             listOf(R.string.nowPage_news, R.string.nowPage_cards, R.string.off),
             info = R.string.set_nowPage_info,
         ),
+        onOff(NOW, "newsChips", R.string.set_newsChips, true),
+        onOff(NOW, "newsSummary", R.string.set_newsSummary, true, R.string.set_newsSummary_info),
         onOff(NOW, "nowClock", R.string.set_nowClock, true),
         onOff(NOW, "nowMedia", R.string.set_nowMedia, true, R.string.set_nowMedia_info),
         onOff(NOW, "nowCalendar", R.string.set_nowCalendar, false, R.string.set_nowCalendar_info),
@@ -1095,7 +1097,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
             ),
         NOW to
             listOf(
-                R.string.sec_general to listOf("nowPage", "@colors"),
+                R.string.sec_general to listOf("nowPage", "newsChips", "newsSummary", "@colors"),
                 R.string.sec_cards to
                     listOf("nowClock", "nowMedia", "nowCalendar", "nowContacts", "nowApps", "@nowCards"),
             ),
