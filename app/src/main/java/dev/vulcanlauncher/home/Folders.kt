@@ -402,8 +402,9 @@ class FolderFx(private val a: MainActivity) {
         val to =
             if (image != null) {
                 val v = image.parent as View
-                cell.ringX = v.left + image.left + image.width / 2f
-                cell.ringY = v.top + image.top + image.height / 2f
+                // The dock's icons may have slid aside (DockInsert).
+                cell.ringX = v.left + v.translationX + image.left + image.width / 2f
+                cell.ringY = v.top + v.translationY + image.top + image.height / 2f
                 cell.ringPaint.color = a.folderTint()
                 image.animate().scaleX(0.88f).scaleY(0.88f).setDuration(200).start()
                 cell.tick()

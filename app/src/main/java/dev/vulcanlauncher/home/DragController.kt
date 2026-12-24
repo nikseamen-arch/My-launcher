@@ -70,6 +70,7 @@ class DragController(private val a: MainActivity) {
     /** Home was built again: the drag, the shrunk page and the extra pages all belonged to the old views. */
     fun reset() {
         cancelEdgeFlip()
+        dockInsert.reset()
         wiggles.forEach { it.cancel() }
         wiggles = emptyList()
         sway?.end()
@@ -166,6 +167,7 @@ class DragController(private val a: MainActivity) {
     lateinit var dropBar: LinearLayout
 
     private var edgeTimer: Runnable? = null
+    private val dockInsert = DockInsert(a)
     private var edgeWs: Workspace? = null
     private var edgeDir = 0
     var dragSource: View? = null
@@ -391,17 +393,21 @@ class DragController(private val a: MainActivity) {
         when (e.action) {
             DragEvent.ACTION_DRAG_LOCATION -> {
                 edgeFlip(if (isDock(cell.page)) a.dock else a.workspace, e.x, cell.width)
-                val merge = a.mergeTarget(cell, e.x, e.y, e.localState)
+                val dock = dockInsert.plan(cell, e.x, e.y, e.localState)
+                val merge = if (dock != null) dock.merge else a.mergeTarget(cell, e.x, e.y, e.localState)
                 a.folderFx.hover(cell, merge)
+                if (dock != null && merge == null) dockInsert.preview(cell, dock) else dockInsert.hold()
                 val stack = a.widgetFlow.stackTarget(cell, e.x, e.y, e.localState)
                 cell.landing =
                     when {
                         stack != null -> Rect(stack.x, stack.y, stack.x + stack.w, stack.y + stack.h)
                         merge != null || !dragMoved -> null
+                        dock != null -> Rect(dock.x, 0, dock.x + 1, 1)
                         else -> landing(cell, e.x, e.y, e.localState)
                     }
             }
             DragEvent.ACTION_DRAG_EXITED -> {
+                dockInsert.reset()
                 a.folderFx.hover(cell, null)
                 cell.landing = null
             }
@@ -613,6 +619,7 @@ class DragController(private val a: MainActivity) {
 
     fun dragEnded() {
         cancelEdgeFlip()
+        dockInsert.reset()
         a.folderFx.clearHover()
         val src = dragSource ?: return // ENDED can fan out to several listeners; first one wins
         dragSource = null
@@ -1001,7 +1008,8 @@ class DragController(private val a: MainActivity) {
     private fun drop(cell: CellLayout, px: Float, py: Float, payload: Any?): Boolean {
         if (!dragMoved) return false
         val child = asChild(payload)
-        val target = a.mergeTarget(cell, px, py, payload)
+        val dock = dockInsert.plan(cell, px, py, payload)
+        val target = if (dock != null) dock.merge else a.mergeTarget(cell, px, py, payload)
         if (child != null && target != null) {
             if (!a.mergeIntoFolder(target, child, payload)) return false
             dropped = true
@@ -1022,7 +1030,8 @@ class DragController(private val a: MainActivity) {
             a.render()
             return true
         }
-        val spot = landing(cell, px, py, payload) ?: return false
+        val spot =
+            if (dock != null) Rect(dock.x, 0, dock.x + 1, 1) else landing(cell, px, py, payload) ?: return false
         val placed =
             (asItem(payload) ?: child ?: return false).copy(
                 page = cell.page,
@@ -1033,7 +1042,11 @@ class DragController(private val a: MainActivity) {
             )
         // Gone from where it came from (its app was removed, its folder changed) since the drag began: placing it would
         // make a second one.
-        val rest = a.detached(a.items, payload) ?: return false
+        val rest =
+            a.detached(a.items, payload)?.map { i ->
+                val to = if (i.page == cell.page) dock?.moves?.get(i.x) else null
+                if (to != null) i.copy(x = to) else i
+            } ?: return false
         dropped = true
         // Where it was in the drawing order, so a widget sent to back stays behind what it overlaps; a new one goes on
         // top.
