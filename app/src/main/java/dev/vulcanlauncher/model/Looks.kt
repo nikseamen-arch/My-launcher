@@ -1292,7 +1292,7 @@ class Looks(context: Context) {
         get() = on("dock")
 
     val dockCols
-        get() = int("dockCols")
+        get() = int("dockCols").let { if (inner) maxOf(it, INNER_DOCK_COLS) else it }
 
     val dockPages
         get() = int("dockPages")

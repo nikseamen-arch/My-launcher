@@ -186,7 +186,7 @@ fun scaleItems(items: List<Item>, factor: Int): List<Item> {
  * whatever size this view has: home's doesn't follow the keyboard, and a caller whose height does must hold it itself,
  * as the drawer's pages do (#151, DrawerCells.kt).
  */
-class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, val transposed: Boolean = false) :
+class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, val transposed: Boolean = false) :
     ViewGroup(context) {
 
     class CellParams(val x: Int, val y: Int, val w: Int, val h: Int) : LayoutParams(0, 0)

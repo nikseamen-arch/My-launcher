@@ -23,6 +23,22 @@ fun useInnerLayout(on: Boolean, foldable: Boolean, smallestWidthDp: Int) = on &&
  */
 fun innerCols(cols: Int) = (cols * 2).coerceAtMost(12)
 
+/** The unfolded dock holds at least this many, so there's room beside a usual dock's five. */
+const val INNER_DOCK_COLS = 7
+
+/** The unfolded dock's icons closed up from the left: it is only as wide as they are, so a gap would sit off centre. */
+fun packDock(items: List<Item>): List<Item> {
+    val at = HashMap<Item, Int>()
+    for (page in items.filter { isDock(it.page) }.groupBy { it.page }.values) {
+        var x = 0
+        for (i in page.sortedBy { it.x }) {
+            at[i] = x
+            x += i.w
+        }
+    }
+    return items.map { i -> at[i]?.takeIf { it != i.x }?.let { i.copy(x = it) } ?: i }
+}
+
 private fun innerKey(key: String) = "inner" + key.replaceFirstChar { it.uppercase() }
 
 private val LAYOUT_KEYS = listOf("items", "version", "sub", "pages", "defaultPage")

@@ -21,6 +21,12 @@ class FoldTest {
     }
 
     @Test
+    fun theUnfoldedDockClosesItsGaps() {
+        val items = listOf(Item(-1, 4, 0, pkg = "b"), Item(-1, 1, 0, pkg = "a"), Item(0, 3, 2, pkg = "home"))
+        assertEquals(listOf(1, 0, 3), packDock(items).map { it.x })
+    }
+
+    @Test
     fun theSecondLayoutSitsBesideTheFirst() {
         val inner = asInner(layoutFile(emptyList(), 1, 2, 1))
         assertEquals("2", inner["innerPages"])

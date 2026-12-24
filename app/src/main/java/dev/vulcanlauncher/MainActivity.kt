@@ -86,6 +86,7 @@ import dev.vulcanlauncher.icons.Icons
 import dev.vulcanlauncher.icons.accessibleActions
 import dev.vulcanlauncher.importer.REPIN_SHORTCUTS
 import dev.vulcanlauncher.model.innerScreen
+import dev.vulcanlauncher.model.packDock
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.AppRepo
@@ -988,6 +989,29 @@ class MainActivity : VulcanActivity() {
             }
     }
 
+    /**
+     * The unfolded screen's dock sits in the middle, as wide as its icons, not the screen. While something is dragged it
+     * shows all its cells, so there is somewhere to drop.
+     */
+    fun sizeDock(dragging: Boolean) {
+        if (!store.inner || landscape) return
+        val lp = dockBox.layoutParams as? LinearLayout.LayoutParams ?: return
+        val used = items.filter { isDock(it.page) }.maxOfOrNull { it.x + it.w } ?: 0
+        val n = if (dragging || used == 0) looks.dockCols else used
+        dockPages.forEach {
+            it.cols = n
+            it.requestLayout()
+        }
+        val cell = dockIconDp() + 20
+        val (padX, _) = dockPaddingOf(looks.str("dockPadding"))
+        // A search bar inside the dock needs room to be one.
+        val searchIn = looks.str("searchBar").startsWith("dock")
+        val wide = ((if (searchIn) maxOf(n, 4) else n) * cell + 2 * padX) * dp
+        lp.width = minOf(wide.toInt(), resources.displayMetrics.widthPixels - (28 * dp).toInt())
+        lp.gravity = Gravity.CENTER_HORIZONTAL
+        dockBox.layoutParams = lp
+    }
+
     /** The pages with what sits under them: indicator, swipe arrow, and in portrait the dock. */
     private var arrowStrip: View? = null
 
@@ -1763,7 +1787,7 @@ class MainActivity : VulcanActivity() {
      */
     fun editLayout(redraw: Boolean = true, automatic: Boolean = false, edit: (PageLayout) -> PageLayout): PageLayout {
         val was = pageLayout
-        val next = edit(was).checked()
+        val next = edit(was).checked().let { if (store.inner) it.copy(items = packDock(it.items)) else it }
         if (next == was) return was
         pageLayout = next
         if (savesNow(automatic, store::layoutReadable)) {
@@ -2048,6 +2072,7 @@ class MainActivity : VulcanActivity() {
         }
         deferredRender = null
         (pages + dockPages).forEach { it.removeAllViews() }
+        sizeDock(dragging = false)
         views.clear()
         viewItems.clear()
         iconViews.clear()

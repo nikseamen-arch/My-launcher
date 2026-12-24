@@ -275,6 +275,7 @@ class DragController(private val a: MainActivity) {
             return
         }
         sway = shadow
+        a.sizeDock(dragging = true)
         if (payload is Item) v.alpha = 0f
         if (a.looks.on("wiggle") && Motion.full)
             wiggles =
@@ -632,6 +633,7 @@ class DragController(private val a: MainActivity) {
         // ConcurrentModificationException in ViewGroup.dispatchDragEvent.
         // A drag that never moved already shows its menu (startDrag); it stays open.
         a.later {
+            a.sizeDock(dragging = false)
             if (!moved && src.isAttachedToWindow) {
                 if (a.homeMenus.menu == null) a.homeMenus.showPopup(src, payload)
             } else {
