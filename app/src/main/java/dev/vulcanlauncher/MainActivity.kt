@@ -41,6 +41,7 @@ import dev.vulcanlauncher.home.Glance
 import dev.vulcanlauncher.home.HomeChrome
 import dev.vulcanlauncher.home.HomeMenus
 import dev.vulcanlauncher.home.HomeRoot
+import dev.vulcanlauncher.home.dropSpan
 import dev.vulcanlauncher.home.Indicator
 import dev.vulcanlauncher.home.LayoutLock
 import dev.vulcanlauncher.home.Lifetime
@@ -990,27 +991,54 @@ class MainActivity : VulcanActivity() {
     }
 
     /**
-     * The unfolded screen's dock sits in the middle, as wide as its icons, not the screen. While something is dragged it
-     * shows all its cells, so there is somewhere to drop.
+     * The unfolded screen's dock sits in the middle, as wide as its icons, not the screen. While [dragged] is over it,
+     * it makes room for that one more, and no other cell.
      */
-    fun sizeDock(dragging: Boolean) {
+    fun sizeDock(dragged: Any? = null) {
         if (!store.inner || landscape) return
         val lp = dockBox.layoutParams as? LinearLayout.LayoutParams ?: return
-        val used = items.filter { isDock(it.page) }.maxOfOrNull { it.x + it.w } ?: 0
-        val n = if (dragging || used == 0) looks.dockCols else used
-        dockPages.forEach {
-            it.cols = n
-            it.requestLayout()
+        val held = items.filter { isDock(it.page) }
+        var n = held.maxOfOrNull { it.x + it.w } ?: 0
+        val moving = dragged as? Item
+        if (dragged != null && (moving?.isBlock == true || drag.asChild(dragged) != null)) {
+            // Per page: the one the finger is on, without the dragged icon itself.
+            val others = held.filter { it !== moving && it.page == -1 - dock.current }
+            val w = dropSpan(moving, true, sub, looks.dockCols, 1).first
+            n = maxOf(others.maxOfOrNull { it.x + it.w } ?: 0, others.sumOf { it.w } + w, n).coerceAtMost(looks.dockCols)
         }
+        if (n == 0) n = looks.dockCols
         val cell = dockIconDp() + 20
         val (padX, _) = dockPaddingOf(looks.str("dockPadding"))
         // A search bar inside the dock needs room to be one.
         val searchIn = looks.str("searchBar").startsWith("dock")
-        val wide = ((if (searchIn) maxOf(n, 4) else n) * cell + 2 * padX) * dp
-        lp.width = minOf(wide.toInt(), resources.displayMetrics.widthPixels - (28 * dp).toInt())
+        val wanted = ((if (searchIn) maxOf(n, 4) else n) * cell + 2 * padX) * dp
+        val wide = minOf(wanted.toInt(), resources.displayMetrics.widthPixels - (28 * dp).toInt())
+        if (lp.width == wide && dockPages.all { it.cols == n } && dockWidth?.isRunning != true) return
+        if (dockWidth?.isRunning == true && dockWidthTo == wide) return
+        dockWidth?.cancel()
+        dockWidthTo = wide
+        dockPages.forEach {
+            it.cols = n
+            it.requestLayout()
+        }
         lp.gravity = Gravity.CENTER_HORIZONTAL
-        dockBox.layoutParams = lp
+        fun widen(w: Int) {
+            lp.width = w
+            dockBox.layoutParams = lp
+        }
+        // A new home has nothing to grow from.
+        if (lp.width <= 0) widen(wide)
+        else
+            dockWidth =
+                android.animation.ValueAnimator.ofInt(lp.width, wide).apply {
+                    duration = dev.vulcanlauncher.model.Motion.ms(180L)
+                    addUpdateListener { widen(it.animatedValue as Int) }
+                    start()
+                }
     }
+
+    private var dockWidth: android.animation.ValueAnimator? = null
+    private var dockWidthTo = 0
 
     /** The pages with what sits under them: indicator, swipe arrow, and in portrait the dock. */
     private var arrowStrip: View? = null
@@ -2072,7 +2100,7 @@ class MainActivity : VulcanActivity() {
         }
         deferredRender = null
         (pages + dockPages).forEach { it.removeAllViews() }
-        sizeDock(dragging = false)
+        sizeDock()
         views.clear()
         viewItems.clear()
         iconViews.clear()

@@ -277,7 +277,6 @@ class DragController(private val a: MainActivity) {
             return
         }
         sway = shadow
-        a.sizeDock(dragging = true)
         if (payload is Item) v.alpha = 0f
         if (a.looks.on("wiggle") && Motion.full)
             wiggles =
@@ -393,6 +392,7 @@ class DragController(private val a: MainActivity) {
         when (e.action) {
             DragEvent.ACTION_DRAG_LOCATION -> {
                 edgeFlip(if (isDock(cell.page)) a.dock else a.workspace, e.x, cell.width)
+                if (isDock(cell.page) && dragMoved) a.sizeDock(e.localState)
                 val dock = dockInsert.plan(cell, e.x, e.y, e.localState)
                 val merge = if (dock != null) dock.merge else a.mergeTarget(cell, e.x, e.y, e.localState)
                 a.folderFx.hover(cell, merge)
@@ -408,6 +408,7 @@ class DragController(private val a: MainActivity) {
             }
             DragEvent.ACTION_DRAG_EXITED -> {
                 dockInsert.reset()
+                if (isDock(cell.page)) a.sizeDock()
                 a.folderFx.hover(cell, null)
                 cell.landing = null
             }
@@ -640,7 +641,7 @@ class DragController(private val a: MainActivity) {
         // ConcurrentModificationException in ViewGroup.dispatchDragEvent.
         // A drag that never moved already shows its menu (startDrag); it stays open.
         a.later {
-            a.sizeDock(dragging = false)
+            a.sizeDock()
             if (!moved && src.isAttachedToWindow) {
                 if (a.homeMenus.menu == null) a.homeMenus.showPopup(src, payload)
             } else {
