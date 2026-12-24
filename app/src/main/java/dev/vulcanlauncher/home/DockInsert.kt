@@ -1,6 +1,7 @@
 package dev.vulcanlauncher.home
 
 import android.view.View
+import dev.vulcanlauncher.FolderChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
