@@ -10,6 +10,7 @@ import dev.vulcanlauncher.applyChoice
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.GlassStyle
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.glassStyle
 import dev.vulcanlauncher.ui.rounded
@@ -52,16 +53,16 @@ fun SettingsActivity.glassRow(): View {
     return thumbRow(getString(c.title), themeName(c, looks[c]), sample) { showGlassSheet() }
 }
 
-private fun SettingsActivity.showGlassSheet() {
+private fun SettingsActivity.showGlassSheet(fade: Boolean = false) {
     val theme = choiceOf("glassTheme")!!
     val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     var dialog: AlertDialog? = null
     // Home is built again, and the sheet opens again with the theme's values.
-    fun reopen() {
+    fun reopen(fade: Boolean = false) {
         dialog?.dismiss()
         changed()
         refresh()
-        showGlassSheet()
+        showGlassSheet(fade)
     }
     body.addView(
         visualCardGrid(
@@ -70,7 +71,7 @@ private fun SettingsActivity.showGlassSheet() {
             columns = theme.values.size,
         ) { i ->
             applyChoice(theme, theme.values[i])
-            reopen()
+            reopen(fade = true)
         },
     )
     val style = GLASS_THEMES[looks[theme]]
@@ -80,6 +81,10 @@ private fun SettingsActivity.showGlassSheet() {
             glassStyle(looks[theme]) { if (it == key) value.toString() else looks.str(it) }!!
         val preview = GlassPreview(this, styled(), looks.str("shape"))
         body.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).toInt() })
+        if (fade) {
+            preview.alpha = 0f
+            preview.animate().alpha(1f).setDuration(Motion.ms(300)).start()
+        }
         for ((key, unit) in ADJUSTMENTS) {
             val c = choiceOf(key)!!
             val steps = c.values.drop(1).map { it.toInt() }

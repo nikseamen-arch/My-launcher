@@ -27,6 +27,15 @@ val GLASS_THEMES =
         "frost" to GlassStyle(0xF2F3F7, 76, 36, 55, 0.8f, 15, 24, 30, false),
     )
 
+/** The glass behind app icons under the iconGlass [mode]; null for the icons as they are. */
+fun iconGlassStyle(mode: String, theme: String, value: (String) -> String): GlassStyle? =
+    when (mode) {
+        "on" -> glassStyle(theme, value)
+        "dark" -> glassStyle("graphite", value)
+        "light" -> glassStyle("frost", value)
+        else -> null
+    }
+
 /** [theme] with the owner's adjustments from [value] ("theme" keeps the theme's own); null for no glass. */
 fun glassStyle(theme: String, value: (String) -> String): GlassStyle? {
     val base = GLASS_THEMES[theme] ?: return null

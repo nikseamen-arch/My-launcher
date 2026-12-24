@@ -211,6 +211,13 @@
     <string name="drag_folder_hint">Drop on a folder. Drag to the top edge for the home screen</string>
     <string name="added_to_folder">Added to %1$s</string>
     <string name="already_in_folder">Already in %1$s</string>
+    <string name="set_dockRadius">Corner radius</string>
+    <string name="set_dockBlur">Blur (Samsung)</string>
+    <string name="dock_as_theme">As the theme</string>
+    <string name="iconGlass_off">Original</string>
+    <string name="iconGlass_theme">As the theme</string>
+    <string name="iconGlass_dark">Dark</string>
+    <string name="iconGlass_light">Light</string>
     <string name="set_blur">Blur the home screen behind panels</string>
     <string name="set_blur_info">Needs Android 12+</string>
     <string name="set_popupShortcuts">App shortcuts in long-press menu</string>
@@ -1443,7 +1450,7 @@
     <string name="dock_full">The dock has no free place</string>
     <string name="clear_search">Clear search</string>
     <string name="news_card_info">Swipe right on the first home page to open the news from Premium News.</string>
-    <string name="set_iconGlass">Glass behind icons</string>
+    <string name="set_iconGlass">Icon glass</string>
     <string name="set_iconGlass_info">Follows the glass theme. Not used while an icon pack is chosen</string>
     <string name="set_glassDim">Wallpaper dimming</string>
     <string name="set_privateSpace">Private Space in the app drawer</string>

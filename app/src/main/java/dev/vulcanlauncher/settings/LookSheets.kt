@@ -925,7 +925,7 @@ private fun SettingsActivity.showIconShapeSheet() {
     var normalize = looks.on("normalize")
     var shadow = looks.on("iconShadow")
     var legacy = looks.on("legacyIcons")
-    var backing = looks.on("iconGlass")
+    var backing = looks.str("iconGlass")
     var activeTab = 0
 
     val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1118,13 +1118,13 @@ private fun SettingsActivity.showIconShapeSheet() {
                                 changed(shadowChoice.reload)
                                 rebuild()
                             },
-                            sheetToggle(
+                            wrappingChipsRow(
                                 getString(R.string.set_iconGlass),
-                                getString(R.string.set_iconGlass_info),
-                                checked = backing,
-                            ) { on ->
-                                backing = on
-                                applyChoice(glassChoice, if (on) "on" else "off")
+                                glassChoice.values.indices.map { choiceName(glassChoice, it) },
+                                glassChoice.values.indexOf(backing).coerceAtLeast(0),
+                            ) { n ->
+                                backing = glassChoice.values[n]
+                                applyChoice(glassChoice, backing)
                                 changed(glassChoice.reload)
                                 rebuild()
                             },

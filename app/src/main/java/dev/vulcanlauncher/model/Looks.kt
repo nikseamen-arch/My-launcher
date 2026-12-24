@@ -576,6 +576,8 @@ val LOOKS =
         ),
         color(DOCK_GROUP, "dockColor", R.string.set_dockColor, "system", themed = true),
         percent(DOCK_GROUP, "dockAlpha", R.string.set_dockAlpha, "50"),
+        Choice(DOCK_GROUP, "dockRadius", R.string.set_dockRadius, "theme", listOf("theme") + range(0, 44, 4)),
+        Choice(DOCK_GROUP, "dockBlur", R.string.set_dockBlur, "theme", listOf("theme") + range(0, 60, 10)),
         onOff(DOCK_GROUP, "dockBehindNav", R.string.set_dockBehindNav, true),
         onOff(DOCK_GROUP, "swipeIndicator", R.string.set_swipeIndicator, false),
         onOff(DOCK_GROUP, "dockShadow", R.string.set_dockShadow, false),
@@ -809,7 +811,15 @@ val LOOKS =
         onOff(LOOK, "themedIcons", R.string.set_themedIcons, false, R.string.set_themedIcons_info),
         onOff(LOOK, "iconShadow", R.string.set_iconShadow, false),
         // A pane of the glass theme behind each app icon, while no icon pack is chosen (icons/GlassIcon.kt).
-        onOff(LOOK, "iconGlass", R.string.set_iconGlass, true, R.string.set_iconGlass_info),
+        // "on" follows the glass theme; dark and light keep one glass under the icons whatever the theme.
+        Choice(
+            LOOK,
+            "iconGlass",
+            R.string.set_iconGlass,
+            "on",
+            listOf("off", "on", "dark", "light"),
+            listOf(R.string.iconGlass_off, R.string.iconGlass_theme, R.string.iconGlass_dark, R.string.iconGlass_light),
+        ),
         // Nova's Icon style › Android 7.1 icons: an app's older bitmap, where it ships one (icons/OlderIcons.kt).
         onOff(LOOK, "legacyIcons", R.string.set_legacyIcons, false, R.string.set_legacyIcons_info),
         // Off; the held icon's picture sways in its shape (Nova's adaptive-icon animation, home/SwayShadow.kt); every
@@ -1050,7 +1060,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf(
                         "dock",
                         "dockCols+dockPages+dockIconSize+dockLabels+dockPadding",
-                        "dockBg+dockColor+dockAlpha+dockShadow",
+                        "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur",
                         "dockBehindNav",
                     ),
                 R.string.sec_dock_behavior to

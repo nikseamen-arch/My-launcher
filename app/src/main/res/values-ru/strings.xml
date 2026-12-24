@@ -312,6 +312,13 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="drag_folder_hint">Перетащите на папку. На стол — ведите к верхнему краю</string>
     <string name="added_to_folder">Добавлено в «%1$s»</string>
     <string name="already_in_folder">Уже есть в «%1$s»</string>
+    <string name="set_dockRadius">Скругление</string>
+    <string name="set_dockBlur">Размытие (Samsung)</string>
+    <string name="dock_as_theme">Как в теме</string>
+    <string name="iconGlass_off">Оригинальные</string>
+    <string name="iconGlass_theme">По теме</string>
+    <string name="iconGlass_dark">Тёмные</string>
+    <string name="iconGlass_light">Светлые</string>
     <string name="set_blur">Размытие главного экрана за панелями</string>
     <string name="set_blur_info">Нужен Android 12+</string>
     <string name="set_closeAfterLaunch">Закрывать после запуска приложения</string>
@@ -1504,7 +1511,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="dock_full">В доке нет свободного места</string>
     <string name="clear_search">Очистить поиск</string>
     <string name="news_card_info">Проведите вправо по первому рабочему столу, чтобы открыть новости из Premium News.</string>
-    <string name="set_iconGlass">Стекло под значками</string>
+    <string name="set_iconGlass">Значки</string>
     <string name="set_iconGlass_info">В цвет темы стекла. Не действует, пока выбран набор значков</string>
     <string name="set_glassDim">Затемнение обоев</string>
     <string name="set_privateSpace">Приватное пространство в меню</string>

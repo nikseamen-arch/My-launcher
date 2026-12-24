@@ -118,6 +118,8 @@
             "dockColor",
             "dockAlpha",
             "dockShadow",
+            "dockRadius",
+            "dockBlur",
             "dockBehindNav"
           ],
           "title": "Background"
@@ -1675,6 +1677,8 @@
             "100"
           ]
         },
+        "dockRadius": {"default": "theme", "x-names": {"theme": "theme", "0": "0", "4": "4", "8": "8", "12": "12", "16": "16", "20": "20", "24": "24", "28": "28", "32": "32", "36": "36", "40": "40", "44": "44"}, "description": "Dock.", "title": "Corner radius", "enum": ["theme", "0", "4", "8", "12", "16", "20", "24", "28", "32", "36", "40", "44"]},
+        "dockBlur": {"default": "theme", "x-names": {"theme": "theme", "0": "0", "10": "10", "20": "20", "30": "30", "40": "40", "50": "50", "60": "60"}, "description": "Dock.", "title": "Blur (Samsung)", "enum": ["theme", "0", "10", "20", "30", "40", "50", "60"]},
         "g_rotateCcw": {
           "default": "none",
           "x-names": {
@@ -2258,7 +2262,7 @@
           "description": "Look & feel. Values: on (On), off (Off).",
           "title": "Icon shadow"
         },
-        "iconGlass": {"default": "on", "x-names": {"off": "Off", "on": "On"}, "anyOf": [{"enum": ["on", "off"]}, {"type": "boolean"}], "description": "Look & feel. Values: on (On), off (Off).", "title": "Glass behind icons"},
+        "iconGlass": {"default": "on", "x-names": {"off": "Original", "on": "As the theme", "dark": "Dark", "light": "Light"}, "anyOf": [{"enum": ["off", "on", "dark", "light"]}, {"type": "boolean"}], "description": "Look & feel.", "title": "Icon glass"},
         "legacyIcons": {
           "default": "off",
           "x-names": {

@@ -893,8 +893,13 @@ class MainActivity : VulcanActivity() {
                 val glass = glass()
                 if (glass != null && bg != DockBg.NONE) {
                     // The dock's own opacity wins over the theme's where the background has one.
-                    val own = if (bg.usesAlpha) glass.copy(opacity = looks.int("dockAlpha")) else glass
-                    glass(this@MainActivity, own, (glass.radius + 8) * dp, exact = bg.usesAlpha)
+                    val own =
+                        glass.copy(
+                            opacity = if (bg.usesAlpha) looks.int("dockAlpha") else glass.opacity,
+                            blur = looks.str("dockBlur").toIntOrNull() ?: glass.blur,
+                        )
+                    val corner = looks.str("dockRadius").toIntOrNull() ?: (glass.radius + 8)
+                    glass(this@MainActivity, own, corner * dp, exact = bg.usesAlpha)
                 } else if (bg == DockBg.HOUSING) {
                     val c = themed("dockColor", m3.surface)
                     val hasSearchInDock = !landscape && (search == "dockAbove" || search == "dockBelow")
@@ -923,10 +928,12 @@ class MainActivity : VulcanActivity() {
                                 ),
                             )
                             .apply {
-                                cornerRadius = 32 * dp
+                                cornerRadius = (looks.str("dockRadius").toIntOrNull() ?: 32) * dp
                                 setStroke(maxOf(1, (dp / 2).toInt()), 0x2EFFFFFF)
                             }
-                    if (viewBlur) semBlur((24 * dp).toInt(), c or 0x33000000, 32 * dp)
+                    val blur = looks.str("dockBlur").toIntOrNull() ?: 24
+                    val corner = (looks.str("dockRadius").toIntOrNull() ?: 32) * dp
+                    if (viewBlur) semBlur((blur * dp).toInt(), c or 0x33000000, corner)
                 } else if (bg != DockBg.NONE)
                     background =
                         GradientDrawable().apply {

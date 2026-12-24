@@ -23,7 +23,7 @@ import android.net.Uri
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Looks
-import dev.vulcanlauncher.model.glassStyle
+import dev.vulcanlauncher.model.iconGlassStyle
 import dev.vulcanlauncher.model.labelOrder
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -1217,7 +1217,9 @@ class Icons(private val context: Context, private val looks: Looks, glass: Boole
     private val packPkg: String = looks.iconPack
     /** The glass behind app icons; null when switched off, with Glass off, or with an icon pack, which has its own. */
     private val backing =
-        if (glass && looks.on("iconGlass") && packPkg.isEmpty()) glassStyle(looks.str("glassTheme")) { looks.str(it) } else null
+        if (glass && packPkg.isEmpty())
+            iconGlassStyle(looks.str("iconGlass"), looks.str("glassTheme")) { looks.str(it) }
+        else null
     @Volatile private var cachedPack: IconPack? = null
     @Volatile private var packLoaded = false
 
