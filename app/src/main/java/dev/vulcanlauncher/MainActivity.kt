@@ -1183,7 +1183,7 @@ class MainActivity : VulcanActivity() {
                 }
                 // A search bar under the dock keeps off the screen's rounded edge where the gesture bar leaves no room.
                 val floor =
-                    if (search == "dockBelow" && !landscape) maxOf(0, (14 * dp).toInt() - bars) else 0
+                    if (looks.str("searchBar") == "dockBelow" && !landscape) maxOf(0, (14 * dp).toInt() - bars) else 0
                 dockBox.setPadding(0, 0, 0, (if (behind) bars else 0) + floor)
                 val kb = maxOf(0, ins.systemWindowInsetBottom - bars)
                 lastDrawerInsets =

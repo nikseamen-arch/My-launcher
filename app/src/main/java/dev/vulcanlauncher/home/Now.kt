@@ -218,7 +218,7 @@ class NowAhead(private val a: MainActivity) {
 
     /** [prepare]'s delayed build; not while the page is open (a widget's frame can only be in one page). */
     private fun build() {
-        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || !a.looks.str("nowPage") != "off") return
+        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || a.looks.str("nowPage") == "off") return
         ready = android.os.SystemClock.uptimeMillis() to a.buildNow()
     }
 
@@ -898,7 +898,7 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
  * far; on [end] it opens when flung right, or let go past a quarter of the width without a fling back.
  */
 fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
-    if (!looks.str("nowPage") != "off") return false
+    if (looks.str("nowPage") == "off") return false
     val panel =
         overlay?.view as? NowPanel
             ?: if (end) return true
