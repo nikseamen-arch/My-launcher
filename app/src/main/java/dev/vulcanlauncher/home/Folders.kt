@@ -138,6 +138,7 @@ class FolderIcon(
     private val shape = Path()
     private val slots = folderPreview(style, icons.size, firstBig)
     private val shapeBounds = Rect()
+    private val keptBounds = Rect()
     private var shapeReady = false
     /** "border": the icon shape's outline only, in the folder icon colour, with no fill. */
     private val border = bg.startsWith("border:")
@@ -203,8 +204,11 @@ class FolderIcon(
             val cy = b.top + s.cy * b.height()
             canvas.save()
             if (s.rotation != 0f) canvas.rotate(s.rotation, cx, cy)
+            // The app's icon is shared with lists and pickers: hand it back the size it had.
+            icons[i].copyBounds(keptBounds)
             icons[i].setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
             icons[i].draw(canvas)
+            icons[i].bounds = keptBounds
             canvas.restore()
         }
         canvas.restore()
