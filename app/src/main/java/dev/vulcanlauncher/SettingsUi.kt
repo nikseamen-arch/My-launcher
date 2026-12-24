@@ -625,7 +625,6 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
 private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit {
     val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    list.addView(nameplate())
     page.addView(results)
     page.addView(list)
     val search = { q: String ->
@@ -746,6 +745,8 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
             },
         ),
     )
+    // Name and version close the page: the settings themselves come first.
+    list.addView(nameplate())
     return search
 }
 
@@ -812,7 +813,7 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
     )
 }
 
-/** The rating plate at the top of settings: the name and version, printed on a raised face. */
+/** The rating plate at the foot of settings: the name and version, printed on a raised face. */
 private fun SettingsActivity.nameplate() =
     LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -847,7 +848,7 @@ private fun SettingsActivity.nameplate() =
         )
         layoutParams =
             LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
+                setMargins((16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
             }
     }
 
