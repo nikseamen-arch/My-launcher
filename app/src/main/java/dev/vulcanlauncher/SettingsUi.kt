@@ -104,6 +104,8 @@ import dev.vulcanlauncher.settings.homeStatusBarRow
 import dev.vulcanlauncher.settings.homeTransitionRow
 import dev.vulcanlauncher.settings.homeWallpaperScrollRow
 import dev.vulcanlauncher.settings.homeWidgetFrameRow
+import dev.vulcanlauncher.settings.card
+import dev.vulcanlauncher.settings.glassWindow
 import dev.vulcanlauncher.settings.iconPackPage
 import dev.vulcanlauncher.settings.lookAppAnimRow
 import dev.vulcanlauncher.settings.lookIconPackRow
@@ -119,10 +121,9 @@ import dev.vulcanlauncher.settings.searchEngineRow
 import dev.vulcanlauncher.settings.sheetToggle
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
-import dev.vulcanlauncher.ui.PANEL_RADIUS
-import dev.vulcanlauncher.ui.PANEL_REST
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.housing
+import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
@@ -229,6 +230,7 @@ class SettingsActivity : VulcanActivity() {
         root = android.widget.FrameLayout(this).apply { addView(pages) }
         setContentView(root)
         bars()
+        glassWindow()
         showPage(
             state?.getString("page") ?: intent.getStringExtra("page").orEmpty(),
             state?.getInt("scroll") ?: 0,
@@ -250,6 +252,7 @@ class SettingsActivity : VulcanActivity() {
         applyOrientation()
         recolor()
         bars()
+        glassWindow()
         refresh()
     }
 
@@ -530,7 +533,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
     val panel =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(m3.surface)
+            // With Glass the window's blurred wallpaper is the page.
+            if (home.glass() == null) setBackgroundColor(m3.surface)
             isClickable = true
             addView(
                 LinearLayout(context).apply {
@@ -590,7 +594,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         // The first page comes with the screen, in the system's own animation.
         old == null -> {}
         // A setting changed, or the page is refreshed: at once.
-        restoring || samePage -> pages.removeView(old)
+        // A see-through page over another would show both.
+        restoring || samePage || home.glass() != null -> pages.removeView(old)
         // The parent stays put under it.
         backward -> {
             old.animate()
@@ -778,8 +783,7 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
     list.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            housing(this, PANEL_RADIUS * dp)
-            elevation = PANEL_REST * dp
+            card(this)
             clipToOutline = true
             setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
             rows.forEachIndexed { i, row ->
@@ -812,8 +816,7 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
 private fun SettingsActivity.nameplate() =
     LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        housing(this, PANEL_RADIUS * dp)
-        elevation = PANEL_REST * dp
+        card(this)
         setPadding((20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt())
         addView(
             LinearLayout(context).apply {
