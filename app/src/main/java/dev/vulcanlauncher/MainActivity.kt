@@ -835,12 +835,6 @@ class MainActivity : VulcanActivity() {
         val inner = innerScreen(this, looks)
         looks.inner = inner
         store.useInner(inner)
-        // ponytail: says which home was picked, to check folding on a real phone; goes once that is confirmed.
-        if (looks.on("foldLayout")) {
-            val name = getString(if (inner) R.string.fold_home_inner else R.string.fold_home_usual)
-            val dp = resources.configuration.smallestScreenWidthDp
-            android.widget.Toast.makeText(this, "$name · ${looks.cols}×${looks.rows} · $dp dp", 0).show()
-        }
     }
 
     /**

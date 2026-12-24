@@ -65,8 +65,6 @@
     <string name="padding_value_ends" translatable="false">%1$d × %2$d / %3$d dp</string>
     <string name="set_widgetRadius">Widget corner radius</string>
     <string name="set_widgetPadding">Widget padding</string>
-    <string name="fold_home_inner">Unfolded home</string>
-    <string name="fold_home_usual">Usual home</string>
     <string name="set_foldLayout">Separate layout when unfolded</string>
     <string name="set_foldLayout_info">The inner screen keeps its own icons and widgets. It starts as a copy of this one</string>
     <string name="set_autoAdd">Add icons of new apps to home screen</string>
