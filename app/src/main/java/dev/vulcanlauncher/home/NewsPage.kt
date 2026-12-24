@@ -36,6 +36,7 @@ import java.util.concurrent.Executors
 private const val NEWS_PACKAGE = "com.premiumnews.reader"
 private const val NEWS_ACTIVITY = "com.premiumnews.dashboard.MainActivity"
 private const val NEWS_EXTRA_ID = "news_id"
+private const val NEWS_EXTRA_FROM_LAUNCHER = "from_launcher"
 private val NEWS_URI: Uri = Uri.parse("content://$NEWS_PACKAGE.feed")
 
 /** The last feed and its pictures, so the page opens filled while the new one loads. */
@@ -80,7 +81,8 @@ fun MainActivity.buildNewsPage(): NowPanel {
             Intent()
                 .setComponent(ComponentName(NEWS_PACKAGE, NEWS_ACTIVITY))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        id?.let { intent.putExtra(NEWS_EXTRA_ID, it) }
+        // Back from the story then comes back to this page (Premium News 1.8.1).
+        id?.let { intent.putExtra(NEWS_EXTRA_ID, it).putExtra(NEWS_EXTRA_FROM_LAUNCHER, true) }
         runCatching { startActivity(intent) }
     }
 
