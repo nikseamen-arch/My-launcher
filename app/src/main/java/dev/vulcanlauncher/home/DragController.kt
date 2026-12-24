@@ -937,6 +937,19 @@ class DragController(private val a: MainActivity) {
         return Rect(x, y, x + w, y + h)
     }
 
+    /** [app] on the dock's first free place, from its first page on. */
+    fun addToDock(app: App) {
+        a.flushDeferredRender()
+        val item = Item(0, 0, 0, a.sub, a.sub, pkg = app.pkg, cls = app.cls, user = app.serial)
+        for (cell in a.dockPages) {
+            val (w, h) = dropSpan(item, true, a.sub, cell.cols, cell.rows)
+            val x = (0..cell.cols - w).firstOrNull { cell.isFree(it, 0, w, h, ignore = null) } ?: continue
+            a.editLayout { it.copy(items = it.items + item.copy(page = cell.page, x = x, y = 0, w = w, h = h)) }
+            return
+        }
+        a.toast(R.string.dock_full)
+    }
+
     private fun drop(cell: CellLayout, px: Float, py: Float, payload: Any?): Boolean {
         if (!dragMoved) return false
         val child = asChild(payload)

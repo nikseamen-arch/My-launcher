@@ -5,6 +5,7 @@ import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.home.SCROLL
 import dev.vulcanlauncher.home.drawerHomeProgress
 import dev.vulcanlauncher.home.glassTint
+import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.tick
 import dev.vulcanlauncher.ui.viewBlur
@@ -93,7 +94,7 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
      * blurred every frame. Unblurred Glass also hands over so sharp home icons don't ghost behind the tint.
      */
     internal val handover =
-        drawerUsesHandover(d.housing, d.glass, a.viewBlur, a.looks.on("blur"), android.os.Build.VERSION.SDK_INT)
+        d.pageGlass != null || drawerUsesHandover(d.housing, d.glass, a.viewBlur, a.looks.on("blur"), android.os.Build.VERSION.SDK_INT)
 
     /**
      * The drawer at [p], staged as Launcher3's swipe to all apps on phones but earlier: the sheet rises [travel] with
@@ -117,11 +118,12 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
         d.root.scaleX = scale
         d.root.scaleY = scale
         val home = drawerHomeProgress(progress)
-        if (d.glass && a.viewBlur) {
-            val r = (40 * a.dp * home).toInt()
+        val page = d.pageGlass
+        if ((page != null || d.glass) && a.viewBlur) {
+            val r = ((page?.let { maxOf(it.blur, 24) * 2 } ?: 40) * a.dp * home).toInt()
             if (r != lastBlur) {
                 lastBlur = r
-                d.root.semBlur(r, a.glassTint(true, d.m3.dark, d.ownBg), 0f)
+                d.root.semBlur(r, page?.pageTint(true) ?: a.glassTint(true, d.m3.dark, d.ownBg), 0f)
             }
         }
         a.chrome.reconcile()

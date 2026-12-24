@@ -1493,4 +1493,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="set_newsSummary_info">Показывается, когда в Premium News есть резюме</string>
     <string name="news_expand">Показать резюме полностью</string>
     <string name="news_collapse">Свернуть</string>
+    <string name="menu_add_dock">В док</string>
+    <string name="dock_full">В доке нет свободного места</string>
+    <string name="clear_search">Очистить поиск</string>
 </resources>

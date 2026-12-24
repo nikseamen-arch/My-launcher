@@ -139,6 +139,8 @@ class HomeMenus(private val a: MainActivity) {
         when {
             app != null && (payload is App || payload is GroupChild) -> {
                 if (!a.locked) tile("add", a.getString(R.string.menu_add)) { a.addToHome(app) }
+                if (!a.locked && a.looks.dockOn)
+                    tile("dock", a.getString(R.string.menu_add_dock)) { a.drag.addToDock(app) }
                 tile("edit", a.getString(R.string.edit)) { a.editApp(app) }
                 val hidden = app.key in a.repo.spaces.hidden
                 if (hidden || shown("hide"))

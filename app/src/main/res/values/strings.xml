@@ -1432,4 +1432,7 @@
     <string name="set_newsSummary_info">Shown when Premium News has summaries</string>
     <string name="news_expand">Show full summaries</string>
     <string name="news_collapse">Show less</string>
+    <string name="menu_add_dock">To dock</string>
+    <string name="dock_full">The dock has no free place</string>
+    <string name="clear_search">Clear search</string>
 </resources>

@@ -17,6 +17,13 @@ import android.widget.LinearLayout
 import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.ui.tint
+import dev.vulcanlauncher.ui.pageTint
+import dev.vulcanlauncher.ui.ink
+import dev.vulcanlauncher.ui.glassPane
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.model.LOOK
+import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.home.CellLayout
 import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.HomeRoot
@@ -561,6 +568,11 @@ class Drawer(private val a: MainActivity) {
     internal val glass = style == DrawerStyle.GLASS
     /** Appliance housing: an opaque warm-grey body, a recessed search slot at the bottom and a letter index. */
     internal val housing = style == DrawerStyle.HOUSING
+    /** A glass theme's page: the wallpaper blurred under the theme's tint. The housing keeps its opaque sheet. */
+    internal val pageGlass = if (housing || ownBg != null) null else a.glass()
+    /** The title and the menu button, in a row over the search bar; only with a glass theme and the bar on top. */
+    private var header: View? = null
+    private var clearButton: View? = null
     /**
      * Our own letter index over the grid's end edge, as Nova's and Launcher3's: the grid keeps its full width, centred.
      * Android's fast scroller took taps on a 48 dp strip over the last column, visible or not, so the right edge of
@@ -610,15 +622,15 @@ class Drawer(private val a: MainActivity) {
                 a,
                 0,
                 drawerPageIndicatorStyle(a.looks.str("indicator")),
-                m3.onSurface,
-                m3.signalInk,
+                pageGlass?.ink ?: m3.onSurface,
+                pageGlass?.ink ?: m3.signalInk,
                 shadow = false,
                 collapseWhenSingle = false,
             )
         else null
     private val search: EditText =
         EditText(a).apply {
-            hint = a.getString(R.string.search_apps)
+            hint = a.getString(if (pageGlass != null) R.string.search else R.string.search_apps)
             textSize = if (style == DrawerStyle.GLASS || style == DrawerStyle.HOUSING) 15f else 16f
             setSingleLine()
             setTextColor(barInk)
@@ -631,6 +643,7 @@ class Drawer(private val a: MainActivity) {
             addTextChangedListener(
                 object : TextWatcher {
                     override fun afterTextChanged(s: Editable?) {
+                        clearButton?.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                         if (!clearing) refresh()
                     }
 
@@ -818,6 +831,8 @@ class Drawer(private val a: MainActivity) {
                 // Glass: a tint over the blurred home screen, lighter where Samsung really blurs what's behind.
                 background =
                     if (housing) Sheet()
+                    else if (pageGlass != null)
+                        android.graphics.drawable.ColorDrawable(pageGlass.pageTint(a.viewBlur))
                     else if (glass) android.graphics.drawable.ColorDrawable(a.glassTint(a.viewBlur, m3.dark, ownBg))
                     else a.panelBg(a.looks.int("drawerAlpha"), 0f, m3.surface)
                 visibility = View.GONE
@@ -827,6 +842,7 @@ class Drawer(private val a: MainActivity) {
                 // M3 search bar: a pill with a leading search icon and a trailing menu button. Glass puts it at the
                 // bottom,
                 // under the thumb; it rides up with the keyboard.
+                val titled = pageGlass != null && !bottomBar && !bottomControls && !a.landscape
                 val bar =
                     LinearLayout(a).apply {
                         gravity = Gravity.CENTER_VERTICAL
@@ -840,6 +856,8 @@ class Drawer(private val a: MainActivity) {
                                     a.dp,
                                 )
                             else if (housing) a.well(24 * a.dp, m3.well, m3.dark)
+                            else if (pageGlass != null)
+                                a.glassPane(pageGlass, 28 * a.dp, pageGlass.tint(true))
                             else if (glass)
                                 a.rounded(
                                     if (m3.dark) 0x1FFFFFFF else 0x8CFFFFFF.toInt(),
@@ -852,16 +870,43 @@ class Drawer(private val a: MainActivity) {
                         addView(searchIcon, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = pad })
                         // The bar's full height, so the field TalkBack focuses is a 48 dp target too.
                         addView(search, LinearLayout.LayoutParams(0, -1, 1f))
-                        menuButton = a.iconButton("more", a.getString(R.string.more_options), barInk2) { menu() }
-                        addView(menuButton)
+                        menuButton =
+                            a.iconButton(
+                                "more",
+                                a.getString(R.string.more_options),
+                                if (titled) m3.onSurface else barInk2,
+                            ) {
+                                menu()
+                            }
+                        if (titled) {
+                            clearButton =
+                                a.iconButton("close", a.getString(R.string.clear_search), barInk2) { search.setText("") }
+                                    .also {
+                                        it.visibility = View.GONE
+                                        addView(it)
+                                    }
+                        } else addView(menuButton)
                         setOnClickListener { focusSearch() }
                         if (barOff) visibility = View.GONE
                     }
                 searchBar = bar
                 val barParams =
-                    LinearLayout.LayoutParams(-1, ((if (bottomBar) 48 else 56) * a.dp).toInt()).apply {
+                    LinearLayout.LayoutParams(-1, ((if (bottomBar || titled) 48 else 56) * a.dp).toInt()).apply {
                         setMargins(pad, pad / 2, pad, pad / 2)
                     }
+                if (titled) {
+                    header =
+                        LinearLayout(a).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPaddingRelative(pad * 5 / 4, pad / 2, pad / 4, 0)
+                            addView(
+                                a.text(a.getString(R.string.page_apps), 30f, m3.onSurface, medium = true),
+                                LinearLayout.LayoutParams(0, -2, 1f),
+                            )
+                            addView(menuButton)
+                        }
+                    addView(header, LinearLayout.LayoutParams(-1, -2))
+                }
                 if (!bottomBar) addView(bar, barParams)
                 val tabTop = if (bottomBar || bottomControls) pad / 2 else (tabMetrics.topPadDp * a.dp).toInt()
                 tabs.setPaddingRelative(
@@ -931,7 +976,9 @@ class Drawer(private val a: MainActivity) {
      */
     internal fun pullFrom(root: HomeRoot, x: Float, y: Float) =
         when {
-            root.hits(searchBar, x, y) || root.hits(frequentRow, x, y) -> PullFrom.BAR
+            root.hits(searchBar, x, y) ||
+                root.hits(frequentRow, x, y) ||
+                header?.let { root.hits(it, x, y) } == true -> PullFrom.BAR
             // Within the list area: the pager keeps its height under the keyboard and runs past it.
             style == DrawerStyle.PAGES &&
                 (root.hits(content, x, y) && pager.isShown || pageIndicator?.let { root.hits(it, x, y) } == true) ->
@@ -2360,6 +2407,8 @@ class Drawer(private val a: MainActivity) {
             row("tabs", a.getString(R.string.group_tabs)) { settings(TABS_GROUP) }
             row("folder", a.getString(R.string.group_drawer_folders)) { settings(DRAWER_FOLDERS) }
             row("hide", a.getString(R.string.choose_hidden_apps)) { a.hideAppsMenu() }
+            row("apps", a.getString(R.string.sheet_drawer_grid)) { settings(DRAWER) }
+            row("palette", a.getString(R.string.group_look)) { settings(LOOK) }
             row("settings", a.getString(R.string.launcher_settings)) { settings() }
         }
     }

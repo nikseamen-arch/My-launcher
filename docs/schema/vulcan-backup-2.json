@@ -2999,7 +2999,7 @@
           ]
         },
         "drawerStyle": {
-          "default": "grid",
+          "default": "pages",
           "x-names": {
             "glass": "Glass grid",
             "pages": "Horizontal pages",

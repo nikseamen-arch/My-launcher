@@ -594,7 +594,7 @@ val LOOKS =
             DRAWER,
             "drawerStyle",
             R.string.set_drawerStyle,
-            "grid",
+            "pages",
             listOf("housing", "glass", "grid", "list", "pages"),
             listOf(
                 R.string.drawerStyle_housing,
