@@ -58,12 +58,15 @@ class OverlayHost(private val a: MainActivity) {
 
     /** Opens [o], closing the panel (or menu) it replaces. */
     fun show(o: Overlay) {
+        // The resize handles go under a widget's open menu; anything else replaces what's open.
+        var at = -1
         if (o.kind == OverlayKind.MENU) close(menu)
+        else if (o.kind == OverlayKind.RESIZE && menu != null && panel == null) at = a.root.indexOfChild(menu!!.view)
         else {
             close(menu, animate = false)
             close(panel)
         }
-        a.root.addView(o.view)
+        a.root.addView(o.view, at)
         o.host = this
         if (o.kind == OverlayKind.MENU) menu = o else panel = o
         a.chrome.reconcile()

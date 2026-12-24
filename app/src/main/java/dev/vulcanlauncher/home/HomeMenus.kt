@@ -162,7 +162,8 @@ class HomeMenus(private val a: MainActivity) {
                 if (!locked && !item.isBlock) tile("edit", a.getString(R.string.edit)) { a.editItem(item) }
                 if (!locked && item.folder)
                     a.folderActions(item).forEach { (sym, title, click) -> tile(sym, title, click) }
-                if (!locked && item.isBlock)
+                // Held by touch, a widget already shows its handles; TalkBack gets the list of sizes.
+                if (!locked && item.isBlock && a.touchExploring)
                     tile("resize", a.getString(R.string.resize)) { a.widgetFlow.resizeWidget(item) }
                 // A widget's own settings change what it shows, not where it is, so a locked layout keeps them.
                 val widget = if (item.isWidget) a.awm.getAppWidgetInfo(a.widgetFlow.shownWidget(item)) else null
@@ -419,6 +420,21 @@ class HomeMenus(private val a: MainActivity) {
                     card.clipChildren = false
                 }
                 setOnClickListener { closeMenu() }
+                // Outside the menu, a touch belongs to the resize handles under it, if a widget's are showing.
+                var resizing = false
+                setOnTouchListener { v, ev ->
+                    val frame = a.overlays.panel?.view as? ResizeFrame ?: return@setOnTouchListener false
+                    if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                        resizing = frame.onHandle(ev.x, ev.y)
+                        if (resizing) v.alpha = 0f
+                    }
+                    frame.dispatchTouchEvent(ev)
+                    if (ev.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                        ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+                    )
+                        closeMenu()
+                    true
+                }
                 // No drag listener: a drag goes to the view under the finger, so a folder window reordering its icons
                 // keeps
                 // itself open (trackDrag's keepOverlay) instead of this full-screen shade closing it on the first move

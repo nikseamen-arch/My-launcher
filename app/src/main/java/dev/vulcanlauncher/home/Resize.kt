@@ -73,6 +73,15 @@ class ResizeFrame(
     private val minW: Int,
     private val minH: Int,
 ) : View(a) {
+    /** Whether (x, y), in this view, is on a resize handle. */
+    fun onHandle(x: Float, y: Float): Boolean {
+        val r = 10.5f * a.dp
+        return handles(rect()).any { (_, p) ->
+            val (hx, hy) = clampResizeHandle(p.first, p.second, r, width.toFloat(), height.toFloat())
+            hypot(x - hx, y - hy) < 32 * a.dp
+        }
+    }
+
     fun rebind(v: View) {
         widget = v
         widget.layoutParams = CellLayout.CellParams(l, t, r - l, b - t)

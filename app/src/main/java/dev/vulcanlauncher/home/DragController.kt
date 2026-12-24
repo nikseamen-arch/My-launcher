@@ -244,6 +244,10 @@ class DragController(private val a: MainActivity) {
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL,
             MotionEvent.ACTION_DOWN -> {
+                // A widget held and let go shows its resize handles beside the menu, as One UI does.
+                val held = dragPayload as? Item
+                if (ev.actionMasked == MotionEvent.ACTION_UP && held?.isBlock == true && !a.touchExploring)
+                    a.later { if (a.homeMenus.menu != null) a.widgetFlow.resizeWidget(held) }
                 pending = null
                 dragSource = null
             }
