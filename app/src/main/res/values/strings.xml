@@ -219,6 +219,8 @@
     <string name="iconGlass_dark">Dark</string>
     <string name="iconGlass_light">Light</string>
     <string name="set_dockHeight">Height</string>
+    <string name="drag_out_hint">Drop to take it out of the folder. Top edge: home screen</string>
+    <string name="removed_from_folder">Removed from %1$s</string>
     <string name="set_blur">Blur the home screen behind panels</string>
     <string name="set_blur_info">Needs Android 12+</string>
     <string name="set_popupShortcuts">App shortcuts in long-press menu</string>

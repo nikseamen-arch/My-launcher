@@ -180,6 +180,12 @@ class DragController(private val a: MainActivity) {
     var dragMoved = false
         private set
 
+    /** An app pulled out of a drawer folder stays over the app menu ([inDrawer]) instead of going home. */
+    fun stayInDrawer() {
+        inDrawer = true
+        a.toast(R.string.drag_out_hint)
+    }
+
     fun startDrag(v: View, payload: Any) {
         a.flushDeferredRender()
         if (a.locked) {
@@ -360,10 +366,10 @@ class DragController(private val a: MainActivity) {
         if (e.action == DragEvent.ACTION_DRAG_LOCATION || e.action == DragEvent.ACTION_DRAG_ENDED) cancelEdgeFlip()
         when (e.action) {
             DragEvent.ACTION_DROP -> {
-                val app = e.localState as? App
-                if (inDrawer && app != null) {
+                val carried = e.localState
+                if (inDrawer && (carried is App || carried is GroupChild)) {
                     val loc = IntArray(2).also { v.getLocationOnScreen(it) }
-                    a.drawerOrNull?.dropOnFolder(loc[0] + e.x, loc[1] + e.y, app)
+                    a.drawerOrNull?.dropInMenu(loc[0] + e.x, loc[1] + e.y, carried)
                     true
                 } else false
             }

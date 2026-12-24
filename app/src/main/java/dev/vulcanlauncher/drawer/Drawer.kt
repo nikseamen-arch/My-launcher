@@ -2279,18 +2279,36 @@ class Drawer(private val a: MainActivity) {
         hovered = null
     }
 
-    /** [app] dropped at a screen point: into the folder under it, if any. */
-    internal fun dropOnFolder(x: Float, y: Float, app: App) {
-        val group = tileAt(x, y)?.let { folderTiles[it] } ?: return
+    /**
+     * [carried] dropped in the menu at a screen point. An app goes into the folder under it; an app out of a folder
+     * moves to the folder under it, or just leaves its own when dropped anywhere else.
+     */
+    internal fun dropInMenu(x: Float, y: Float, carried: Any) {
+        val target = tileAt(x, y)?.let { folderTiles[it] }?.name
+        val from = (carried as? GroupChild)?.group
+        val app = (carried as? GroupChild)?.app ?: carried as? App ?: return
+        if (target == from) return // nowhere for an app, or back into its own folder
         a.later {
             val all = groups()
-            val folder = all.firstOrNull { it.name == group.name && it.type == GroupType.FOLDER } ?: return@later
-            if (app.key in folder.apps) a.toast(R.string.already_in_folder, folder.name)
-            else {
-                a.saveGroups(all.map { if (it === folder) it.copy(apps = it.apps + app.key) else it })
-                a.toast(R.string.added_to_folder, folder.name)
-                refresh()
+            val into = all.firstOrNull { it.name == target && it.type == GroupType.FOLDER }
+            if (from == null && into != null && app.key in into.apps) {
+                a.toast(R.string.already_in_folder, into.name)
+                return@later
             }
+            a.saveGroups(
+                all.mapNotNull { g ->
+                    when {
+                        g.type != GroupType.FOLDER -> g
+                        g.name == into?.name -> if (app.key in g.apps) g else g.copy(apps = g.apps + app.key)
+                        // A folder left empty goes, as from its menu.
+                        g.name == from -> g.copy(apps = g.apps - app.key).takeIf { it.apps.isNotEmpty() }
+                        else -> g
+                    }
+                },
+            )
+            if (into != null) a.toast(R.string.added_to_folder, into.name)
+            else from?.let { a.toast(R.string.removed_from_folder, it) }
+            refresh()
         }
     }
 

@@ -26,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.vulcanlauncher.FolderChild
+import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.drawer.drawerPageIndicatorStyle
@@ -1269,14 +1270,19 @@ fun MainActivity.openFolderWindow(
                         }
                     } else {
                         drag.cancelEdgeFlip()
+                        val carried = e.localState
                         if (leave == null)
                             leave =
                                 later(400) {
                                     leave = null
                                     drag.cancelEdgeFlip()
                                     closeOverlay()
-                                    drawerOrNull?.hide(animate = false)
-                                    drag.liftDrag()
+                                    // Out of a drawer folder, into the app menu; from there the top edge leads home.
+                                    if (carried is GroupChild && drawerOrNull?.visible == true) drag.stayInDrawer()
+                                    else {
+                                        drawerOrNull?.hide(animate = false)
+                                        drag.liftDrag()
+                                    }
                                 }
                     }
                 } else if (e.action == DragEvent.ACTION_DROP || e.action == DragEvent.ACTION_DRAG_ENDED) {
