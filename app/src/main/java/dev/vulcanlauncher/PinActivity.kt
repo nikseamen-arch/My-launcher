@@ -136,6 +136,8 @@ fun addPinned(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: In
 private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: Int): Boolean {
     val store = Store(activity)
     val looks = Looks(activity)
+    looks.inner = dev.vulcanlauncher.model.innerScreen(activity, looks)
+    store.useInner(looks.inner)
     val sub = looks.sub
     val layout = store.load(sub)
     val serial = { h: android.os.UserHandle ->

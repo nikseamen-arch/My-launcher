@@ -465,6 +465,31 @@ class Store(private val context: Context) {
             context.getSharedPreferences("usage", Context.MODE_PRIVATE)
         }
 
+    /**
+     * Whether [load] and [save] mean the unfolded screen's layout. Held from [useInner] on, not read from the screen
+     * each time, so a fold in the middle of things can't write one layout over the other.
+     */
+    var inner = false
+        private set
+
+    /** The first time, the unfolded layout starts as a copy of the usual one. */
+    fun useInner(on: Boolean) {
+        inner = on
+        if (!on || prefs.contains("innerItems") || !prefs.contains("items")) return
+        val copy = asInner(prefs.all)
+        prefs.edit().apply { copy.forEach { (k, v) -> putString(k, v as? String) } }.commit()
+    }
+
+    /** The layout in use, under the usual keys. */
+    private fun stored(): Map<String, Any?> = prefs.all.let { if (inner) innerOf(it) else it }
+
+    /** Widget IDs the layout not in use holds, which nothing may free; null when it can't be read. */
+    fun otherWidgetIds(): Set<Int>? {
+        val all = prefs.all.let { if (inner) it else innerOf(it) }
+        val items = all["items"] ?: return emptySet()
+        return decodeLayout(items, all["version"], all["sub"]).value?.items?.flatMapTo(HashSet()) { it.widgetIds }
+    }
+
     init {
         adoptLaunches()
         adoptPages()
@@ -532,7 +557,7 @@ class Store(private val context: Context) {
     @Volatile private var layoutCache: LayoutCache? = null
 
     fun load(sub: Int): PageLayout {
-        val all = prefs.all
+        val all = stored()
         layoutCache
             ?.takeIf { it.readable && it.sub == sub && it.raw == all }
             ?.let {
@@ -583,7 +608,7 @@ class Store(private val context: Context) {
      */
     val layoutReadable: Boolean
         get() {
-            val all = prefs.all
+            val all = stored()
             layoutCache
                 ?.takeIf { it.raw == all }
                 ?.let {
@@ -604,8 +629,9 @@ class Store(private val context: Context) {
      */
     fun save(layout: PageLayout, sub: Int) {
         val encoded = layoutFile(layout.items, sub, layout.pages, layout.defaultPage)
-        prefs.edit().apply { encoded.forEach { (k, v) -> putString(k, v) } }.apply()
-        layoutCache = LayoutCache(prefs.all, sub, layout, true)
+        val written = if (inner) asInner(encoded) else encoded
+        prefs.edit().apply { written.forEach { (k, v) -> putString(k, v) } }.apply()
+        layoutCache = LayoutCache(stored(), sub, layout, true)
         layoutRevision.incrementAndGet()
     }
 
@@ -839,6 +865,21 @@ class Store(private val context: Context) {
                 stored.defaultPage,
                 context::getString,
             )
+            .apply {
+                val fold = innerOf(prefs.all)
+                decodeLayout(fold["items"], fold["version"], fold["sub"], fold["pages"], fold["defaultPage"])
+                    .value
+                    ?.let { l ->
+                        put(
+                            "foldHome",
+                            JSONObject()
+                                .put("sub", l.sub ?: sub)
+                                .put("pages", l.pages)
+                                .put("defaultPage", l.defaultPage)
+                                .put("items", JSONArray(l.items.map { annotateWidget(it).toReadable() })),
+                        )
+                    }
+            }
             .toString(2)
     }
 
@@ -1391,8 +1432,16 @@ fun readableBackupFiles(root: JSONObject, cls: (pkg: String, user: Long) -> Stri
     // layout decoder reads them: out of range is held to it, missing is one page, the first.
     fun page(k: String) = home.opt(k)?.takeIf { it != JSONObject.NULL }?.toString() ?: looks[k]
     val (pages, defaultPage) = pageSettings(page("pages"), page("defaultPage"))
+    // The unfolded screen's own home, when the setup has one.
+    val fold =
+        root.optJSONObject("foldHome")?.let { f ->
+            val held = requireNotNull(f.optJSONArray("items")) { "Missing foldHome items" }
+            val (n, first) = pageSettings(f.opt("pages")?.toString(), f.opt("defaultPage")?.toString())
+            val factor = f.optInt("sub").takeIf { it == 1 || it == 2 } ?: sub
+            asInner(layoutFile(decodeItems(held).value!!.map(::fill), factor, n, first))
+        }
     return mapOf(
-        "layout" to layoutFile(items, sub, pages, defaultPage),
+        "layout" to layoutFile(items, sub, pages, defaultPage) + fold.orEmpty(),
         // A phone's own file carries these markers; one written by hand doesn't, and without them the settings it left
         // out would be filled with the defaults of an install from before 0.16 (Looks.adoptDefaults).
         "looks" to

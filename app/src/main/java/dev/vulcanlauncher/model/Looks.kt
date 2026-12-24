@@ -491,6 +491,8 @@ val LOOKS =
             shown = range(0, 200, 25).map { "$it%" },
         ),
         onOff(HOME, "autoAdd", R.string.set_autoAdd, false),
+        // Shown on foldables only (Fold.kt).
+        onOff(HOME, "foldLayout", R.string.set_foldLayout, false, R.string.set_foldLayout_info),
         // As Nova: on every page, or only the default one (where a clock widget usually sits).
         Choice(
             HOME,
@@ -1061,7 +1063,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "glanceStyle",
                         "statusBar+darkStatusIcons+hideClock",
                     ),
-                R.string.sec_behavior_orientation to listOf("autoAdd", "lockLayout", "orientation"),
+                R.string.sec_behavior_orientation to listOf("autoAdd", "lockLayout", "orientation", "foldLayout"),
             ),
         DOCK_GROUP to
             listOf(
@@ -1277,8 +1279,11 @@ class Looks(context: Context) {
     }
         .getOrDefault(android.graphics.Color.WHITE)
 
+    /** Set with [Store.useInner]: the grid is then the unfolded screen's. */
+    var inner = false
+
     val cols
-        get() = int("cols")
+        get() = int("cols").let { if (inner) innerCols(it) else it }
 
     val rows
         get() = int("rows")

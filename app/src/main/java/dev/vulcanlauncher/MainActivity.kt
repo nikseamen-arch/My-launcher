@@ -85,6 +85,7 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.Icons
 import dev.vulcanlauncher.icons.accessibleActions
 import dev.vulcanlauncher.importer.REPIN_SHORTCUTS
+import dev.vulcanlauncher.model.innerScreen
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.AppRepo
@@ -472,6 +473,11 @@ class MainActivity : VulcanActivity() {
             object : AppWidgetHost(this, HOST_ID) {
                 override fun onCreateView(context: Context, id: Int, info: AppWidgetProviderInfo?) =
                     WidgetHostView(context)
+
+                // The other screen's layout shares widgets with this one: removing here mustn't remove them there.
+                override fun deleteAppWidgetId(appWidgetId: Int) {
+                    if (store.otherWidgetIds()?.contains(appWidgetId) == false) super.deleteAppWidgetId(appWidgetId)
+                }
             }
         repo.onDateIconsChanged = {
             if (!isDestroyed) {
@@ -591,6 +597,11 @@ class MainActivity : VulcanActivity() {
         registerListeners()
         val page = workspace.current
         teardown()
+        // The setting was switched on the unfolded screen.
+        if (innerScreen(this, looks) != store.inner) {
+            chooseLayout()
+            editLayout(redraw = false, automatic = true) { installedLayout() }
+        }
         build(page)
         if (dialogs.any { it.isShowing }) dialogScrim(true)
     }
@@ -795,16 +806,9 @@ class MainActivity : VulcanActivity() {
         repo.night = night
         applyOrientation()
         repo.loadApps(prefetched = prefetchedApps)
+        chooseLayout()
         val rev = Store.layoutRevision.get()
-        // Items of apps uninstalled while the launcher wasn't running (no callback came) would hold their cells unseen.
-        var next =
-            fit(
-                if (store.isNew) PageLayout(defaultLayout(), 1, 0)
-                else
-                    store.load(sub).let {
-                        it.copy(items = rebindItems(removeApps(it.items, repo::uninstalled), repo::resolveKey).first)
-                    },
-            )
+        var next = installedLayout()
         // Before 0.24 the clock was a strip fixed above the first page ("glance"); now it's an item on the first free
         // row.
         if (looks.raw("glance") == "on") {
@@ -822,6 +826,26 @@ class MainActivity : VulcanActivity() {
         editLayout(redraw = false, automatic = true) { next }
         if (loadedRevision < rev) loadedRevision = rev
     }
+
+    /** Which layout this screen uses: the unfolded screen of a foldable may have its own. */
+    private fun chooseLayout() {
+        val inner = innerScreen(this, looks)
+        looks.inner = inner
+        store.useInner(inner)
+    }
+
+    /**
+     * The stored layout fitted to the grid. Items of apps uninstalled while the launcher wasn't running (no callback
+     * came), or while the other layout was in use, would hold their cells unseen.
+     */
+    private fun installedLayout() =
+        fit(
+            if (store.isNew) PageLayout(defaultLayout(), 1, 0)
+            else
+                store.load(sub).let {
+                    it.copy(items = rebindItems(removeApps(it.items, repo::uninstalled), repo::resolveKey).first)
+                },
+        )
 
     /** Transparent system bars, home drawn behind them and into the notch. */
     @Suppress("DEPRECATION")

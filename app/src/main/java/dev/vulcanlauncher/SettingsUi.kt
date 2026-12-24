@@ -25,6 +25,7 @@ import dev.vulcanlauncher.importer.MAX_BACKUP_BYTES
 import dev.vulcanlauncher.importer.RESTORING_WIDGETS
 import dev.vulcanlauncher.importer.isJsonText
 import dev.vulcanlauncher.importer.readAtMost
+import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
@@ -978,6 +979,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                 ) {
                     hideAppsMenu()
                 }
+            "foldLayout" -> byKey[key]?.takeIf { foldable(this) }?.let(::row)
             "@tabs" -> tabsLink()
             "@folders" -> foldersLink()
             "@colors" -> colorsLink()

@@ -1,0 +1,36 @@
+package dev.vulcanlauncher.model
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+
+/**
+ * The unfolded screen of a foldable can have a home layout of its own (setting "foldLayout"). It lives in the `layout`
+ * preferences beside the usual one, under keys prefixed "inner", so both are written, backed up and reset together.
+ */
+fun foldable(context: Context) =
+    Build.VERSION.SDK_INT >= 30 && context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+
+/** Whether [context]'s screen right now takes the second layout. */
+fun innerScreen(context: Context, looks: Looks) =
+    useInnerLayout(looks.on("foldLayout"), foldable(context), context.resources.configuration.smallestScreenWidthDp)
+
+fun useInnerLayout(on: Boolean, foldable: Boolean, smallestWidthDp: Int) = on && foldable && smallestWidthDp >= 600
+
+/**
+ * The unfolded grid is two folded ones side by side, so a widget keeps its size. ponytail: capped at the 12 columns the
+ * grid setting allows, so from 7 columns up the halves aren't equal.
+ */
+fun innerCols(cols: Int) = (cols * 2).coerceAtMost(12)
+
+private fun innerKey(key: String) = "inner" + key.replaceFirstChar { it.uppercase() }
+
+private val LAYOUT_KEYS = listOf("items", "version", "sub", "pages", "defaultPage")
+
+/** [file]'s layout values under the second layout's keys. */
+fun <V> asInner(file: Map<String, V>): Map<String, V> =
+    file.filterKeys { it in LAYOUT_KEYS }.mapKeys { innerKey(it.key) }
+
+/** The second layout held in the preferences [all], under the usual keys; empty when there is none. */
+fun <V> innerOf(all: Map<String, V>): Map<String, V> =
+    LAYOUT_KEYS.mapNotNull { k -> all[innerKey(k)]?.let { k to it } }.toMap()

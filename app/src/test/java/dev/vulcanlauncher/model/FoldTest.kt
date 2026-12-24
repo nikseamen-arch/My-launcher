@@ -1,0 +1,30 @@
+package dev.vulcanlauncher.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FoldTest {
+    @Test
+    fun onlyAnUnfoldedFoldableWithTheSettingOnTakesTheSecondLayout() {
+        assertTrue(useInnerLayout(true, true, 700))
+        assertFalse(useInnerLayout(false, true, 700))
+        assertFalse(useInnerLayout(true, false, 800)) // a tablet
+        assertFalse(useInnerLayout(true, true, 411)) // folded
+    }
+
+    @Test
+    fun theUnfoldedGridIsTwoFoldedOnes() {
+        assertEquals(10, innerCols(5))
+        assertEquals(12, innerCols(8))
+    }
+
+    @Test
+    fun theSecondLayoutSitsBesideTheFirst() {
+        val inner = asInner(layoutFile(emptyList(), 1, 2, 1))
+        assertEquals("2", inner["innerPages"])
+        assertEquals(layoutFile(emptyList(), 1, 2, 1), innerOf(inner + ("items" to "other")))
+        assertTrue(innerOf(mapOf("items" to "[]")).isEmpty())
+    }
+}
