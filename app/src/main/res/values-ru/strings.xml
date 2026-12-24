@@ -1519,6 +1519,8 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="news_card_info">Проведите вправо по первому рабочему столу, чтобы открыть новости из Premium News.</string>
     <string name="set_iconGlass">Значки</string>
     <string name="set_iconGlass_info">В цвет темы стекла. Не действует, пока выбран набор значков</string>
+    <string name="set_glassNews">Непрозрачность новостей</string>
+    <string name="set_glassMenu">Непрозрачность меню</string>
     <string name="set_glassDim">Затемнение обоев</string>
     <string name="set_privateSpace">Приватное пространство в меню</string>
     <string name="set_privateSpace_info">Его вкладка и приложения. Выключение скрывает их только здесь, само пространство остаётся</string>

@@ -13,6 +13,7 @@ import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.drawerStyle
 import dev.vulcanlauncher.ui.edgeColor
 import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassSurface
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
@@ -221,6 +222,11 @@ fun MainActivity.frostTint() = glass()?.tint(true) ?: (if (m3.dark) 0xB32C2C30 e
 
 /** [frost]'s hairline edge. */
 fun MainActivity.frostEdge() = glass()?.edgeColor() ?: (if (m3.dark) 0x24FFFFFF else 0x1A000000).toInt()
+
+/** [frost] for a context menu, which may have an opacity of its own. */
+fun MainActivity.frostMenu(v: View, radius: Float) {
+    glassFor("glassMenu")?.let { glassSurface(v, it, radius) } ?: frost(v, radius)
+}
 
 /**
  * Frosted glass for a card or menu where a single view can blur what's behind it (Samsung): the glass tint, a hairline

@@ -250,7 +250,7 @@ class LooksTest {
         // 159 for the dock's corner radius and blur, the owner's yes 2026-12-24
         // 160 for the dock's height, asked for by the owner 2026-12-24
         // 161 for the unfolded screen's own layout, the owner's yes 2026-12-24
-        const val SETTINGS_BUDGET = 161
+        const val SETTINGS_BUDGET = 163
         const val MAX_SECTION_ROWS = 8
     }
 

@@ -41,6 +41,7 @@ import dev.vulcanlauncher.home.Glance
 import dev.vulcanlauncher.home.HomeChrome
 import dev.vulcanlauncher.home.HomeMenus
 import dev.vulcanlauncher.home.HomeRoot
+import dev.vulcanlauncher.home.ThemeFade
 import dev.vulcanlauncher.home.dropSpan
 import dev.vulcanlauncher.home.Indicator
 import dev.vulcanlauncher.home.LayoutLock
@@ -216,6 +217,8 @@ class MainActivity : VulcanActivity() {
             mainHandler.removeCallbacks(rebuildStale)
             if (v) mainHandler.postDelayed(rebuildStale, 400)
         }
+
+    private val themeFade = ThemeFade()
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val rebuildStale = Runnable {
@@ -777,6 +780,8 @@ class MainActivity : VulcanActivity() {
         }
         setContentView(root)
         render(deferOffscreen = deferOffscreen)
+        themeFade.built("${glass()} ${m3.dark}")
+        if (hasWindowFocus()) themeFade.play(root)
         showWelcome()
     }
 
@@ -1425,6 +1430,7 @@ class MainActivity : VulcanActivity() {
             stale = false
             rebuild()
         }
+        themeFade.play(root)
         chrome.reconcile(snapAnimations = true)
         // The system answers with every widget's waiting update at once; too big a reply throws, and home must still
         // open.

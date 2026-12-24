@@ -10,6 +10,10 @@ import dev.vulcanlauncher.model.glassStyle
 /** The chosen glass theme with the owner's adjustments; null with Glass off. */
 fun MainActivity.glass(): GlassStyle? = glassStyle(looks.str("glassTheme")) { looks.str(it) }
 
+/** [glass] with the opacity an element has of its own (`glassNews`, `glassMenu`), if one is set. */
+fun MainActivity.glassFor(key: String): GlassStyle? =
+    glass()?.let { it.copy(opacity = looks.str(key).toIntOrNull() ?: it.opacity) }
+
 private fun argb(percent: Int, rgb: Int) = (percent.coerceIn(0, 100) * 255 / 100 shl 24) or (rgb and 0xFFFFFF)
 
 /** The glass fill's colour. Without real blur it is nearly opaque, so text stays readable over the wallpaper. */

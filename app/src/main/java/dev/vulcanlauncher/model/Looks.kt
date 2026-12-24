@@ -923,6 +923,8 @@ val LOOKS =
         adjust("glassRadius", R.string.set_glassRadius, 0, 40, 2),
         adjust("glassShadow", R.string.set_glassShadow, 0, 100, 5),
         adjust("glassDim", R.string.set_glassDim, 0, 90, 5),
+        adjust("glassNews", R.string.set_glassNews, 0, 100, 2),
+        adjust("glassMenu", R.string.set_glassMenu, 0, 100, 2),
         Choice(LOOK, "nightMode", R.string.set_nightMode, "system", NIGHT_MODES, NIGHT_MODE_NAMES),
         Choice(LOOK, "nightStart", R.string.set_nightStart, "20", range(0, 23), shown = range(0, 23).map { "$it:00" }),
         Choice(LOOK, "nightEnd", R.string.set_nightEnd, "7", range(0, 23), shown = range(0, 23).map { "$it:00" }),
@@ -1123,7 +1125,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                 R.string.sec_icons to
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
-                R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim"),
+                R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassNews+glassMenu"),
                 R.string.sec_motion_blur to listOf("effects", "launchAnim", "wiggle", "blur"),
                 R.string.sec_popups to
                     listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "dragZoom", "undoBar"),

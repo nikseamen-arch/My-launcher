@@ -353,7 +353,7 @@ class HomeMenus(private val a: MainActivity) {
             android.widget.ScrollView(a).apply {
                 isVerticalScrollBarEnabled = false
                 if (!separate) {
-                    a.frost(this, (if (look == "square") 8 else 24) * a.dp)
+                    a.frostMenu(this, (if (look == "square") 8 else 24) * a.dp)
                     clipToOutline = true
                 }
                 addView(content)
@@ -516,7 +516,7 @@ class HomeMenus(private val a: MainActivity) {
                         LinearLayout(a).apply {
                             orientation = LinearLayout.VERTICAL
                             setPadding(0, gap, 0, gap)
-                            a.frost(this, 20 * a.dp)
+                            a.frostMenu(this, 20 * a.dp)
                             views.forEach { addView(it) }
                         },
                         LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = gap },

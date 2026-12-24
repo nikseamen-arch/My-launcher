@@ -17,7 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
-import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.glassRim
 import dev.vulcanlauncher.ui.iconButton
@@ -53,7 +53,7 @@ fun MainActivity.newsAvailable(): Boolean = packageManager.resolveContentProvide
 /** The news page: the latest story, the AI summaries and the list, all read from Premium News. */
 fun MainActivity.buildNewsPage(): NowPanel {
     val m3 = surfacePalette("now")
-    val glass = glass()
+    val glass = glassFor("glassNews")
     val ink = glass?.ink ?: m3.onSurface
     val quiet = glass?.inkQuiet ?: m3.onSurfaceVariant
     val accent = glass?.inkAccent ?: m3.primary

@@ -1458,6 +1458,8 @@
     <string name="news_card_info">Swipe right on the first home page to open the news from Premium News.</string>
     <string name="set_iconGlass">Icon glass</string>
     <string name="set_iconGlass_info">Follows the glass theme. Not used while an icon pack is chosen</string>
+    <string name="set_glassNews">News opacity</string>
+    <string name="set_glassMenu">Menu opacity</string>
     <string name="set_glassDim">Wallpaper dimming</string>
     <string name="set_privateSpace">Private Space in the app drawer</string>
     <string name="set_privateSpace_info">Its tab and apps. Off only hides it here; the space itself stays</string>

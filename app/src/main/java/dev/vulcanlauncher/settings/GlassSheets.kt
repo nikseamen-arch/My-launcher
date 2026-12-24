@@ -27,6 +27,8 @@ private val ADJUSTMENTS =
         "glassRadius" to " dp",
         "glassShadow" to "%",
         "glassDim" to "%",
+        "glassNews" to "%",
+        "glassMenu" to "%",
     )
 
 /** What [style] has for [key], in the setting's own units. */
@@ -39,6 +41,7 @@ private fun themeValue(style: GlassStyle, key: String) =
         "glassEdgeWidth" -> (style.edgeWidth * 10).roundToInt()
         "glassRadius" -> style.radius
         "glassDim" -> style.dim
+        "glassNews", "glassMenu" -> style.opacity
         else -> style.shadow
     }
 
