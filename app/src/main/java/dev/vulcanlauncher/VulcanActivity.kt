@@ -122,7 +122,7 @@ abstract class VulcanActivity : Activity() {
     val darkPanels
         get() =
             // A glass theme brings its own text colour: light on the dark glasses, dark on Light Frost.
-            GLASS_THEMES[looks.str("glassTheme")]?.dark
+            homeGlass()?.dark
                 ?: when (looks.str("drawerTheme")) {
                 "dark" -> true
                 "light" -> false
@@ -186,12 +186,15 @@ abstract class VulcanActivity : Activity() {
             }
         else null
 
+    /** The glass theme's own light or dark is home's alone: Settings keeps to night mode and the theme colour. */
+    private fun homeGlass() = if (this is MainActivity) GLASS_THEMES[looks.str("glassTheme")] else null
+
     /** Night mode and the palette, from the settings now. */
     fun recolor() {
         wallpaperColorsChanged = false
         night = computeNight()
         // AMOLED is always dark: under Light Frost its light text was lost on the pale glass.
-        val lightGlass = GLASS_THEMES[looks.str("glassTheme")]?.dark == false
+        val lightGlass = homeGlass()?.dark == false
         val accent = looks.str("accent").let { if (lightGlass && it == "amoled") "system" else it }
         m3 = palette(this, darkPanels, accent, looks.colors(darkPanels))
     }
