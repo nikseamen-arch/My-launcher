@@ -770,6 +770,9 @@ class MainActivity : VulcanActivity() {
         if (looks.str("g_swipeRight") == "now") workspace.onEdgePull = ::pullNow
         drag.dropBar = dropBar()
         root = homeRoot()
+        root.addOnLayoutChangeListener { v, l, _, r, _, oldL, _, oldR, _ ->
+            if (oldR != oldL && r - l != oldR - oldL) v.post { checkScreen() }
+        }
         setContentView(root)
         render(deferOffscreen = deferOffscreen)
         showWelcome()
@@ -832,6 +835,22 @@ class MainActivity : VulcanActivity() {
         val inner = innerScreen(this, looks)
         looks.inner = inner
         store.useInner(inner)
+        // ponytail: says which home was picked, to check folding on a real phone; goes once that is confirmed.
+        if (looks.on("foldLayout")) {
+            val name = getString(if (inner) R.string.fold_home_inner else R.string.fold_home_usual)
+            val dp = resources.configuration.smallestScreenWidthDp
+            android.widget.Toast.makeText(this, "$name · ${looks.cols}×${looks.rows} · $dp dp", 0).show()
+        }
+    }
+
+    /**
+     * Some phones keep this activity through a fold, and home would keep the other screen's grid: built afresh when the
+     * screen calls for the other layout.
+     */
+    private fun checkScreen() {
+        if (isDestroyed || isFinishing || innerScreen(this, looks) == store.inner) return
+        cutTouch()
+        recreate()
     }
 
     /**
@@ -1470,6 +1489,7 @@ class MainActivity : VulcanActivity() {
         depth.watchWallpaper(true)
         glance.update()
         if (firstResume) window.decorView.post { if (!isDestroyed) (root as? HomeRoot)?.checkDefaultHome() }
+        checkScreen()
         // PinActivity may have added an item while we were in the background or recreating; skip only when the stored
         // layout revision hasn't changed since we last loaded or saved it.
         if (loadedRevision != Store.layoutRevision.get()) reloadItems()
