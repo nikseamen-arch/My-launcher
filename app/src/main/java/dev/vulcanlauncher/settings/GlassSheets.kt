@@ -10,6 +10,7 @@ import dev.vulcanlauncher.applyChoice
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.GlassStyle
+import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.text
 import kotlin.math.roundToInt
