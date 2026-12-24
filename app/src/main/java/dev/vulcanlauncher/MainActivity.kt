@@ -881,7 +881,7 @@ class MainActivity : VulcanActivity() {
                 addView(
                     dock,
                     if (landscape) LinearLayout.LayoutParams(((dockIconDp() + 28 + 2 * dockPadX) * dp).toInt(), -1)
-                    else LinearLayout.LayoutParams(-1, ((dockIconDp() + 28 + labels + 2 * dockPadY) * dp).toInt()),
+                    else LinearLayout.LayoutParams(-1, ((dockIconDp() + 28 + labels + 2 * dockPadY + looks.int("dockHeight")) * dp).toInt()),
                 )
                 if (search == "dockBelow" && !landscape) addView(searchBar())
                 val bg = looks.dockBg()
@@ -975,7 +975,7 @@ class MainActivity : VulcanActivity() {
 
     private fun pagesBox(search: String): LinearLayout {
         val dockPadY = dockPaddingOf(looks.str("dockPadding")).second
-        val dockHeight = ((dockIconDp() + 28 + dockLabelDp() + 2 * dockPadY) * dp).toInt()
+        val dockHeight = ((dockIconDp() + 28 + dockLabelDp() + 2 * dockPadY + looks.int("dockHeight")) * dp).toInt()
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             if (search == "top") addView(searchBar())

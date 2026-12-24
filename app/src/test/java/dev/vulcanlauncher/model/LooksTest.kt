@@ -248,7 +248,8 @@ class LooksTest {
         // 153 for the news page's category bar and AI summary switches, asked for in the owner's spec 2026-12-24
         // 157 for Effects (resource saving, no effects), asked for in the owner's spec 2026-12-24
         // 159 for the dock's corner radius and blur, the owner's yes 2026-12-24
-        const val SETTINGS_BUDGET = 159
+        // 160 for the dock's height, asked for by the owner 2026-12-24
+        const val SETTINGS_BUDGET = 160
         const val MAX_SECTION_ROWS = 8
     }
 

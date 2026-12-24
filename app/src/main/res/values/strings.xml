@@ -218,6 +218,7 @@
     <string name="iconGlass_theme">As the theme</string>
     <string name="iconGlass_dark">Dark</string>
     <string name="iconGlass_light">Light</string>
+    <string name="set_dockHeight">Height</string>
     <string name="set_blur">Blur the home screen behind panels</string>
     <string name="set_blur_info">Needs Android 12+</string>
     <string name="set_popupShortcuts">App shortcuts in long-press menu</string>

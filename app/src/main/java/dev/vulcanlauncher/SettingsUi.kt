@@ -942,7 +942,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                 }
             // Consolidated Dock subpage rows (HomeSheets.kt)
             "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" -> dockIconsLayoutRow()
-            "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur" -> dockBackgroundRow()
+            "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight" -> dockBackgroundRow()
             "dockAfterLaunch" -> dockAfterLaunchRow()
             // Consolidated App drawer rows (DrawerSheets.kt)
             "drawerStyle+drawerAlpha+drawerTheme" -> drawerStyleOpacityRow()

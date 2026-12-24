@@ -2877,6 +2877,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
     val shadowChoice = choiceOf("dockShadow")!!
     val radiusChoice = choiceOf("dockRadius")!!
     val blurChoice = choiceOf("dockBlur")!!
+    val heightChoice = choiceOf("dockHeight")!!
 
     val enabled = looks.dockOn
     val curBgKey = looks[bgChoice]
@@ -2937,6 +2938,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
                     var shadowOn = curShadow
                     var radiusVal = looks[radiusChoice]
                     var blurVal = looks[blurChoice]
+                    var heightVal = looks[heightChoice]
 
                     /** A slider over "as the theme" and fixed dp values. */
                     fun dpSlider(c: Choice, value: String, onPick: (String) -> Unit): View {
@@ -2965,7 +2967,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
                                 val w = width.toFloat()
                                 val h = height.toFloat()
                                 val bg = DockBg.of(bgKey)
-                                val barH = 52 * dp
+                                val barH = (52 + (heightVal.toIntOrNull() ?: 0) * 0.6f) * dp
                                 val sidePad = if (bg.floats) 10 * dp else 0f
                                 val top = if (bg.floats) (h - barH) / 2f else h - barH
                                 rect.set(sidePad, top, w - sidePad, top + barH)
@@ -3042,6 +3044,16 @@ fun SettingsActivity.dockBackgroundRow(): View {
                             sheetPanel(
                                 listOf(
                                     alphaControl,
+                                    sheetSlider(
+                                        getString(heightChoice.title),
+                                        choiceName(heightChoice, heightChoice.values.indexOf(heightVal).coerceAtLeast(0)),
+                                        heightChoice.values.size - 1,
+                                        heightChoice.values.indexOf(heightVal).coerceAtLeast(0),
+                                    ) { i, valView ->
+                                        heightVal = heightChoice.values[i]
+                                        valView.text = choiceName(heightChoice, i)
+                                        preview.invalidate()
+                                    },
                                     dpSlider(radiusChoice, radiusVal) { radiusVal = it },
                                     dpSlider(blurChoice, blurVal) { blurVal = it },
                                     colorLinkRow(
@@ -3081,6 +3093,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
                         applyChoice(shadowChoice, if (shadowOn) "on" else "off")
                         applyChoice(radiusChoice, radiusVal)
                         applyChoice(blurChoice, blurVal)
+                        applyChoice(heightChoice, heightVal)
                         changed()
                     }
                 }

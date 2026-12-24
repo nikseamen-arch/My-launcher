@@ -576,6 +576,15 @@ val LOOKS =
         ),
         color(DOCK_GROUP, "dockColor", R.string.set_dockColor, "system", themed = true),
         percent(DOCK_GROUP, "dockAlpha", R.string.set_dockAlpha, "50"),
+        // Added to the dock's own height; it grows upwards, or gets slimmer.
+        Choice(
+            DOCK_GROUP,
+            "dockHeight",
+            R.string.set_dockHeight,
+            "0",
+            listOf("-16", "-8", "0", "8", "16", "24", "32", "40"),
+            shown = listOf("-16 dp", "-8 dp", "0 dp", "+8 dp", "+16 dp", "+24 dp", "+32 dp", "+40 dp"),
+        ),
         Choice(DOCK_GROUP, "dockRadius", R.string.set_dockRadius, "theme", listOf("theme") + range(0, 44, 4)),
         Choice(DOCK_GROUP, "dockBlur", R.string.set_dockBlur, "theme", listOf("theme") + range(0, 60, 10)),
         onOff(DOCK_GROUP, "dockBehindNav", R.string.set_dockBehindNav, true),
@@ -1060,7 +1069,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf(
                         "dock",
                         "dockCols+dockPages+dockIconSize+dockLabels+dockPadding",
-                        "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur",
+                        "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight",
                         "dockBehindNav",
                     ),
                 R.string.sec_dock_behavior to
