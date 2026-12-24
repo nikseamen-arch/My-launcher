@@ -1400,4 +1400,18 @@
     <string name="isolate_tabs_bar_hidden">Off while the tab bar is hidden: swiping is the only way between tabs</string>
     <string name="set_isolateTabs">Isolate tabs</string>
     <string name="set_isolateTabs_info">Switch tabs only by tapping the tab bar, not by swiping sideways</string>
+    <string name="nowPage_news">News</string>
+    <string name="nowPage_cards">Cards</string>
+    <string name="now_content">Page content</string>
+    <string name="now_content_info">News needs Premium News 1.8.0 or later; without it the page shows cards.</string>
+    <string name="news_title">News</string>
+    <string name="news_all">All</string>
+    <string name="news_ai_summary">AI SUMMARY · top stories</string>
+    <string name="news_loading">Loading…</string>
+    <string name="news_updated">Latest story at %1$s</string>
+    <string name="news_empty">No news yet. Tap refresh.</string>
+    <string name="news_failed">Premium News did not answer</string>
+    <string name="news_signature">Premium News is signed with another key</string>
+    <string name="news_refresh">Refresh</string>
+    <string name="news_refresh_blocked">Refresh is off: check the limits in Premium News</string>
 </resources>

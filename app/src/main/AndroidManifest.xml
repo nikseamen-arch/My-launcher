@@ -26,6 +26,8 @@
 
     <!-- Lets us see launchable apps without QUERY_ALL_PACKAGES. -->
     <queries>
+        <!-- The news page reads Premium News's feed and opens its stories. -->
+        <package android:name="com.premiumnews.reader" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

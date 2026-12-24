@@ -1461,4 +1461,18 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
         <item quantity="many">%1$d настроек · Поделиться или импортировать URL</item>
         <item quantity="other">%1$d настроек · Поделиться или импортировать URL</item>
     </plurals>
+    <string name="nowPage_news">Новости</string>
+    <string name="nowPage_cards">Карточки</string>
+    <string name="now_content">Что на странице</string>
+    <string name="now_content_info">Для новостей нужен Premium News 1.8.0 или новее, без него показываются карточки.</string>
+    <string name="news_title">Новости</string>
+    <string name="news_all">Все</string>
+    <string name="news_ai_summary">AI-РЕЗЮМЕ · главные темы</string>
+    <string name="news_loading">Загрузка…</string>
+    <string name="news_updated">Свежая новость в %1$s</string>
+    <string name="news_empty">Новостей пока нет. Нажмите «Обновить».</string>
+    <string name="news_failed">Premium News не отвечает</string>
+    <string name="news_signature">Premium News подписан другим ключом</string>
+    <string name="news_refresh">Обновить</string>
+    <string name="news_refresh_blocked">Обновление недоступно: проверьте лимиты в Premium News</string>
 </resources>

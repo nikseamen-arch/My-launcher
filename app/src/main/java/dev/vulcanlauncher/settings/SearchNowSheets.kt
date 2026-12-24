@@ -99,7 +99,7 @@ private val NOW_CARD_KEYS = listOf("nowClock", "nowMedia", "nowCalendar", "nowCo
 
 fun SettingsActivity.nowPage(list: LinearLayout) {
     val master = choiceOf("nowPage")!!
-    val nowOn = looks.on("nowPage")
+    val nowOn = looks.str("nowPage") != "off"
 
     val masterRow =
         sheetToggle(
@@ -108,11 +108,23 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                 checked = nowOn,
                 enabled = true,
             ) { on ->
-                applyChoice(master, if (on) "on" else "off")
+                applyChoice(master, if (on) "news" else "off")
                 refresh()
             }
             .apply { tag = master.key }
-    panel(list, null, listOf(masterRow, colorsLink()))
+    val content =
+        if (!nowOn) null
+        else
+            wrappingChipsRow(
+                getString(R.string.now_content),
+                listOf(getString(R.string.nowPage_news), getString(R.string.nowPage_cards)),
+                if (looks.str("nowPage") == "news") 0 else 1,
+                footer = text(getString(R.string.now_content_info), 13f, m3.onSurfaceVariant),
+            ) { i ->
+                applyChoice(master, if (i == 0) "news" else "on")
+                refresh()
+            }
+    panel(list, null, listOfNotNull(masterRow, content, colorsLink()))
 
     val cardRows = NOW_CARD_KEYS.flatMap { key ->
         val c = choiceOf(key)!!

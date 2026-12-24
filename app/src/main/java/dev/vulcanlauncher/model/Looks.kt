@@ -920,7 +920,16 @@ val LOOKS =
             listOf("match") + COLOR_VALUES,
             listOf(R.string.badgeColor_icon) + COLOR_NAMES,
         ),
-        onOff(NOW, "nowPage", R.string.set_nowPage, true, R.string.set_nowPage_info),
+        // "news": Premium News's feed where it's installed; "on": the cards.
+        Choice(
+            NOW,
+            "nowPage",
+            R.string.set_nowPage,
+            "news",
+            listOf("news", "on", "off"),
+            listOf(R.string.nowPage_news, R.string.nowPage_cards, R.string.off),
+            info = R.string.set_nowPage_info,
+        ),
         onOff(NOW, "nowClock", R.string.set_nowClock, true),
         onOff(NOW, "nowMedia", R.string.set_nowMedia, true, R.string.set_nowMedia_info),
         onOff(NOW, "nowCalendar", R.string.set_nowCalendar, false, R.string.set_nowCalendar_info),

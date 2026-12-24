@@ -201,7 +201,7 @@ class NowAhead(private val a: MainActivity) {
     private fun scheduleBuild() {
         ready = null
         a.root.removeCallbacks(builder)
-        if (a.resumed && a.looks.on("nowPage") && a.looks.str("g_swipeRight") == "now") {
+        if (a.resumed && a.looks.str("nowPage") != "off" && a.looks.str("g_swipeRight") == "now") {
             a.root.postDelayed(builder, 800)
         }
     }
@@ -218,7 +218,7 @@ class NowAhead(private val a: MainActivity) {
 
     /** [prepare]'s delayed build; not while the page is open (a widget's frame can only be in one page). */
     private fun build() {
-        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || !a.looks.on("nowPage")) return
+        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || !a.looks.str("nowPage") != "off") return
         ready = android.os.SystemClock.uptimeMillis() to a.buildNow()
     }
 
@@ -245,6 +245,7 @@ fun MainActivity.showNow(slide: Boolean = true) {
 
 @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
 private fun MainActivity.buildNow(): NowPanel {
+    if (looks.str("nowPage") == "news" && newsAvailable()) return buildNewsPage()
     // The page's own palette when it has a background in Custom colors: its theme, light or dark (T2-NO-06).
     val m3 = surfacePalette("now")
     val pad = (16 * dp).toInt()
@@ -897,7 +898,7 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
  * far; on [end] it opens when flung right, or let go past a quarter of the width without a fling back.
  */
 fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
-    if (!looks.on("nowPage")) return false
+    if (!looks.str("nowPage") != "off") return false
     val panel =
         overlay?.view as? NowPanel
             ?: if (end) return true

@@ -94,3 +94,7 @@ Anything that needs the network: weather, news, Google Discover, web search sugg
 - Launching arbitrary apps as floating Android Bubbles ("Bubble" in the stock launcher's long-press menu) requires SystemUI's privileged Quickstep interface and is not available to third-party launchers.
 - Items that have no room after the grid shrinks stay hidden until it grows again.
 - In right-to-left languages, grids, menus and settings are mirrored, but pages still run left to right.
+
+## News page
+
+Swipe right from the first page to read the stories Premium News (1.8.0 or later, signed with the same key) has saved. Settings → Now page turns it off or switches back to cards. The launcher itself stays offline; the refresh button asks Premium News to update within its own limits.
