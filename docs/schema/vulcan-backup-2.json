@@ -244,6 +244,7 @@
             "normalize",
             "themedIcons",
             "iconShadow",
+            "iconGlass",
             "legacyIcons"
           ],
           "title": "Icons"
@@ -2232,6 +2233,7 @@
           "description": "Look & feel. Values: on (On), off (Off).",
           "title": "Icon shadow"
         },
+        "iconGlass": {"default": "on", "x-names": {"off": "Off", "on": "On"}, "anyOf": [{"enum": ["on", "off"]}, {"type": "boolean"}], "description": "Look & feel. Values: on (On), off (Off).", "title": "Glass behind icons"},
         "legacyIcons": {
           "default": "off",
           "x-names": {

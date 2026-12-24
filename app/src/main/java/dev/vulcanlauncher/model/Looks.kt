@@ -807,6 +807,8 @@ val LOOKS =
         onOff(LOOK, "normalize", R.string.set_normalize, false),
         onOff(LOOK, "themedIcons", R.string.set_themedIcons, false, R.string.set_themedIcons_info),
         onOff(LOOK, "iconShadow", R.string.set_iconShadow, false),
+        // A pane of the glass theme behind each app icon, while no icon pack is chosen (icons/GlassIcon.kt).
+        onOff(LOOK, "iconGlass", R.string.set_iconGlass, true, R.string.set_iconGlass_info),
         // Nova's Icon style › Android 7.1 icons: an app's older bitmap, where it ships one (icons/OlderIcons.kt).
         onOff(LOOK, "legacyIcons", R.string.set_legacyIcons, false, R.string.set_legacyIcons_info),
         // Off; the held icon's picture sways in its shape (Nova's adaptive-icon animation, home/SwayShadow.kt); every
@@ -1088,7 +1090,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
         LOOK to
             listOf(
                 R.string.sec_icons to
-                    listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+legacyIcons"),
+                    listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
                 R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow"),
                 R.string.sec_motion_blur to listOf("launchAnim", "wiggle", "blur"),

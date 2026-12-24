@@ -23,6 +23,7 @@ import android.net.Uri
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Looks
+import dev.vulcanlauncher.model.glassStyle
 import dev.vulcanlauncher.model.labelOrder
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -1214,6 +1215,9 @@ fun imageIcon(custom: String): Pair<String, Boolean>? =
 class Icons(private val context: Context, private val looks: Looks) {
     private val outline = shapeOutline(looks.str("shape"))
     private val packPkg: String = looks.iconPack
+    /** The glass behind app icons; null when switched off, with Glass off, or with an icon pack, which has its own. */
+    private val backing =
+        if (looks.on("iconGlass") && packPkg.isEmpty()) glassStyle(looks.str("glassTheme")) { looks.str(it) } else null
     @Volatile private var cachedPack: IconPack? = null
     @Volatile private var packLoaded = false
 
@@ -1318,6 +1322,7 @@ class Icons(private val context: Context, private val looks: Looks) {
                 looks.on("legacyIcons"),
                 size,
                 themeColors,
+                backing,
                 // The system colours, which a pack's icons (Lawnicons) can be drawn in, even with themed icons off
                 // (#133).
                 if (android.os.Build.VERSION.SDK_INT >= 31) context.getColor(android.R.color.system_accent1_500)
@@ -1375,6 +1380,8 @@ class Icons(private val context: Context, private val looks: Looks) {
      * seen as drawn, only by "always"), then [drawn].
      */
     private fun finished(icon: Drawable, fromPack: Boolean): Drawable {
+        if (backing != null)
+            return flat(GlassIcon(icon, looks.str("shape"), backing, context.resources.displayMetrics.density))
         if (icon is AdaptiveIconDrawable) return drawn(icon)
         val reshape = looks.str("reshape")
         if (reshape == "always" || reshape == "unthemed" && !fromPack) return drawnReshaped(icon)

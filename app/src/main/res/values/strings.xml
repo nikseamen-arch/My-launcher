@@ -1436,4 +1436,6 @@
     <string name="dock_full">The dock has no free place</string>
     <string name="clear_search">Clear search</string>
     <string name="news_card_info">Swipe right on the first home page to open the news from Premium News.</string>
+    <string name="set_iconGlass">Glass behind icons</string>
+    <string name="set_iconGlass_info">Follows the glass theme. Not used while an icon pack is chosen</string>
 </resources>

@@ -918,12 +918,14 @@ private fun SettingsActivity.showIconShapeSheet() {
     val normalizeChoice = choiceOf("normalize")!!
     val shadowChoice = choiceOf("iconShadow")!!
     val legacyChoice = choiceOf("legacyIcons")!!
+    val glassChoice = choiceOf("iconGlass")!!
 
     var shape = looks.str("shape")
     var reshape = looks.str("reshape")
     var normalize = looks.on("normalize")
     var shadow = looks.on("iconShadow")
     var legacy = looks.on("legacyIcons")
+    var backing = looks.on("iconGlass")
     var activeTab = 0
 
     val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1114,6 +1116,16 @@ private fun SettingsActivity.showIconShapeSheet() {
                                 shadow = on
                                 applyChoice(shadowChoice, if (on) "on" else "off")
                                 changed(shadowChoice.reload)
+                                rebuild()
+                            },
+                            sheetToggle(
+                                getString(R.string.set_iconGlass),
+                                getString(R.string.set_iconGlass_info),
+                                checked = backing,
+                            ) { on ->
+                                backing = on
+                                applyChoice(glassChoice, if (on) "on" else "off")
+                                changed(glassChoice.reload)
                                 rebuild()
                             },
                             sheetToggle(
