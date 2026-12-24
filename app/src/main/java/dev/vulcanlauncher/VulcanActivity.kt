@@ -190,7 +190,10 @@ abstract class VulcanActivity : Activity() {
     fun recolor() {
         wallpaperColorsChanged = false
         night = computeNight()
-        m3 = palette(this, darkPanels, looks.str("accent"), looks.colors(darkPanels))
+        // AMOLED is always dark: under Light Frost its light text was lost on the pale glass.
+        val lightGlass = GLASS_THEMES[looks.str("glassTheme")]?.dark == false
+        val accent = looks.str("accent").let { if (lightGlass && it == "amoled") "system" else it }
+        m3 = palette(this, darkPanels, accent, looks.colors(darkPanels))
     }
 
     /**

@@ -1496,4 +1496,5 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="menu_add_dock">В док</string>
     <string name="dock_full">В доке нет свободного места</string>
     <string name="clear_search">Очистить поиск</string>
+    <string name="news_card_info">Проведите вправо по первому рабочему столу, чтобы открыть новости из Premium News.</string>
 </resources>

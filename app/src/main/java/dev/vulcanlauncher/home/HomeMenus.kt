@@ -722,7 +722,7 @@ class HomeMenus(private val a: MainActivity) {
         val row = LinearLayout(a)
         homeButtons(row)
         val shade =
-            FrameLayout(a).apply {
+            NewsShade(a).apply {
                 // Off the buttons, touches go to the shrunk pages: swipe between them, tap one to open it, hold one to
                 // move it.
                 @SuppressLint("ClickableViewAccessibility")
@@ -744,6 +744,7 @@ class HomeMenus(private val a: MainActivity) {
                 shade,
                 exit = { done -> shade.animate().alpha(0f).setDuration(120).withEndAction(done).start() },
             ) {
+                shade.end()
                 if (a.drag.homeState == HomeState.OVERVIEW) a.drag.setHomeState(HomeState.NORMAL)
             },
         )

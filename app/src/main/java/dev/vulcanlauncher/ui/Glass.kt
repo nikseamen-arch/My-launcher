@@ -62,7 +62,7 @@ val GlassStyle.inkAccent
 fun GlassStyle.pageTint(blurred: Boolean): Int =
     when {
         !blurred -> argb(97, if (dark) 0x101114 else 0xDFE0E5)
-        !dark -> argb(64, 0xDFE0E5)
+        !dark -> argb(86, 0xE4E5EA)
         opacity >= 75 -> argb(80, 0x0B0C0E)
         else -> argb(58, 0x121317)
     }

@@ -1435,4 +1435,5 @@
     <string name="menu_add_dock">To dock</string>
     <string name="dock_full">The dock has no free place</string>
     <string name="clear_search">Clear search</string>
+    <string name="news_card_info">Swipe right on the first home page to open the news from Premium News.</string>
 </resources>
