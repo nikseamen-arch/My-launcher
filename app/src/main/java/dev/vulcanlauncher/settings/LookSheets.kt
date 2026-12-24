@@ -72,7 +72,7 @@ import kotlin.math.roundToInt
  * - [lookIconPackRow] / [iconPackPage]: dedicated Icon pack subpage (`iconPack+themedIcons+autogen`) with uniform
  *   5-icon wallpaper preview cards for System icons, System themed (Android 13+), and every installed icon pack loaded
  *   off the main thread.
- * - [lookIconShapeRow]: 2-tab fixed-height [sheetTabDeck] (`shape+reshape+normalize+iconShadow+legacyIcons`) showing a
+ * - [lookIconShapeRow]: 2-tab fixed-height [sheetTabDeck] (`shape+reshape+normalize+iconShadow+iconGlass+legacyIcons`) showing a
  *   live Adaptive / Unthemed / Pack-styled wallpaper preview above all 15 shape silhouettes and Legacy & shadow
  *   controls.
  * - [lookNightModeRow]: staged 0-tab sheet (`nightMode+nightStart+nightEnd`) with Day/Night mini-cards, 24h timeline
