@@ -82,8 +82,9 @@ class GlassBox(context: android.content.Context) : android.widget.LinearLayout(c
         super.dispatchDraw(canvas)
     }
 
-    fun glass(a: MainActivity, style: GlassStyle, radius: Float) {
-        pane = a.glassPane(style, radius, style.tint(a.viewBlur))
+    /** [exact]: keep the chosen opacity without blur too, instead of the readable minimum. */
+    fun glass(a: MainActivity, style: GlassStyle, radius: Float, exact: Boolean = false) {
+        pane = a.glassPane(style, radius, style.tint(exact || a.viewBlur))
         // Nearly clear: Samsung draws its blur in the background's place, so there must be one.
         background = a.rounded(0x01808080, radius)
         if (a.viewBlur) semBlur((style.blur * a.dp).toInt(), 0x01808080, radius)

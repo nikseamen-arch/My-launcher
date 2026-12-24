@@ -892,7 +892,9 @@ class MainActivity : VulcanActivity() {
                 // with a recessed channel that the icons sit in.
                 val glass = glass()
                 if (glass != null && bg != DockBg.NONE) {
-                    glass(this@MainActivity, glass, (glass.radius + 8) * dp)
+                    // The dock's own opacity wins over the theme's where the background has one.
+                    val own = if (bg.usesAlpha) glass.copy(opacity = looks.int("dockAlpha")) else glass
+                    glass(this@MainActivity, own, (glass.radius + 8) * dp, exact = bg.usesAlpha)
                 } else if (bg == DockBg.HOUSING) {
                     val c = themed("dockColor", m3.surface)
                     val hasSearchInDock = !landscape && (search == "dockAbove" || search == "dockBelow")
@@ -914,7 +916,11 @@ class MainActivity : VulcanActivity() {
                     background =
                         GradientDrawable(
                                 GradientDrawable.Orientation.TOP_BOTTOM,
-                                intArrayOf(c or 0x3D000000, c or 0x24000000),
+                                // The frost's own strength is the default 50%.
+                                intArrayOf(
+                                    c or (minOf(255, 0x3D * looks.int("dockAlpha") / 50) shl 24),
+                                    c or (minOf(255, 0x24 * looks.int("dockAlpha") / 50) shl 24),
+                                ),
                             )
                             .apply {
                                 cornerRadius = 32 * dp

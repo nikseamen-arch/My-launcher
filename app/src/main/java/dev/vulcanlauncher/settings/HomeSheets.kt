@@ -2430,8 +2430,8 @@ private fun SettingsActivity.drawDockBar(
                     rect.top,
                     0f,
                     rect.bottom,
-                    base or 0x45000000,
-                    base or 0x26000000,
+                    base or (minOf(255, 0x45 * alphaPct / 50) shl 24),
+                    base or (minOf(255, 0x26 * alphaPct / 50) shl 24),
                     Shader.TileMode.CLAMP,
                 )
             canvas.drawRoundRect(rect, rad, rad, paint)
