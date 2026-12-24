@@ -322,6 +322,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="set_dockHeight">Высота</string>
     <string name="drag_out_hint">Отпустите, чтобы убрать из папки. На стол — к верхнему краю</string>
     <string name="removed_from_folder">Убрано из «%1$s»</string>
+    <string name="menu_to_home">На стол</string>
     <string name="set_blur">Размытие главного экрана за панелями</string>
     <string name="set_blur_info">Нужен Android 12+</string>
     <string name="set_closeAfterLaunch">Закрывать после запуска приложения</string>
