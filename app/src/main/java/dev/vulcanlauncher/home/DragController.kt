@@ -27,6 +27,7 @@ import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.MAX_PAGES
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.editLayout
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.name
@@ -266,7 +267,7 @@ class DragController(private val a: MainActivity) {
         }
         sway = shadow
         if (payload is Item) v.alpha = 0f
-        if (a.looks.on("wiggle"))
+        if (a.looks.on("wiggle") && Motion.full)
             wiggles =
                 a.iconViews.map { iv ->
                     android.animation.ObjectAnimator.ofFloat(iv.image, "rotation", -4f, 4f).apply {

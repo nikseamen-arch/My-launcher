@@ -30,6 +30,7 @@ import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.Surface
 import dev.vulcanlauncher.model.itemsFromJson
 import dev.vulcanlauncher.model.itemsToJson
@@ -941,7 +942,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         val alive = a.lifetime.token()
         anim =
             android.animation.ValueAnimator.ofFloat(progress, if (open) 1f else 0f).apply {
-                duration = (120 + 200 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong()
+                duration = Motion.ms((180 + 100 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong())
                 interpolator = EASE
                 addUpdateListener { if (alive()) progress = it.animatedValue as Float }
                 addListener(
@@ -988,7 +989,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         }
         anim =
             android.animation.ValueAnimator.ofFloat(progress, 0f).apply {
-                duration = (120 + 200 * kotlin.math.abs(progress)).toLong()
+                duration = Motion.ms((180 + 100 * kotlin.math.abs(progress)).toLong())
                 interpolator = EASE
                 addUpdateListener {
                     if (!alive()) return@addUpdateListener

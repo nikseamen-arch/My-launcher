@@ -34,6 +34,7 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.Symbol
 import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
 import dev.vulcanlauncher.model.editLayout
 import dev.vulcanlauncher.model.labelOrder
@@ -621,7 +622,7 @@ private fun MainActivity.reveal(
             // curves
             // (a long creep in, a slow start out) measured as half a second of lag on a 120 Hz phone.
             // A close that cuts an open short runs back from where the open got to, in its share of the time.
-            duration = ((if (open) 200 else 160) * abs((if (open) 1f else 0f) - f)).toLong()
+            duration = Motion.ms(((if (open) 230 else 200) * abs((if (open) 1f else 0f) - f)).toLong())
             interpolator = DecelerateInterpolator(1.5f)
             addUpdateListener {
                 f = it.animatedValue as Float

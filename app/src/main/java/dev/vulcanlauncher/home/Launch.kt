@@ -22,6 +22,7 @@ import dev.vulcanlauncher.icons.IconImage
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.folderSwipeOpens
 import dev.vulcanlauncher.model.shortcutCode
 import kotlin.math.hypot
@@ -129,7 +130,7 @@ fun MainActivity.startShortcut(pkg: String, id: String, user: UserHandle, v: Vie
 }
 
 fun MainActivity.launchOptions(v: View?): Bundle? =
-    when (looks.str("launchAnim")) {
+    when (if (Motion.off) "none" else looks.str("launchAnim")) {
         "zoom" -> v?.let { ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }
         "reveal" -> v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle() }
         "circle" -> {

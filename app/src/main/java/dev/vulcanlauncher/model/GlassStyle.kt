@@ -29,14 +29,21 @@ val GLASS_THEMES =
 fun glassStyle(theme: String, value: (String) -> String): GlassStyle? {
     val base = GLASS_THEMES[theme] ?: return null
     fun own(key: String) = value(key).toIntOrNull()
-    return base.copy(
-        opacity = own("glassAlpha")?.let { 100 - it } ?: base.opacity,
-        blur = own("glassBlur") ?: base.blur,
-        edge = own("glassEdge") ?: base.edge,
-        edgeWidth = own("glassEdgeWidth")?.let { it / 10f } ?: base.edgeWidth,
-        gloss = own("glassGloss") ?: base.gloss,
-        radius = own("glassRadius") ?: base.radius,
-        shadow = own("glassShadow") ?: base.shadow,
-        dim = own("glassDim") ?: base.dim,
-    )
+    val style =
+        base.copy(
+            opacity = own("glassAlpha")?.let { 100 - it } ?: base.opacity,
+            blur = own("glassBlur") ?: base.blur,
+            edge = own("glassEdge") ?: base.edge,
+            edgeWidth = own("glassEdgeWidth")?.let { it / 10f } ?: base.edgeWidth,
+            gloss = own("glassGloss") ?: base.gloss,
+            radius = own("glassRadius") ?: base.radius,
+            shadow = own("glassShadow") ?: base.shadow,
+            dim = own("glassDim") ?: base.dim,
+        )
+    // Resource saving: less blur and no reflections, whatever the adjustments say.
+    return when (value("effects")) {
+        "saver" -> style.copy(blur = style.blur / 2, gloss = 0, edge = style.edge / 2, shadow = style.shadow / 2)
+        "off" -> style.copy(blur = 0, gloss = 0, edge = style.edge / 2, shadow = 0)
+        else -> style
+    }
 }

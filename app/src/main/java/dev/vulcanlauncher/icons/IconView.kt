@@ -18,6 +18,7 @@ import android.widget.TextView
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.home.CellLayout
 import dev.vulcanlauncher.model.BadgeMode
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.ui.onColor
 
 /** How an icon looks on one surface (home, dock, drawer, folder). */
@@ -669,15 +670,15 @@ class IconView(
         super.onMeasure(widthSpec, heightSpec)
     }
 
-    /** Launcher3's press feedback: the icon grows to 1.1× while held, so a long-press visibly lifts it. */
+    /** Press feedback: the icon dips to 95% and comes back softly. */
     override fun dispatchSetPressed(pressed: Boolean) {
         super.dispatchSetPressed(pressed)
-        val s = if (pressed) 1.1f else 1f
+        val s = if (pressed && !Motion.off) 0.95f else 1f
         image
             .animate()
             .scaleX(s)
             .scaleY(s)
-            .setDuration(200)
+            .setDuration(Motion.ms(if (pressed) 100 else 150))
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
     }

@@ -5,6 +5,7 @@ import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.home.SCROLL
 import dev.vulcanlauncher.home.drawerHomeProgress
 import dev.vulcanlauncher.home.glassTint
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.tick
@@ -151,8 +152,10 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
         anim =
             android.animation.ValueAnimator.ofFloat(progress, to).apply {
                 duration =
-                    if (speed != null) swipeDuration(pxMs, left)
-                    else ((if (open) 260 else 200) * maxOf(0.4f, left)).toLong()
+                    Motion.ms(
+                        if (speed != null) swipeDuration(pxMs, left)
+                        else ((if (open) 280 else 230) * maxOf(0.4f, left)).toLong()
+                    )
                 interpolator =
                     if (speed == null) android.view.animation.DecelerateInterpolator(1.6f)
                     else if (abs(pxMs) > 10) SCROLL else SCROLL_CUBIC

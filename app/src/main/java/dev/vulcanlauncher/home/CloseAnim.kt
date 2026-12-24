@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 
 // Swiping home from an app: the system's recents (Launcher3 Quickstep's FallbackSwipeHandler, from Android 11 QPR1,
 // gesture navigation only) puts a "gesture nav contract" on the HOME intent. Answering with the app's icon rectangle
@@ -60,7 +61,7 @@ fun closeTarget(items: List<Item>, pkg: String, cls: String, user: Long, pages: 
  * launches don't animate, while the welcome covers home, or when the icon isn't there.
  */
 fun MainActivity.answerClose(c: CloseContract) {
-    if (welcoming || looks.str("launchAnim") == "none") return
+    if (welcoming || looks.str("launchAnim") == "none" || Motion.off) return
     val dockShown = looks.dockOn != chrome.dockToggled
     val pages = listOfNotNull(workspace.current, if (dockShown) -1 - dock.current else null)
     val item =

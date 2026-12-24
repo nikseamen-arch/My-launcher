@@ -16,6 +16,7 @@ import android.view.animation.Interpolator
 import android.widget.EdgeEffect
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.model.Motion
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -271,7 +272,8 @@ class Workspace(context: Context) : ViewGroup(context) {
         }
         anim =
             ValueAnimator.ofInt(scrollX, destination).apply {
-                duration = snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV)
+                duration =
+                    Motion.ms(snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV).coerceIn(220, 280))
                 interpolator = SCROLL
                 // The real and translated pages coincide here. A cancelled animator never commits a stale destination.
                 addUpdateListener {

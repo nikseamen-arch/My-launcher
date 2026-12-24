@@ -463,6 +463,7 @@ class MainActivity : VulcanActivity() {
         }
         repo = AppRepo(this, store, launcherApps, um)
         looks = Looks(this)
+        dev.vulcanlauncher.model.Motion.level = looks.str("effects")
         looks.adoptDefaults(upgrade = !store.isNew)
         store.adoptPages() // an install from before 0.16 has just had its page count written to looks
         markWelcome()
@@ -789,6 +790,7 @@ class MainActivity : VulcanActivity() {
         icons = Icons(this, looks)
         repo.restyle(icons)
         repo.spaces.showPrivate = looks.on("privateSpace")
+        dev.vulcanlauncher.model.Motion.level = looks.str("effects")
         recolor()
         repo.night = night
         applyOrientation()

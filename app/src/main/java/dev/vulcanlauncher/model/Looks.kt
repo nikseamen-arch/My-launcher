@@ -855,6 +855,14 @@ val LOOKS =
             ) + COLOR_NAMES,
         ),
         // The note only where it applies: it read as a fault on Android 12 and later.
+        Choice(
+            LOOK,
+            "effects",
+            R.string.set_effects,
+            "full",
+            listOf("full", "saver", "off"),
+            listOf(R.string.effects_full, R.string.effects_saver, R.string.effects_off),
+        ),
         onOff(
             LOOK,
             "blur",
@@ -1095,7 +1103,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
                 R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim"),
-                R.string.sec_motion_blur to listOf("launchAnim", "wiggle", "blur"),
+                R.string.sec_motion_blur to listOf("effects", "launchAnim", "wiggle", "blur"),
                 R.string.sec_popups to
                     listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "dragZoom", "undoBar"),
             ),

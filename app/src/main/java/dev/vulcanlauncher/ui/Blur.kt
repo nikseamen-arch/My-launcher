@@ -2,6 +2,7 @@ package dev.vulcanlauncher.ui
 
 import android.view.View
 import dev.vulcanlauncher.MainActivity
+import dev.vulcanlauncher.model.Motion
 
 private var semFailed = false
 
@@ -62,6 +63,7 @@ fun View.semBlur(radius: Int, tint: Int, corner: Float) {
 val MainActivity.viewBlur
     get() =
         (looks.on("blur") || looks.str("glassTheme") != "off") &&
+            !Motion.off &&
             SEM_BLUR != null &&
             !semFailed &&
             !getSystemService(android.os.PowerManager::class.java).isPowerSaveMode

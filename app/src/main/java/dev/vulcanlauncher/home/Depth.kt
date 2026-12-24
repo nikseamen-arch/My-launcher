@@ -9,15 +9,16 @@ import android.os.Looper
 import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.DrawerStyle
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.drawerStyle
+import dev.vulcanlauncher.ui.edgeColor
 import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.glassSurface
-import dev.vulcanlauncher.ui.edgeColor
-import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.semBlur
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.withAlpha
 import kotlin.math.roundToInt
@@ -174,7 +175,9 @@ class Depth(private val a: MainActivity) {
         // Quantized to whole pixels and guarded against no-op updates: avoids rebuilding the full-screen RenderEffect
         // on every frame when unchanged.
         val effectiveR =
-            if (blur && clamped > 0f && a.looks.on("blur")) (24 * a.dp * clamped).roundToInt().toFloat() else 0f
+            if (blur && clamped > 0f && a.looks.on("blur") && !Motion.off)
+                ((if (Motion.full) 24 else 12) * a.dp * clamped).roundToInt().toFloat()
+            else 0f
         if (a.content !== lastRenderContent || effectiveR != lastBlurRadius) {
             lastRenderContent = a.content
             lastBlurRadius = effectiveR

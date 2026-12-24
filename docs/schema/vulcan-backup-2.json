@@ -267,6 +267,7 @@
         {"keys": ["glassTheme", "glassAlpha", "glassBlur", "glassGloss", "glassEdge", "glassEdgeWidth", "glassRadius", "glassShadow", "glassDim"], "title": "Glass"},
         {
           "keys": [
+            "effects",
             "launchAnim",
             "wiggle",
             "blur"
@@ -2049,6 +2050,28 @@
           ],
           "description": "App drawer. Instead of closing Values: on (On), off (Off).",
           "title": "Pull down to search"
+        },
+        "effects": {
+          "default": "full",
+          "x-names": {
+            "full": "Full",
+            "saver": "Resource saving",
+            "off": "No effects"
+          },
+          "anyOf": [
+            {
+              "enum": [
+                "full",
+                "saver",
+                "off"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Look & feel.",
+          "title": "Effects"
         },
         "blur": {
           "default": "off",
