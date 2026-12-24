@@ -3136,14 +3136,16 @@
           "title": "Two finger rotation (clockwise)"
         },
         "nowPage": {
-          "default": "on",
+          "default": "news",
           "x-names": {
+            "news": "News",
             "off": "Off",
-            "on": "On"
+            "on": "Cards"
           },
           "anyOf": [
             {
               "enum": [
+                "news",
                 "on",
                 "off"
               ]
