@@ -1499,4 +1499,5 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="news_card_info">Проведите вправо по первому рабочему столу, чтобы открыть новости из Premium News.</string>
     <string name="set_iconGlass">Стекло под значками</string>
     <string name="set_iconGlass_info">В цвет темы стекла. Не действует, пока выбран набор значков</string>
+    <string name="set_glassDim">Затемнение обоев</string>
 </resources>

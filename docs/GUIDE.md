@@ -99,6 +99,6 @@ Anything that needs the network: weather, news, Google Discover, web search sugg
 
 Swipe right from the first page to read the stories Premium News (1.8.0 or later, signed with the same key) has saved. Settings → Now page turns it off or switches back to cards. The launcher itself stays offline; the refresh button asks Premium News to update within its own limits.
 
-With a glass theme on, the page follows it. Its category bar and AI summary each have a switch in Settings → Now page.
+With a glass theme on, the page follows it. The Glass sheet in Look & feel shows the themes, a live example and wallpaper dimming. Its category bar and AI summary each have a switch in Settings → Now page.
 
 Hold an empty spot on the first home page and swipe right: the News card before it switches the page on or off.

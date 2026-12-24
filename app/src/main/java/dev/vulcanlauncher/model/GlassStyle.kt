@@ -14,6 +14,8 @@ data class GlassStyle(
     val radius: Int,
     val shadow: Int,
     val dark: Boolean,
+    /** How much the wallpaper under home is darkened (%); no theme dims by itself. */
+    val dim: Int = 0,
 )
 
 val GLASS_THEMES =
@@ -35,5 +37,6 @@ fun glassStyle(theme: String, value: (String) -> String): GlassStyle? {
         gloss = own("glassGloss") ?: base.gloss,
         radius = own("glassRadius") ?: base.radius,
         shadow = own("glassShadow") ?: base.shadow,
+        dim = own("glassDim") ?: base.dim,
     )
 }

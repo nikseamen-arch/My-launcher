@@ -11,6 +11,7 @@ import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.GlassStyle
 import dev.vulcanlauncher.model.choiceOf
+import dev.vulcanlauncher.model.glassStyle
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.text
 import kotlin.math.roundToInt
@@ -24,6 +25,7 @@ private val ADJUSTMENTS =
         "glassEdgeWidth" to " dp",
         "glassRadius" to " dp",
         "glassShadow" to "%",
+        "glassDim" to "%",
     )
 
 /** What [style] has for [key], in the setting's own units. */
@@ -35,6 +37,7 @@ private fun themeValue(style: GlassStyle, key: String) =
         "glassEdge" -> style.edge
         "glassEdgeWidth" -> (style.edgeWidth * 10).roundToInt()
         "glassRadius" -> style.radius
+        "glassDim" -> style.dim
         else -> style.shadow
     }
 
@@ -61,10 +64,10 @@ private fun SettingsActivity.showGlassSheet() {
         showGlassSheet()
     }
     body.addView(
-        wrappingChipsRow(
-            getString(theme.title),
-            theme.values.map { themeName(theme, it) },
+        visualCardGrid(
+            theme.values.map { VisualCardItem(themeName(theme, it), GlassSwatch(GLASS_THEMES[it], dp)) },
             theme.values.indexOf(looks[theme]),
+            columns = theme.values.size,
         ) { i ->
             applyChoice(theme, theme.values[i])
             reopen()
@@ -72,6 +75,11 @@ private fun SettingsActivity.showGlassSheet() {
     )
     val style = GLASS_THEMES[looks[theme]]
     if (style != null) {
+        /** The theme with the saved adjustments, and [value] in place of [key] while its slider moves. */
+        fun styled(key: String = "", value: Int = 0) =
+            glassStyle(looks[theme]) { if (it == key) value.toString() else looks.str(it) }!!
+        val preview = GlassPreview(this, styled(), looks.str("shape"))
+        body.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).toInt() })
         for ((key, unit) in ADJUSTMENTS) {
             val c = choiceOf(key)!!
             val steps = c.values.drop(1).map { it.toInt() }
@@ -89,6 +97,7 @@ private fun SettingsActivity.showGlassSheet() {
                         object : SeekBar.OnSeekBarChangeListener {
                             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
                                 label.text = shown(steps[p])
+                                preview.style = styled(key, steps[p])
                                 // A keyboard or TalkBack step has no release to wait for.
                                 if (fromUser && !s.isPressed) save(steps[p])
                             }

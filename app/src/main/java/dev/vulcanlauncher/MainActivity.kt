@@ -1157,6 +1157,10 @@ class MainActivity : VulcanActivity() {
                 }
             else emptyList()
         return HomeRoot(this).apply {
+            // Darkens the wallpaper alone: under everything home draws.
+            glass()?.dim?.takeIf { it > 0 }?.let { dim ->
+                addView(View(context).apply { setBackgroundColor(dim * 255 / 100 shl 24) }, FrameLayout.LayoutParams(-1, -1))
+            }
             shade.forEach { (v, g) -> addView(v, FrameLayout.LayoutParams(-1, 0, g)) }
             addView(content)
             solid.forEach { (v, g) -> addView(v, FrameLayout.LayoutParams(-1, 0, g)) }

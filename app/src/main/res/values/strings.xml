@@ -1438,4 +1438,5 @@
     <string name="news_card_info">Swipe right on the first home page to open the news from Premium News.</string>
     <string name="set_iconGlass">Glass behind icons</string>
     <string name="set_iconGlass_info">Follows the glass theme. Not used while an icon pack is chosen</string>
+    <string name="set_glassDim">Wallpaper dimming</string>
 </resources>
