@@ -208,6 +208,9 @@
     <string name="effects_full">Full</string>
     <string name="effects_saver">Resource saving</string>
     <string name="effects_off">No effects</string>
+    <string name="drag_folder_hint">Drop on a folder. Drag to the top edge for the home screen</string>
+    <string name="added_to_folder">Added to %1$s</string>
+    <string name="already_in_folder">Already in %1$s</string>
     <string name="set_blur">Blur the home screen behind panels</string>
     <string name="set_blur_info">Needs Android 12+</string>
     <string name="set_popupShortcuts">App shortcuts in long-press menu</string>

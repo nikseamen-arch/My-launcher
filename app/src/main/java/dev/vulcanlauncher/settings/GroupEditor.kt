@@ -1221,7 +1221,7 @@ private fun VulcanActivity.askFolderName(onCreate: (String, Boolean) -> Unit) {
     askName(getString(R.string.new_folder), extra = check) { name -> onCreate(name, keep) }
 }
 
-private fun SettingsActivity.newGroup(type: GroupType) {
+fun VulcanActivity.newGroup(type: GroupType, tab: String? = null, done: () -> Unit = {}) {
     fun create(name: String, keepInDrawer: Boolean) {
         val groups = store.groups()
         if (nameTaken(groups, name)) {
@@ -1229,7 +1229,8 @@ private fun SettingsActivity.newGroup(type: GroupType) {
             return
         }
         chooseApps(name, emptyList(), groups, name) { apps, rest ->
-            saveGroups(rest + Group(name, type, apps, keepInDrawer = keepInDrawer))
+            saveGroups(rest + Group(name, type, apps, keepInDrawer = keepInDrawer, tab = tab))
+            done()
         }
     }
     if (type == GroupType.FOLDER) askFolderName(::create)

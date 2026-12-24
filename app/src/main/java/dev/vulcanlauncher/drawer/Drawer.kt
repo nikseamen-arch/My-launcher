@@ -17,13 +17,6 @@ import android.widget.LinearLayout
 import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
-import dev.vulcanlauncher.ui.tint
-import dev.vulcanlauncher.ui.pageTint
-import dev.vulcanlauncher.ui.ink
-import dev.vulcanlauncher.ui.glassPane
-import dev.vulcanlauncher.ui.glass
-import dev.vulcanlauncher.model.LOOK
-import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.home.CellLayout
 import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.HomeRoot
@@ -48,6 +41,7 @@ import dev.vulcanlauncher.icons.ShapePlaceholderDrawable
 import dev.vulcanlauncher.icons.accessibleActions
 import dev.vulcanlauncher.model.ALL_HIDDEN
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
 import dev.vulcanlauncher.model.DrawerSort
 import dev.vulcanlauncher.model.DrawerStyle
@@ -55,6 +49,8 @@ import dev.vulcanlauncher.model.FolderPlace
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.LOOK
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.SORT_NAMES
 import dev.vulcanlauncher.model.Section
 import dev.vulcanlauncher.model.SortKey
@@ -93,22 +89,28 @@ import dev.vulcanlauncher.settings.drawerTabFill
 import dev.vulcanlauncher.settings.editAllTab
 import dev.vulcanlauncher.settings.editGroup
 import dev.vulcanlauncher.settings.hideAppsMenu
+import dev.vulcanlauncher.settings.newGroup
 import dev.vulcanlauncher.settings.saveGroups
 import dev.vulcanlauncher.settings.withWorkSlot
 import dev.vulcanlauncher.showSettings
 import dev.vulcanlauncher.ui.divider
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.holdBuzz
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.iconButton
+import dev.vulcanlauncher.ui.ink
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.snackbar
 import dev.vulcanlauncher.ui.symbol
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tick
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.tonalButton
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.well
@@ -2249,6 +2251,49 @@ class Drawer(private val a: MainActivity) {
         folderPreview(a.looks.str("folderPreview"), MAX_FOLDER_PREVIEW, a.looks.on("folderFirstBig")).size
 
     /** Bind only drawn slots, keeping every member for badges. Never open an APK or decode a bitmap during scroll. */
+    /** The folder tiles built, for an app dragged onto one. */
+    private val folderTiles = java.util.WeakHashMap<IconView, Group>()
+    private var hovered: IconView? = null
+
+    private fun tileAt(x: Float, y: Float): IconView? {
+        val at = IntArray(2)
+        return folderTiles.keys.firstOrNull { v ->
+            if (!v.isAttachedToWindow || !v.isShown) return@firstOrNull false
+            v.getLocationOnScreen(at)
+            x >= at[0] && x < at[0] + v.width && y >= at[1] && y < at[1] + v.height
+        }
+    }
+
+    internal fun foldersShown() = folderTiles.keys.any { it.isAttachedToWindow && it.isShown }
+
+    internal fun hoverFolder(x: Float, y: Float) {
+        val over = tileAt(x, y)
+        if (over === hovered) return
+        clearFolderHover()
+        hovered = over
+        over?.image?.animate()?.scaleX(1.2f)?.scaleY(1.2f)?.setDuration(Motion.ms(120))?.start()
+    }
+
+    internal fun clearFolderHover() {
+        hovered?.image?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(Motion.ms(120))?.start()
+        hovered = null
+    }
+
+    /** [app] dropped at a screen point: into the folder under it, if any. */
+    internal fun dropOnFolder(x: Float, y: Float, app: App) {
+        val group = tileAt(x, y)?.let { folderTiles[it] } ?: return
+        a.later {
+            val all = groups()
+            val folder = all.firstOrNull { it.name == group.name && it.type == GroupType.FOLDER } ?: return@later
+            if (app.key in folder.apps) a.toast(R.string.already_in_folder, folder.name)
+            else {
+                a.saveGroups(all.map { if (it === folder) it.copy(apps = it.apps + app.key) else it })
+                a.toast(R.string.added_to_folder, folder.name)
+                refresh()
+            }
+        }
+    }
+
     private fun folderView(group: Group, prefetch: Boolean): IconView {
         val apps = folderApps(group)
         val keys = apps.map { a.repo.badgeKey(it.pkg, it.serial) }.distinct().joinToString("|")
@@ -2256,6 +2301,7 @@ class Drawer(private val a: MainActivity) {
         val view = IconView(a, group.name, a.folderFace(icons, m3.surfaceHigh), iconStyle, badgeStyle, keys)
         if (showBadges) a.badges.show(view.image, keys)
         accessibleActions(view, { a.homeMenus.showPopup(view, group) })
+        folderTiles[view] = group
         if (icons.none { it === placeholder }) return view
 
         // Folder views are never rebound. A tab change or a released view cancels outstanding work.
@@ -2403,6 +2449,11 @@ class Drawer(private val a: MainActivity) {
             row("drag", a.getString(R.string.arrange_apps)) { arrange() }
             row("star", a.getString(R.string.favourites)) { a.chooseFavourites() }
             row("tabs", a.getString(R.string.group_tabs)) { settings(TABS_GROUP) }
+            row("add", a.getString(R.string.new_folder)) {
+                // Into the tab on show; All apps is where unassigned folders already are.
+                val into = tab.takeIf { it == "work" || groups().any { g -> g.name == it && g.type == GroupType.TAB } }
+                a.newGroup(GroupType.FOLDER, into) { refresh() }
+            }
             row("folder", a.getString(R.string.group_drawer_folders)) { settings(DRAWER_FOLDERS) }
             row("hide", a.getString(R.string.choose_hidden_apps)) { a.hideAppsMenu() }
             row("apps", a.getString(R.string.sheet_drawer_grid)) { settings(DRAWER) }

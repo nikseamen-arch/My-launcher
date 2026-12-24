@@ -309,6 +309,9 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="effects_full">Полные</string>
     <string name="effects_saver">Экономия ресурсов</string>
     <string name="effects_off">Без эффектов</string>
+    <string name="drag_folder_hint">Перетащите на папку. На стол — ведите к верхнему краю</string>
+    <string name="added_to_folder">Добавлено в «%1$s»</string>
+    <string name="already_in_folder">Уже есть в «%1$s»</string>
     <string name="set_blur">Размытие главного экрана за панелями</string>
     <string name="set_blur_info">Нужен Android 12+</string>
     <string name="set_closeAfterLaunch">Закрывать после запуска приложения</string>

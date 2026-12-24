@@ -174,6 +174,8 @@ class DragController(private val a: MainActivity) {
         get() = dragSource != null || pageDragging
 
     private var dragPayload: Any? = null
+    /** An app dragged over the app menu's folders: the menu stays until the finger reaches its top edge. */
+    private var inDrawer = false
     private var dragStart: PointF? = null
     var dragMoved = false
         private set
@@ -186,6 +188,7 @@ class DragController(private val a: MainActivity) {
         }
         dragSource = v
         dragPayload = payload
+        inDrawer = false
         dragStart = null
         dragMoved = false
         dropped = false
@@ -296,6 +299,18 @@ class DragController(private val a: MainActivity) {
         val x = loc[0] + e.x
         val y = loc[1] + e.y
         sway?.moved(x, y)
+        if (inDrawer) {
+            val drawer = a.drawerOrNull ?: return
+            if (y > a.insets.top + 72 * a.dp) drawer.hoverFolder(x, y)
+            else {
+                // Out through the top: on to home, as any drag from the menu.
+                inDrawer = false
+                drawer.clearFolderHover()
+                liftDrag()
+                drawer.hide(animate = false)
+            }
+            return
+        }
         // A drag on home keeps the page full size (#106) until it reaches the drop targets' strip at the top.
         if (dragMoved) {
             if (homeState == HomeState.NORMAL && dragSource != null && y < a.insets.top + 72 * a.dp)
@@ -305,6 +320,14 @@ class DragController(private val a: MainActivity) {
         val s = dragStart ?: PointF(x, y).also { dragStart = it }
         if (hypot(x - s.x, y - s.y) > 16 * a.dp) {
             dragMoved = true
+            val drawer = a.drawerOrNull
+            if (!keepOverlay && dragPayload is App && drawer?.visible == true && drawer.foldersShown()) {
+                inDrawer = true
+                a.root.tick()
+                a.homeMenus.closeMenu()
+                a.toast(R.string.drag_folder_hint)
+                return
+            }
             // As Nova: a drag within a folder keeps home as it is until it leaves the folder (openFolderWindow's
             // leave).
             // Zoom out while dragging (Nova's Drop targets): home shrinks at once too, as a drawer drag does.
@@ -335,7 +358,21 @@ class DragController(private val a: MainActivity) {
     val passDrag = View.OnDragListener { v, e ->
         trackDrag(v, e)
         if (e.action == DragEvent.ACTION_DRAG_LOCATION || e.action == DragEvent.ACTION_DRAG_ENDED) cancelEdgeFlip()
-        e.action != DragEvent.ACTION_DROP
+        when (e.action) {
+            DragEvent.ACTION_DROP -> {
+                val app = e.localState as? App
+                if (inDrawer && app != null) {
+                    val loc = IntArray(2).also { v.getLocationOnScreen(it) }
+                    a.drawerOrNull?.dropOnFolder(loc[0] + e.x, loc[1] + e.y, app)
+                    true
+                } else false
+            }
+            DragEvent.ACTION_DRAG_ENDED -> {
+                if (inDrawer) dragEnded()
+                true
+            }
+            else -> true
+        }
     }
 
     fun dropListener(cell: CellLayout) = View.OnDragListener { v, e ->
@@ -572,6 +609,8 @@ class DragController(private val a: MainActivity) {
         a.folderFx.clearHover()
         val src = dragSource ?: return // ENDED can fan out to several listeners; first one wins
         dragSource = null
+        inDrawer = false
+        a.drawerOrNull?.clearFolderHover()
         wiggles.forEach { it.cancel() }
         a.iconViews.forEach { it.image.rotation = 0f }
         wiggles = emptyList()
