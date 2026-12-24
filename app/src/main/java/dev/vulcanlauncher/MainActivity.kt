@@ -2036,15 +2036,19 @@ class MainActivity : VulcanActivity() {
      * Vulcan can't open (turned off, say) comes greyed, so it doesn't hold its cell unseen (#173); [orUnavailable]
      * false leaves those out too, as an import does. In night mode an item's [Item.nightIcon] stands in for its icon.
      */
-    fun resolve(item: Item, orUnavailable: Boolean = true): Pair<CharSequence, Drawable>? =
-        face(if (night && item.nightIcon.isNotEmpty()) item.copy(icon = item.nightIcon) else item, orUnavailable)
+    fun resolve(
+        item: Item,
+        orUnavailable: Boolean = true,
+        dock: Boolean = isDock(item.page),
+    ): Pair<CharSequence, Drawable>? =
+        face(if (night && item.nightIcon.isNotEmpty()) item.copy(icon = item.nightIcon) else item, orUnavailable, dock)
 
-    private fun face(item: Item, orUnavailable: Boolean): Pair<CharSequence, Drawable>? =
+    private fun face(item: Item, orUnavailable: Boolean, dock: Boolean): Pair<CharSequence, Drawable>? =
         when {
             item.folder ->
                 item.label to
-                    ((if (item.icon == "first") item.children.firstOrNull()?.let { resolve(it)?.second }
-                    else icons.custom(item.icon)) ?: folderIcon(item.children))
+                    ((if (item.icon == "first") item.children.firstOrNull()?.let { resolve(it, dock = dock)?.second }
+                    else icons.custom(item.icon)) ?: folderIcon(item.children, dock))
             // The settings shortcut wears the app icon, so it takes the app's short name; "Launcher settings" didn't
             // fit.
             item.isAction ->
@@ -2081,7 +2085,8 @@ class MainActivity : VulcanActivity() {
                     } ?: unavailable(item, orUnavailable)
             else ->
                 repo.app(item)?.let { a ->
-                    item.label.ifEmpty { repo.label(a) } to repo.icon(a, item.icon)
+                    item.label.ifEmpty { repo.label(a) } to
+                        if (dock) repo.dockIcon(a, item.icon) else repo.icon(a, item.icon)
                 } ?: unavailable(item, orUnavailable)
         }
 

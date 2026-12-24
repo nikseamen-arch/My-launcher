@@ -1212,14 +1212,17 @@ fun imageIcon(custom: String): Pair<String, Boolean>? =
     }
 
 /** App icons with the chosen icon pack, shape and legacy-icon options applied. Built once per activity. */
-class Icons(private val context: Context, private val looks: Looks) {
+class Icons(private val context: Context, private val looks: Looks, glass: Boolean = true) {
     private val outline = shapeOutline(looks.str("shape"))
     private val packPkg: String = looks.iconPack
     /** The glass behind app icons; null when switched off, with Glass off, or with an icon pack, which has its own. */
     private val backing =
-        if (looks.on("iconGlass") && packPkg.isEmpty()) glassStyle(looks.str("glassTheme")) { looks.str(it) } else null
+        if (glass && looks.on("iconGlass") && packPkg.isEmpty()) glassStyle(looks.str("glassTheme")) { looks.str(it) } else null
     @Volatile private var cachedPack: IconPack? = null
     @Volatile private var packLoaded = false
+
+    /** These icons without the glass backing, for the dock, which is a pane of glass itself. */
+    val plain: Icons by lazy { if (backing == null) this else Icons(context, looks, glass = false) }
 
     /**
      * Active icon pack, parsed lazily on first disk-cache miss and released on [trim]. Eagerly parsing large packs

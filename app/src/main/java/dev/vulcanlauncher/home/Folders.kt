@@ -327,8 +327,8 @@ fun MainActivity.folderTint(surfaceFallback: Int = m3.surfaceHigh) =
         runCatching { android.graphics.Color.parseColor(it) }.getOrNull()
     }
 
-fun MainActivity.folderIcon(children: List<Item>) =
-    folderFace(children.take(MAX_FOLDER_PREVIEW).mapNotNull { resolve(it)?.second })
+fun MainActivity.folderIcon(children: List<Item>, dock: Boolean = false) =
+    folderFace(children.take(MAX_FOLDER_PREVIEW).mapNotNull { resolve(it, dock = dock)?.second })
 
 internal fun MainActivity.folderFace(previews: List<Drawable>, surfaceFallback: Int = m3.surfaceHigh) =
     FolderIcon(

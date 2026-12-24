@@ -206,6 +206,7 @@ class AppRepo(
             val same = ::icons.isInitialized && this.icons.signature == icons.signature
             this.icons = icons
             if (same) return@synchronized
+            plainIcons.evictAll()
             appCache = AppCache(context, icons.signature)
             generation++
             restyled = true
@@ -229,11 +230,13 @@ class AppRepo(
         synchronized(this) {
             generation++
             iconCache.evictAll()
+            plainIcons.evictAll()
         }
 
     private fun invalidatePackages(packages: Set<String>) {
         synchronized(this) {
             generation++
+            plainIcons.evictAll()
             iconCache.snapshot().keys.filter { it.substringBefore('/') in packages }.forEach(iconCache::remove)
         }
         appCache.forget(packages)
@@ -623,8 +626,30 @@ class AppRepo(
             else icons.custom(custom) ?: checkNotNull(loadIcon(a)),
         )
 
+    /** The dock's icons while the others are on glass: a few, drawn when first asked and kept in memory only. */
+    private val plainIcons = android.util.LruCache<String, Drawable>(32)
+
+    /** [icon] without the glass backing. */
+    fun dockIcon(a: App, custom: String = ""): Drawable {
+        val plain = icons.plain
+        if (plain === icons) return icon(a, custom)
+        val chosen =
+            if (custom == "app:${a.pkg}/${a.cls}") ""
+            else
+                custom.ifEmpty {
+                    synchronized(customs) {
+                        customs.optJSONObject(a.key)?.let { c ->
+                            c.optString("night").takeIf { night && it.isNotEmpty() } ?: c.optString("icon")
+                        }
+                    } ?: ""
+                }
+        val key = "${a.key}|$chosen|${today()}"
+        val d = plain.custom(chosen) ?: plainIcons.get(key) ?: loadOwnIcon(a, plain).also { plainIcons.put(key, it) }
+        return maybeGreyed(a, d)
+    }
+
     /** [a]'s own icon (with pack, shape, date icon and profile badge), ignoring any drawer-level custom icon. */
-    private fun loadOwnIcon(a: App): Drawable {
+    private fun loadOwnIcon(a: App, icons: Icons = this.icons): Drawable {
         val dated = dateIcons["${a.pkg}/${a.cls}"]?.takeIf { a.info.user == Process.myUserHandle() }
         val day = if (dated != null || "${a.pkg}/${a.cls}" in icons.calendars) today() else 0
         return icons.get(a.pkg, a.cls, "", day, { older(a) }.takeIf { dated == null }) {
