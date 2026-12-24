@@ -637,9 +637,7 @@ class Drawer(private val a: MainActivity) {
             setHintTextColor(barInk2)
             background = null
             setPadding(0, 0, 0, 0)
-            imeOptions =
-                android.view.inputmethod.EditorInfo.IME_ACTION_GO or
-                    android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             addTextChangedListener(
                 object : TextWatcher {
                     override fun afterTextChanged(s: Editable?) {

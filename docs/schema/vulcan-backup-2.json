@@ -174,7 +174,8 @@
           "keys": [
             "tabBar",
             "keepInAll",
-            "isolateTabs"
+            "isolateTabs",
+            "privateSpace"
           ],
           "title": "Tabs"
         },
@@ -1479,6 +1480,7 @@
             "off"
           ]
         },
+        "privateSpace": {"default": "on", "x-names": {"off": "Off", "on": "On"}, "anyOf": [{"enum": ["on", "off"]}, {"type": "boolean"}], "description": "Tabs. Values: on (On), off (Off).", "title": "Private Space in the app drawer"},
         "isolateTabs": {
           "default": "off",
           "x-names": {

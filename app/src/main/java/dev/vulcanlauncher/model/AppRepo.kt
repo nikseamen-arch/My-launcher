@@ -420,7 +420,7 @@ class AppRepo(
         // A locked Private Space shows none of its apps, anywhere.
         val loaded =
             profiles
-                .filter { it != spaces.privateUser || !spaces.privateLocked }
+                .filter { spaces.kind(it) != Profile.PRIVATE || it == spaces.privateUser && !spaces.privateLocked }
                 .flatMap { user ->
                     val pair = pre?.byProfile?.get(user)
                     val s = pair?.first ?: serial(user)
@@ -585,7 +585,7 @@ class AppRepo(
      */
     fun appInfo(item: Item): android.content.pm.ApplicationInfo? {
         val user = um.getUserForSerialNumber(item.user) ?: return null
-        if (user == spaces.privateUser && spaces.privateLocked) return null
+        if (spaces.kind(user) == Profile.PRIVATE && (user != spaces.privateUser || spaces.privateLocked)) return null
         return runCatching {
             launcherApps.getApplicationInfo(item.pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES, user)
         }

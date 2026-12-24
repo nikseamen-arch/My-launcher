@@ -688,6 +688,7 @@ val LOOKS =
         ),
         onOff(TABS_GROUP, "keepInAll", R.string.set_keepInAll, true),
         onOff(TABS_GROUP, "isolateTabs", R.string.set_isolateTabs, false, R.string.set_isolateTabs_info),
+        onOff(TABS_GROUP, "privateSpace", R.string.set_privateSpace, true, R.string.set_privateSpace_info),
         onOff(DRAWER_FOLDERS, "foldersFirst", R.string.set_foldersFirst, true),
         onOff(SEARCH_GROUP, "webSearch", R.string.set_webSearch, true, R.string.set_webSearch_info),
         Choice(SEARCH_GROUP, "searchEngine", R.string.set_searchEngine, "browser", SEARCH_ENGINES, SEARCH_ENGINE_NAMES),
@@ -1062,7 +1063,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                 R.string.sec_advanced to listOf("closeAfterLaunch", "rememberPosition"),
             ),
         // Laid out by hand around the tabs and folders themselves; listed so search and the tests know where they live.
-        TABS_GROUP to listOf(R.string.group_tabs to listOf("tabBar", "keepInAll", "isolateTabs")),
+        TABS_GROUP to listOf(R.string.group_tabs to listOf("tabBar", "keepInAll", "isolateTabs", "privateSpace")),
         DRAWER_FOLDERS to listOf(R.string.group_drawer_folders to listOf("foldersFirst")),
         FOLDERS to
             listOf(

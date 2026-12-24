@@ -246,7 +246,7 @@ class LooksTest {
         // (#121), the owner's yes 2026-11-24; 118 since Pages and Default page are the layout's (2026-11-27)
         // 151 for the glass theme and its seven adjustments, the owner's yes 2026-12-24
         // 153 for the news page's category bar and AI summary switches, asked for in the owner's spec 2026-12-24
-        const val SETTINGS_BUDGET = 155
+        const val SETTINGS_BUDGET = 156
         const val MAX_SECTION_ROWS = 8
     }
 

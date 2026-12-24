@@ -917,7 +917,22 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 changed()
             }
             .apply { tag = "isolateTabs" }
-    panel(list, null, listOf(preview, tabBarRow, isolateRow))
+    val privateChoice = choice("privateSpace")
+    val privateToggle =
+        if (!home.repo.spaces.hasPrivate) null
+        else
+            sheetToggle(
+                    getString(R.string.set_privateSpace),
+                    getString(R.string.set_privateSpace_info),
+                    checked = looks.on("privateSpace"),
+                ) { on ->
+                    looks[privateChoice] = if (on) "on" else "off"
+                    // The page lists the private tab too, so it takes the new value now, ahead of home's rebuild.
+                    home.repo.spaces.showPrivate = on
+                    changed()
+                }
+                .apply { tag = "privateSpace" }
+    panel(list, null, listOfNotNull(preview, tabBarRow, isolateRow, privateToggle))
 
     fun row(title: CharSequence, summary: String?, shown: Boolean, onEye: () -> Unit, onClick: ((View) -> Unit)?) =
         listItem(

@@ -120,6 +120,16 @@ class Spaces(private val um: UserManager, private val launcherApps: LauncherApps
      * ACCESS_HIDDEN_PROFILES.
      */
     val privateUser
+        get() = if (showPrivate) profilePrivate else null
+
+    /** Off: the launcher acts as if there were no Private Space. The space itself stays as it is. */
+    @Volatile var showPrivate = true
+
+    /** The phone has a Private Space, whether or not the launcher shows it. */
+    val hasPrivate
+        get() = profilePrivate != null
+
+    private val profilePrivate
         get() = kinds.entries.firstOrNull { it.value == Profile.PRIVATE }?.key
 
     /** A locked Private Space shows none of its apps, anywhere. */

@@ -788,6 +788,7 @@ class MainActivity : VulcanActivity() {
         sub = looks.sub
         icons = Icons(this, looks)
         repo.restyle(icons)
+        repo.spaces.showPrivate = looks.on("privateSpace")
         recolor()
         repo.night = night
         applyOrientation()

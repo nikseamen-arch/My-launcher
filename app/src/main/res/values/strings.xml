@@ -1439,4 +1439,6 @@
     <string name="set_iconGlass">Glass behind icons</string>
     <string name="set_iconGlass_info">Follows the glass theme. Not used while an icon pack is chosen</string>
     <string name="set_glassDim">Wallpaper dimming</string>
+    <string name="set_privateSpace">Private Space in the app drawer</string>
+    <string name="set_privateSpace_info">Its tab and apps. Off only hides it here; the space itself stays</string>
 </resources>
