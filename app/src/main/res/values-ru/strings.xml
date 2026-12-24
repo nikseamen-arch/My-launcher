@@ -1475,4 +1475,17 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="news_signature">Premium News подписан другим ключом</string>
     <string name="news_refresh">Обновить</string>
     <string name="news_refresh_blocked">Обновление недоступно: проверьте лимиты в Premium News</string>
+    <string name="sec_glass">Стекло</string>
+    <string name="set_glassTheme">Тема стекла</string>
+    <string name="glass_graphite">Graphite</string>
+    <string name="glass_smoked">Smoked Glass</string>
+    <string name="glass_frost">Light Frost</string>
+    <string name="glass_reset">Восстановить по умолчанию</string>
+    <string name="set_glassAlpha">Прозрачность</string>
+    <string name="set_glassBlur">Размытие</string>
+    <string name="set_glassGloss">Глянец</string>
+    <string name="set_glassEdge">Яркость окантовки</string>
+    <string name="set_glassEdgeWidth">Толщина окантовки</string>
+    <string name="set_glassRadius">Скругление</string>
+    <string name="set_glassShadow">Тень</string>
 </resources>

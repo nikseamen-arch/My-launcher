@@ -23,6 +23,7 @@ import dev.vulcanlauncher.model.Store
 import dev.vulcanlauncher.model.isNight
 import dev.vulcanlauncher.model.isNightSun
 import dev.vulcanlauncher.model.labelOrder
+import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.nightMode
 import dev.vulcanlauncher.model.normalizeUrlInput
 import dev.vulcanlauncher.model.shortcutCode
@@ -120,7 +121,9 @@ abstract class VulcanActivity : Activity() {
     /** Text and panel colours for drawer, folders, menus and settings. */
     val darkPanels
         get() =
-            when (looks.str("drawerTheme")) {
+            // A glass theme brings its own text colour: light on the dark glasses, dark on Light Frost.
+            GLASS_THEMES[looks.str("glassTheme")]?.dark
+                ?: when (looks.str("drawerTheme")) {
                 "dark" -> true
                 "light" -> false
                 else -> night

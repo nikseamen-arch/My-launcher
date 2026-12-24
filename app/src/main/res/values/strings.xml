@@ -1414,4 +1414,17 @@
     <string name="news_signature">Premium News is signed with another key</string>
     <string name="news_refresh">Refresh</string>
     <string name="news_refresh_blocked">Refresh is off: check the limits in Premium News</string>
+    <string name="sec_glass">Glass</string>
+    <string name="set_glassTheme">Glass theme</string>
+    <string name="glass_graphite">Graphite</string>
+    <string name="glass_smoked">Smoked Glass</string>
+    <string name="glass_frost">Light Frost</string>
+    <string name="glass_reset">Restore theme defaults</string>
+    <string name="set_glassAlpha">Transparency</string>
+    <string name="set_glassBlur">Blur</string>
+    <string name="set_glassGloss">Gloss</string>
+    <string name="set_glassEdge">Edge brightness</string>
+    <string name="set_glassEdgeWidth">Edge width</string>
+    <string name="set_glassRadius">Corner rounding</string>
+    <string name="set_glassShadow">Shadow</string>
 </resources>

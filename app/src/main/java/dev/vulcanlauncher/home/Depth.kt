@@ -10,6 +10,10 @@ import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.DrawerStyle
 import dev.vulcanlauncher.model.drawerStyle
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.edgeColor
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.rounded
@@ -210,16 +214,20 @@ fun MainActivity.glassTint(blurred: Boolean, dark: Boolean = m3.dark, own: Int? 
 }
 
 /** [frost]'s raised glass: lighter than a panel's tint, so a menu stands out over the drawer too. */
-fun MainActivity.frostTint() = (if (m3.dark) 0xB32C2C30 else 0xC7FFFFFF).toInt()
+fun MainActivity.frostTint() = glass()?.tint(true) ?: (if (m3.dark) 0xB32C2C30 else 0xC7FFFFFF).toInt()
 
 /** [frost]'s hairline edge. */
-fun MainActivity.frostEdge() = (if (m3.dark) 0x24FFFFFF else 0x1A000000).toInt()
+fun MainActivity.frostEdge() = glass()?.edgeColor() ?: (if (m3.dark) 0x24FFFFFF else 0x1A000000).toInt()
 
 /**
  * Frosted glass for a card or menu where a single view can blur what's behind it (Samsung): the glass tint, a hairline
  * edge and the blur. Elsewhere the housing, as with Blur off: a light tint over sharp icons reads as a smudge.
  */
 fun MainActivity.frost(v: View, radius: Float, alphaPercent: Int = 100) {
+    glass()?.let {
+        glassSurface(v, it, radius, alphaPercent)
+        return
+    }
     // See-through (folder Background opacity): a flat face and hairline, no shadow to show through it.
     if (!viewBlur && alphaPercent < 100) {
         v.background = rounded(m3.raised.withAlpha(alphaPercent), radius, frostEdge(), dp / 2)

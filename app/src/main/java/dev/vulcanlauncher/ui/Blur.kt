@@ -61,7 +61,7 @@ fun View.semBlur(radius: Int, tint: Int, corner: Float) {
 /** True when a single view (a menu card, the dock) can blur what's behind it: Samsung's view blur. */
 val MainActivity.viewBlur
     get() =
-        looks.on("blur") &&
+        (looks.on("blur") || looks.str("glassTheme") != "off") &&
             SEM_BLUR != null &&
             !semFailed &&
             !getSystemService(android.os.PowerManager::class.java).isPowerSaveMode

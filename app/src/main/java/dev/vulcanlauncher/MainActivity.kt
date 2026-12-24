@@ -119,6 +119,8 @@ import dev.vulcanlauncher.ui.blend
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassSurface
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.well
@@ -884,7 +886,12 @@ class MainActivity : VulcanActivity() {
                 // Housing: an Appliance body standing off the wallpaper, a pill in the housing colour (or the chosen
                 // one)
                 // with a recessed channel that the icons sit in.
-                if (bg == DockBg.HOUSING) {
+                val glass = glass()
+                if (glass != null && bg != DockBg.NONE) {
+                    glassSurface(this, glass, (glass.radius + 8) * dp)
+                    elevation = glass.shadow * 16 / 100f * dp
+                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                } else if (bg == DockBg.HOUSING) {
                     val c = themed("dockColor", m3.surface)
                     val hasSearchInDock = !landscape && (search == "dockAbove" || search == "dockBelow")
                     val r = dockHousingRadiusDp(hasSearchInDock) * dp
@@ -922,7 +929,7 @@ class MainActivity : VulcanActivity() {
                             )
                             cornerRadius = if (bg == DockBg.RECT) 0f else 28 * dp
                         }
-                if (bg.castsShadow && looks.on("dockShadow")) {
+                if (glass == null && bg.castsShadow && looks.on("dockShadow")) {
                     elevation = 8 * dp
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                 }

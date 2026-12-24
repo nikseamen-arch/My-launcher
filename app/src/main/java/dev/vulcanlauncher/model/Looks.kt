@@ -261,6 +261,9 @@ private fun labelSize(group: String, key: String, off: Boolean = false) =
         )
     }
 
+private fun adjust(key: String, title: Int, from: Int, to: Int, step: Int) =
+    Choice(LOOK, key, title, "theme", listOf("theme") + range(from, to, step))
+
 private fun percent(group: String, key: String, title: Int, default: String) =
     Choice(group, key, title, default, range(0, 100, 10), shown = range(0, 100, 10).map { "$it%" })
 
@@ -871,6 +874,22 @@ val LOOKS =
         Choice(LOOK, "popupItems", R.string.set_popupItems, POPUP_ITEMS_DEFAULT, listOf(POPUP_ITEMS_DEFAULT)),
         onOff(LOOK, "dragZoom", R.string.set_dragZoom, false, R.string.set_dragZoom_info),
         onOff(LOOK, "undoBar", R.string.set_undoBar, true),
+        // The launcher's glass: a theme, and the owner's adjustments over it ("theme" keeps the theme's own).
+        Choice(
+            LOOK,
+            "glassTheme",
+            R.string.set_glassTheme,
+            "smoked",
+            listOf("off", "graphite", "smoked", "frost"),
+            listOf(R.string.off, R.string.glass_graphite, R.string.glass_smoked, R.string.glass_frost),
+        ),
+        adjust("glassAlpha", R.string.set_glassAlpha, 0, 100, 2),
+        adjust("glassBlur", R.string.set_glassBlur, 0, 60, 2),
+        adjust("glassGloss", R.string.set_glassGloss, 0, 100, 1),
+        adjust("glassEdge", R.string.set_glassEdge, 0, 100, 1),
+        adjust("glassEdgeWidth", R.string.set_glassEdgeWidth, 0, 30, 1),
+        adjust("glassRadius", R.string.set_glassRadius, 0, 40, 2),
+        adjust("glassShadow", R.string.set_glassShadow, 0, 100, 5),
         Choice(LOOK, "nightMode", R.string.set_nightMode, "system", NIGHT_MODES, NIGHT_MODE_NAMES),
         Choice(LOOK, "nightStart", R.string.set_nightStart, "20", range(0, 23), shown = range(0, 23).map { "$it:00" }),
         Choice(LOOK, "nightEnd", R.string.set_nightEnd, "7", range(0, 23), shown = range(0, 23).map { "$it:00" }),
@@ -1069,6 +1088,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                 R.string.sec_icons to
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
+                R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow"),
                 R.string.sec_motion_blur to listOf("launchAnim", "wiggle", "blur"),
                 R.string.sec_popups to
                     listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "dragZoom", "undoBar"),

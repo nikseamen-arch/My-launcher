@@ -110,6 +110,7 @@ import dev.vulcanlauncher.settings.lookIconPackRow
 import dev.vulcanlauncher.settings.lookIconShapeRow
 import dev.vulcanlauncher.settings.lookNightModeRow
 import dev.vulcanlauncher.settings.lookWiggleRow
+import dev.vulcanlauncher.settings.glassRow
 import dev.vulcanlauncher.settings.nowPage
 import dev.vulcanlauncher.settings.pickTheme
 import dev.vulcanlauncher.settings.popupItemsRow
@@ -956,6 +957,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             "iconPack+themedIcons+autogen" -> lookIconPackRow()
             "shape+reshape+normalize+iconShadow+legacyIcons" -> lookIconShapeRow()
             "nightMode+nightStart+nightEnd" -> lookNightModeRow()
+            "glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow" -> glassRow()
             "launchAnim" -> lookAppAnimRow()
             "popupStyle" -> popupStyleRow()
             "popupItems" -> popupItemsRow()
