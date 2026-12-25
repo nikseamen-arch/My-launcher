@@ -503,22 +503,6 @@ fun SettingsActivity.folderIconRow(): View {
                         },
                         LinearLayout.LayoutParams(-1, -2),
                     )
-                    addView(
-                        sheetPanel(
-                            listOf(
-                                sheetToggle(
-                                    getString(bigChoice.title),
-                                    getString(R.string.folder_first_big_info),
-                                    checked = firstBig,
-                                ) { checked ->
-                                    firstBig = checked
-                                    updatePreview()
-                                    rebuild()
-                                },
-                            ),
-                        ),
-                        LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).roundToInt() },
-                    )
                 }
 
             val bgValues = FOLDER_BG_DISPLAY_ORDER.filter { it in bgChoice.values }
@@ -526,13 +510,6 @@ fun SettingsActivity.folderIconRow(): View {
                 val label = if (id == "icon") getString(R.string.folderbg_icon_short) else choiceLabel(bgChoice, id)
                 VisualCardItem(label, folderBgShapeDrawable(id))
             }
-            val clipApplies = bg != "none" && bg != "platform"
-            val clipSummary =
-                when (bg) {
-                    "none" -> getString(R.string.folder_clip_none_unused)
-                    "platform" -> getString(R.string.folder_clip_platform_unused)
-                    else -> getString(R.string.folder_clip_info)
-                }
             val backgroundTab =
                 LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -556,15 +533,6 @@ fun SettingsActivity.folderIconRow(): View {
                                     iconColor = picked
                                     updatePreview()
                                     rebuild()
-                                },
-                                sheetToggle(
-                                    getString(clipChoice.title),
-                                    clipSummary,
-                                    checked = clip && clipApplies,
-                                    enabled = clipApplies,
-                                ) { checked ->
-                                    clip = checked
-                                    updatePreview()
                                 },
                             ),
                         ),
@@ -812,7 +780,6 @@ fun SettingsActivity.folderWindowRow(): View {
                 }
             }
 
-        val scrollOptions = scrollChoice.values.indices.map { choiceName(scrollChoice, it) }
         lateinit var rebuild: () -> Unit
         rebuild = {
             val isFull = winMode == "fullscreen"
@@ -830,15 +797,6 @@ fun SettingsActivity.folderWindowRow(): View {
                     addView(
                         sheetPanel(
                             listOf(
-                                segmentedRow(
-                                    getString(scrollChoice.title),
-                                    scrollOptions,
-                                    scrollChoice.values.indexOf(scrollDir).coerceAtLeast(0),
-                                ) { idx ->
-                                    scrollDir = scrollChoice.values[idx]
-                                    updatePreview()
-                                    rebuild()
-                                },
                                 sheetSlider(
                                     getString(alphaChoice.title),
                                     "$alpha%",

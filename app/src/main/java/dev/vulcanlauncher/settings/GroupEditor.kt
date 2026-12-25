@@ -932,7 +932,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                     changed()
                 }
                 .apply { tag = "privateSpace" }
-    panel(list, null, listOfNotNull(preview, tabBarRow, isolateRow, privateToggle))
+    panel(list, null, listOfNotNull(preview, tabBarRow, privateToggle))
 
     fun row(title: CharSequence, summary: String?, shown: Boolean, onEye: () -> Unit, onClick: ((View) -> Unit)?) =
         listItem(
@@ -1037,6 +1037,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 setPadding((32 * dp).toInt(), (12 * dp).toInt(), (32 * dp).toInt(), 0)
             },
         )
+    panel(list, getString(R.string.sec_advanced), listOf(isolateRow))
 }
 
 /**

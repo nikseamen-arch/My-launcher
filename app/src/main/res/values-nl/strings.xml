@@ -1166,7 +1166,7 @@
     <string name="reset_icons_body">Each one goes back to your icon pack\'s icon, or the app\'s own. Names and other edits stay.</string>
     <string name="reset_icons_ok">Undo icons</string>
     <string name="tab_icon_shape">Vorm</string>
-    <string name="tab_icon_legacy_shadow">Erfenis &amp; schaduw</string>
+    <string name="tab_icon_legacy_shadow">Grootte &amp; schaduw</string>
     <string name="iconPack_system_info">Ingebouwde iconen</string>
     <string name="iconPack_themed">Systeemthema</string>
     <string name="iconPack_themed_info">Achtergrond monochrome iconen (Android 13+)</string>

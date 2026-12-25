@@ -934,7 +934,7 @@
     <string name="sec_motion_blur">动效与模糊</string>
     <string name="sheet_icon_shape_style">图标形状与样式</string>
     <string name="tab_icon_shape">形状</string>
-    <string name="tab_icon_legacy_shadow">旧版图标与阴影</string>
+    <string name="tab_icon_legacy_shadow">大小与阴影</string>
     <string name="iconPack_system_info">使用应用自带的默认图标</string>
     <string name="iconPack_themed">系统主题图标</string>
     <string name="iconPack_themed_info">壁纸配色的单色图标（Android 13+）</string>

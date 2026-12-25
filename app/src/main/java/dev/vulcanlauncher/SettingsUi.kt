@@ -28,6 +28,7 @@ import dev.vulcanlauncher.importer.readAtMost
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
+import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
@@ -742,14 +743,6 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
             listItem(symbol("refresh", m3.onPrimaryContainer), getString(R.string.restart), null, tonalIcon = true) {
                 restartHome()
             },
-            listItem(
-                symbol("person", m3.onPrimaryContainer),
-                getString(R.string.contributors),
-                getString(R.string.contrib_info),
-                tonalIcon = true,
-            ) {
-                showPage(CONTRIBUTORS_PAGE)
-            },
             listItem(symbol("info", m3.onPrimaryContainer), getString(R.string.about), null, tonalIcon = true) {
                 dialog()
                     .setTitle(R.string.app_name)
@@ -869,7 +862,8 @@ private fun SettingsActivity.nameplate() =
     }
 
 /** Android 17 ignores `icon_blacklist`'s `clock` token, so Hide the status bar clock is hidden on API 37+. */
-private fun SettingsActivity.shows(c: Choice) = c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37
+private fun SettingsActivity.shows(c: Choice) =
+    c.key !in HIDDEN_SETTINGS && (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
 
 private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout) {
     val choices = LOOKS.filter { it.group == group && shows(it) }
@@ -900,17 +894,10 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
     fun row(c: Choice): View =
         when {
             c.values.toSet() == setOf("on", "off") -> {
-                if (c.key in listOf("dockBehindNav", "dockOverlay", "dockInfinite") && !looks.dockOn) {
+                if (c.key == "dockOverlay" && !looks.dockOn) {
                     sheetToggle(
                         getString(c.title),
                         getString(R.string.dock_off_unused),
-                        checked = looks[c] == "on",
-                        enabled = false,
-                    ) {}
-                } else if (c.key == "dockInfinite" && looks.dockPages < 2) {
-                    sheetToggle(
-                        getString(c.title),
-                        getString(R.string.dock_infinite_single_page),
                         checked = looks[c] == "on",
                         enabled = false,
                     ) {}
@@ -957,8 +944,12 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                     showPage(DOCK_GROUP)
                 }
             // Consolidated Dock subpage rows (HomeSheets.kt)
-            "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" -> dockIconsLayoutRow()
-            "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight" -> dockBackgroundRow()
+            // The dock's own looks only while there is a dock.
+            "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" ->
+                if (looks.dockOn) dockIconsLayoutRow() else null
+            "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight" ->
+                if (looks.dockOn) dockBackgroundRow() else null
+            "dockBehindNav" -> byKey[key]?.takeIf { looks.dockOn }?.let(::row)
             "dockAfterLaunch" -> dockAfterLaunchRow()
             // Consolidated App drawer rows (DrawerSheets.kt)
             "drawerStyle+drawerAlpha+drawerTheme" -> drawerStyleOpacityRow()

@@ -273,14 +273,6 @@ fun SettingsActivity.homeGridPaddingRow(): View {
                             valView.text = choiceName(rowsChoice, i)
                             preview.setGrid(cols, rows, subgrid)
                         },
-                        sheetToggle(
-                            getString(subChoice.title),
-                            getString(subChoice.info),
-                            subgrid,
-                        ) { checked ->
-                            subgrid = checked
-                            preview.setGrid(cols, rows, subgrid)
-                        },
                     ),
                 )
             val steps = PADDING_STEPS

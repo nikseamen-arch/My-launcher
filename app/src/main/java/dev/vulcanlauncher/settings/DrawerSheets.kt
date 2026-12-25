@@ -209,6 +209,8 @@ fun SettingsActivity.drawerGridIconsRow(): View {
     val currentCols = looks.int("drawerCols")
     val currentRows = looks.int("drawerRows")
     val currentLand = landGridOf(looks[landChoice])
+    // A landscape grid only means something while home can turn.
+    val rotates = looks.str("orientation") != "portrait"
     val currentIconSize = looks.iconDp("drawerIconSize")
     val currentLabels = looks.on("drawerLabels")
     val currentLabelSizeVal = looks[labelSizeChoice]
@@ -216,7 +218,7 @@ fun SettingsActivity.drawerGridIconsRow(): View {
 
     val summary = buildList {
         add("$currentCols × $currentRows")
-        currentLand?.let { (c, r) -> add("${getString(R.string.drawer_grid_landscape)} $c × $r") }
+        currentLand?.takeIf { rotates }?.let { (c, r) -> add("${getString(R.string.drawer_grid_landscape)} $c × $r") }
         add("$currentIconSize dp")
         if (!currentLabels) {
             add("${getString(R.string.set_drawerLabels)}: ${getString(R.string.off)}")
@@ -403,11 +405,8 @@ fun SettingsActivity.drawerGridIconsRow(): View {
                         sheetToggle(
                             title = getString(R.string.drawer_grid_land_auto),
                             summary =
-                                getString(R.string.drawer_grid_land_auto_info, auto.first, auto.second) +
-                                    // Home is held upright: say why this tab changes nothing yet.
-                                    (if (looks.str("orientation") == "portrait")
-                                        "\n" + getString(R.string.drawer_grid_land_portrait)
-                                    else ""),
+                                getString(R.string.drawer_grid_land_auto_info, auto.first, auto.second),
+
                             checked = landAuto,
                         ) { on ->
                             landAuto = on
@@ -423,7 +422,8 @@ fun SettingsActivity.drawerGridIconsRow(): View {
         }
         rebuildLand()
 
-        val deck = sheetTabDeck(listOf(sheetPanel(listOf(colsSlider, rowsSlider)), landSlot), tab)
+        val portraitPanel = sheetPanel(listOf(colsSlider, rowsSlider))
+        val deck = sheetTabDeck(if (rotates) listOf(portraitPanel, landSlot) else listOf(portraitPanel), tab)
         val tabsHolder = FrameLayout(this)
 
         fun rebuildTabs() {
@@ -448,6 +448,7 @@ fun SettingsActivity.drawerGridIconsRow(): View {
             )
         }
         rebuildTabs()
+        if (!rotates) tabsHolder.visibility = View.GONE
 
         val body =
             LinearLayout(this).apply {

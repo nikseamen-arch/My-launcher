@@ -1164,7 +1164,7 @@
     <string name="reset_icons_body">Cada um volta ao ícone do seu pacote de ícones ou ao próprio do aplicativo. Nomes e outras edições permanecem.</string>
     <string name="reset_icons_ok">Desfazer ícones</string>
     <string name="tab_icon_shape">Forma</string>
-    <string name="tab_icon_legacy_shadow">Legado &amp; sombra</string>
+    <string name="tab_icon_legacy_shadow">Tamanho e sombra</string>
     <string name="iconPack_system_info">Ícones nativos do Android</string>
     <string name="iconPack_themed">Tema do sistema</string>
     <string name="iconPack_themed_info">Ícones monocromáticos do papel de parede (Android 13+)</string>

@@ -1284,7 +1284,7 @@
     <string name="reset_icons_body">Each one goes back to your icon pack\'s icon, or the app\'s own. Names and other edits stay.</string>
     <string name="reset_icons_ok">Undo icons</string>
     <string name="tab_icon_shape">Shape</string>
-    <string name="tab_icon_legacy_shadow">Legacy &amp; shadow</string>
+    <string name="tab_icon_legacy_shadow">Size &amp; shadow</string>
     <string name="iconPack_system_info">Built-in Android app icons</string>
     <string name="iconPack_themed">System themed</string>
     <string name="iconPack_themed_info">Wallpaper monochrome icons (Android 13+)</string>

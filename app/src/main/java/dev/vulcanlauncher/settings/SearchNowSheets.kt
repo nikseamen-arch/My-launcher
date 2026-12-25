@@ -1,5 +1,6 @@
 package dev.vulcanlauncher.settings
 
+import dev.vulcanlauncher.home.newsAvailable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -159,50 +160,10 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
         )
     }
 
-    if (nowOn) {
-        panel(list, getString(R.string.sec_cards), cardRows)
-    } else {
-        list.addView(
-            legend(getString(R.string.sec_cards), 12f).apply {
-                setPaddingRelative((32 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
-            },
-        )
-        list.addView(
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background =
-                    if (m3.housing) well(PANEL_RADIUS * dp)
-                    else rounded(m3.well, PANEL_RADIUS * dp, m3.outlineVariant, dp)
-                clipToOutline = true
-                setPadding(0, (4 * dp).roundToInt(), 0, (4 * dp).roundToInt())
-                addView(
-                    text(getString(R.string.now_cards_unused), 13f, m3.onSurfaceVariant).apply {
-                        setPaddingRelative(
-                            (16 * dp).roundToInt(),
-                            (10 * dp).roundToInt(),
-                            (16 * dp).roundToInt(),
-                            (6 * dp).roundToInt(),
-                        )
-                    },
-                )
-                cardRows.forEachIndexed { i, row ->
-                    if (i > 0) {
-                        addView(
-                            View(context).apply { setBackgroundColor(m3.outlineVariant) },
-                            LinearLayout.LayoutParams(-1, maxOf(1, (dp / 2).roundToInt())).apply {
-                                marginStart = (16 * dp).roundToInt()
-                                marginEnd = (16 * dp).roundToInt()
-                            },
-                        )
-                    }
-                    addView(row)
-                }
-            },
-            LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins((16 * dp).roundToInt(), 0, (16 * dp).roundToInt(), (8 * dp).roundToInt())
-            },
-        )
-    }
+    // The cards belong to the "cards" page, which the news page falls back to without Premium News.
+    val cards = looks.str("nowPage") == "on" || (news && !home.newsAvailable())
+    if (!cards) return
+    panel(list, getString(R.string.sec_cards), cardRows)
 
     list.addView(
         text(getString(R.string.now_cards_info), 13f, m3.onSurfaceVariant).apply {

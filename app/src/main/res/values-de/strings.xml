@@ -1007,7 +1007,7 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="sheet_tab_grid">Raster</string>
     <string name="sheet_tab_padding">Abstände</string>
     <string name="sheet_tab_size">Größe</string>
-    <string name="tab_icon_legacy_shadow">Ältere Symbole und Schatten</string>
+    <string name="tab_icon_legacy_shadow">Größe und Schatten</string>
     <string name="tab_icon_shape">Form</string>
     <string name="sample_app_camera">Kamera</string>
     <string name="sample_app_chat">Chat</string>

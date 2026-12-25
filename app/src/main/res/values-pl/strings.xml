@@ -1203,7 +1203,7 @@
     <string name="reset_icons_body">Każda wróci do ikony z Twojego pakietu ikon lub domyślnej ikony aplikacji. Nazwy i inne zmiany pozostaną.</string>
     <string name="reset_icons_ok">Cofnij ikony</string>
     <string name="tab_icon_shape">Kształt</string>
-    <string name="tab_icon_legacy_shadow">Starsze i cień</string>
+    <string name="tab_icon_legacy_shadow">Rozmiar i cień</string>
     <string name="iconPack_system_info">Wbudowane ikony aplikacji Androida</string>
     <string name="iconPack_themed">Motyw systemowy</string>
     <string name="iconPack_themed_info">Monochromatyczne ikony z tapety (Android 13+)</string>

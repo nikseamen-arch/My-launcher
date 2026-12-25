@@ -1086,26 +1086,13 @@ private fun SettingsActivity.showIconShapeSheet() {
             if (picked == CUSTOM_TILE) showCustomShapeSheet(shape, ::pick) else pick(picked)
         }
 
-        // Tab 1: Reshape legacy icons + Normalize + Icon shadow + Android 7.1 icons
-        val reshapeLabels =
-            listOf(
-                getString(R.string.reshape_off),
-                getString(R.string.reshape_unthemed_short),
-                getString(R.string.reshape_always),
-            )
-        val reshapeIdx = reshapeChoice.values.indexOf(reshape).coerceAtLeast(0)
+        // Tab 1: Normalize + Icon shadow + glass backing
         val legacyPage =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(
                     sheetPanel(
                         listOf(
-                            segmentedRow(getString(R.string.set_reshape), reshapeLabels, reshapeIdx) { idx ->
-                                reshape = reshapeChoice.values[idx]
-                                applyChoice(reshapeChoice, reshape)
-                                changed(reshapeChoice.reload)
-                                rebuild()
-                            },
                             sheetToggle(getString(R.string.set_normalize), checked = normalize) { on ->
                                 normalize = on
                                 applyChoice(normalizeChoice, if (on) "on" else "off")
@@ -1126,16 +1113,6 @@ private fun SettingsActivity.showIconShapeSheet() {
                                 backing = glassChoice.values[n]
                                 applyChoice(glassChoice, backing)
                                 changed(glassChoice.reload)
-                                rebuild()
-                            },
-                            sheetToggle(
-                                getString(R.string.set_legacyIcons),
-                                getString(R.string.set_legacyIcons_info),
-                                checked = legacy,
-                            ) { on ->
-                                legacy = on
-                                applyChoice(legacyChoice, if (on) "on" else "off")
-                                changed(legacyChoice.reload)
                                 rebuild()
                             },
                         ),

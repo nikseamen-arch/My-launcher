@@ -1032,6 +1032,11 @@ val LOOKS =
             onOff(GESTURES, "haptics", R.string.set_haptics, true, R.string.set_haptics_info, reload = Reload.LIVE),
         )
 
+/**
+ * Kept, stored and restored, but not offered on screen: the owner's trim of rarely meaningful settings.
+ */
+val HIDDEN_SETTINGS = setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite")
+
 /** O(1) lookup of [LOOKS] by setting key, avoiding a linear scan on every setting read. */
 internal val LOOKS_BY_KEY: Map<String, Choice> = LOOKS.associateBy { it.key }
 
@@ -1076,7 +1081,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight",
                         "dockBehindNav",
                     ),
-                R.string.sec_dock_behavior to
+                R.string.sec_advanced to
                     listOf("swipeIndicator", "dockOverlay", "dockInfinite", "dockAfterLaunch"),
             ),
         DRAWER to
@@ -1089,9 +1094,9 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "drawerAnim",
                     ),
                 R.string.sec_drawer_browsing to
-                    listOf("drawerSort", "frequent", "fillFromBottom", "fastScroll", "drawerInfinite"),
+                    listOf("drawerSort", "frequent", "fastScroll"),
                 R.string.sec_drawer_groups to listOf("@tabs", "@folders", "@hidden"),
-                R.string.sec_advanced to listOf("closeAfterLaunch", "rememberPosition"),
+                R.string.sec_advanced to listOf("fillFromBottom", "drawerInfinite", "closeAfterLaunch", "rememberPosition"),
             ),
         // Laid out by hand around the tabs and folders themselves; listed so search and the tests know where they live.
         TABS_GROUP to listOf(R.string.group_tabs to listOf("tabBar", "keepInAll", "isolateTabs", "privateSpace")),
@@ -1100,12 +1105,13 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
             listOf(
                 R.string.sec_folder_appearance to
                     listOf(
-                        "folderPreview+folderBg+folderClip+folderFirstBig+folderIconColor",
-                        "folderWindow+folderScroll+folderColor+folderAlpha+folderRadius",
+                        "folderPreview+folderBg+folderIconColor",
+                        "folderWindow+folderColor+folderAlpha+folderRadius",
                         "folderCols+folderRows",
                         "folderIconSize+folderNames+folderLabelSize+folderLabelFont+folderLabelColor",
                     ),
                 R.string.sec_folder_interaction to listOf("folderSwipe"),
+                R.string.sec_advanced to listOf("folderClip", "folderFirstBig", "folderScroll"),
             ),
         SEARCH_GROUP to
             listOf(
@@ -1126,9 +1132,10 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
                 R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassNews+glassMenu"),
-                R.string.sec_motion_blur to listOf("effects", "launchAnim", "wiggle", "blur"),
+                R.string.sec_motion_blur to listOf("effects", "launchAnim", "blur"),
                 R.string.sec_popups to
-                    listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "dragZoom", "undoBar"),
+                    listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "undoBar"),
+                R.string.sec_advanced to listOf("wiggle", "dragZoom"),
             ),
         NOW to
             listOf(
