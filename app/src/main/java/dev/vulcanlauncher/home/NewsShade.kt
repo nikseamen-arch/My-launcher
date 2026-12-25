@@ -16,6 +16,7 @@ import dev.vulcanlauncher.model.NOW
 import dev.vulcanlauncher.showSettings
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.ink
 import dev.vulcanlauncher.ui.inkQuiet
@@ -162,7 +163,7 @@ class NewsShade(private val a: MainActivity) : FrameLayout(a), ViewTreeObserver.
 
     /** Laid out at a page's full size and shrunk with it, so its text is larger than it looks on screen. */
     private fun card(): View {
-        val glass = a.glass()
+        val glass = a.glassFor("news")
         val ink = glass?.ink ?: a.m3.onSurface
         val quiet = glass?.inkQuiet ?: a.m3.onSurfaceVariant
         val pad = (28 * a.dp).toInt()

@@ -923,8 +923,8 @@ val LOOKS =
         adjust("glassRadius", R.string.set_glassRadius, 0, 40, 2),
         adjust("glassShadow", R.string.set_glassShadow, 0, 100, 5),
         adjust("glassDim", R.string.set_glassDim, 0, 90, 5),
-        adjust("glassNews", R.string.set_glassNews, 0, 100, 2),
-        adjust("glassMenu", R.string.set_glassMenu, 0, 100, 2),
+        // "dock.glassAlpha=40,…" (Choice.accepts): the elements adjusted on their own.
+        Choice(LOOK, "glassParts", R.string.set_glassParts, "theme", listOf("theme"), listOf(R.string.glass_part_all)),
         Choice(LOOK, "nightMode", R.string.set_nightMode, "system", NIGHT_MODES, NIGHT_MODE_NAMES),
         Choice(LOOK, "nightStart", R.string.set_nightStart, "20", range(0, 23), shown = range(0, 23).map { "$it:00" }),
         Choice(LOOK, "nightEnd", R.string.set_nightEnd, "7", range(0, 23), shown = range(0, 23).map { "$it:00" }),
@@ -1131,7 +1131,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                 R.string.sec_icons to
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
-                R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassNews+glassMenu"),
+                R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassParts"),
                 R.string.sec_motion_blur to listOf("effects", "launchAnim", "blur"),
                 R.string.sec_popups to
                     listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "undoBar"),
@@ -1197,6 +1197,15 @@ class Looks(context: Context) {
             if (getString("homeButton", null) == "default") edit().putString("homeButton", "defaultpage").apply()
             // folderNames grew from on/off to off/top/bottom; legacy "on" sits at the bottom as before.
             if (getString("folderNames", null) == "on") edit().putString("folderNames", "bottom").apply()
+            // The news and menu opacity became parts of glassParts.
+            for ((old, part) in listOf("glassNews" to "news", "glassMenu" to "menu")) {
+                val opacity = getString(old, null)?.toIntOrNull()
+                if (opacity != null) {
+                    val parts = glassParts(getString("glassParts", "theme")!!)
+                    val moved = parts + ("$part.glassAlpha" to 100 - opacity)
+                    edit().putString("glassParts", glassPartsText(moved)).remove(old).apply()
+                }
+            }
         }
 
     /**

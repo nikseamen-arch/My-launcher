@@ -5,14 +5,18 @@ import android.graphics.drawable.LayerDrawable
 import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.GlassStyle
+import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.model.glassStyle
 
 /** The chosen glass theme with the owner's adjustments; null with Glass off. */
 fun MainActivity.glass(): GlassStyle? = glassStyle(looks.str("glassTheme")) { looks.str(it) }
 
-/** [glass] with the opacity an element has of its own (`glassNews`, `glassMenu`), if one is set. */
-fun MainActivity.glassFor(key: String): GlassStyle? =
-    glass()?.let { it.copy(opacity = looks.str(key).toIntOrNull() ?: it.opacity) }
+/** [glass] as one element wears it: its own adjustments (`glassParts`) over the common ones. */
+fun MainActivity.glassFor(part: String): GlassStyle? {
+    val own = glassParts(looks.str("glassParts"))
+    return glassStyle(looks.str("glassTheme")) { key -> own["$part.$key"]?.toString() ?: looks.str(key) }
+        ?.copy(page = own["$part.glassAlpha"]?.let { 100 - it })
+}
 
 private fun argb(percent: Int, rgb: Int) = (percent.coerceIn(0, 100) * 255 / 100 shl 24) or (rgb and 0xFFFFFF)
 
@@ -65,6 +69,8 @@ val GlassStyle.inkAccent
 /** A full page's colour over the blurred wallpaper: darkened or lightened so bright reflections don't fight the text. */
 fun GlassStyle.pageTint(blurred: Boolean): Int =
     when {
+        page != null ->
+            argb(if (blurred) page else maxOf(page, 88), if (!dark) 0xE4E5EA else 0x101114)
         !blurred -> argb(97, if (dark) 0x101114 else 0xDFE0E5)
         !dark -> argb(86, 0xE4E5EA)
         opacity >= 75 -> argb(80, 0x0B0C0E)

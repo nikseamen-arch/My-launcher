@@ -95,6 +95,7 @@ import dev.vulcanlauncher.settings.withWorkSlot
 import dev.vulcanlauncher.showSettings
 import dev.vulcanlauncher.ui.divider
 import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.holdBuzz
 import dev.vulcanlauncher.ui.housingFace
@@ -571,7 +572,7 @@ class Drawer(private val a: MainActivity) {
     /** Appliance housing: an opaque warm-grey body, a recessed search slot at the bottom and a letter index. */
     internal val housing = style == DrawerStyle.HOUSING
     /** A glass theme's page: the wallpaper blurred under the theme's tint. The housing keeps its opaque sheet. */
-    internal val pageGlass = if (housing || ownBg != null) null else a.glass()
+    internal val pageGlass = if (housing || ownBg != null) null else a.glassFor("drawer")
     /** The title and the menu button, in a row over the search bar; only with a glass theme and the bar on top. */
     private var header: View? = null
     private var clearButton: View? = null

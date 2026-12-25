@@ -1,5 +1,8 @@
 package dev.vulcanlauncher.home
 
+import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.glassFor
+import dev.vulcanlauncher.model.glassParts
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -1193,7 +1196,11 @@ fun MainActivity.openFolderWindow(
                             rounded(windowColor.withAlpha(alpha), looks.int("folderRadius") * dp, frostEdge(), dp / 2)
                     }
             else if (full) background = panelBg(alpha, 0f, m3.surfaceHigh)
-            else frost(this, looks.int("folderRadius") * dp, alpha)
+            else {
+                val radius =
+                    (glassParts(looks.str("glassParts"))["folder.glassRadius"] ?: looks.int("folderRadius")) * dp
+                glassFor("folder")?.let { glassSurface(this, it, radius, alpha) } ?: frost(this, radius, alpha)
+            }
             if (casts) elevation = 8 * dp
             isClickable = true
             // Full screen: name and icons centred, within reach of the thumb as in the pop-up; a long folder scrolls.

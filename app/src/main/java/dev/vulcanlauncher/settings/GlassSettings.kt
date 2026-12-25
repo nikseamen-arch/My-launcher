@@ -9,7 +9,7 @@ import android.view.WindowManager
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.ui.PANEL_RADIUS
 import dev.vulcanlauncher.ui.PANEL_REST
-import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.pageTint
@@ -22,7 +22,7 @@ private const val CARD_ALPHA = 60
 
 /** A settings card: a pane of the glass theme, or the raised face with Glass off. */
 fun SettingsActivity.card(v: View) {
-    val style = home.glass()
+    val style = home.glassFor("settings")
     if (style == null) {
         housing(v, PANEL_RADIUS * dp)
         v.elevation = PANEL_REST * dp
@@ -43,7 +43,7 @@ fun SettingsActivity.card(v: View) {
  */
 @Suppress("DEPRECATION")
 fun SettingsActivity.glassWindow() {
-    val style = home.glass()
+    val style = home.glassFor("settings")
     if (style == null) {
         window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         root.background = null

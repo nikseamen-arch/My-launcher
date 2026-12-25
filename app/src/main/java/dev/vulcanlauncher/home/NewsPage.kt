@@ -60,7 +60,7 @@ fun MainActivity.newsAvailable(): Boolean = packageManager.resolveContentProvide
 /** The news page: the latest story, the AI summaries and the list, all read from Premium News. */
 fun MainActivity.buildNewsPage(): NowPanel {
     val m3 = surfacePalette("now")
-    val glass = glassFor("glassNews")
+    val glass = glassFor("news")
     val ink = glass?.ink ?: m3.onSurface
     val quiet = glass?.inkQuiet ?: m3.onSurfaceVariant
     val accent = glass?.inkAccent ?: m3.primary

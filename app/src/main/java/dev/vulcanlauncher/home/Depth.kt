@@ -12,6 +12,7 @@ import dev.vulcanlauncher.model.DrawerStyle
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.drawerStyle
 import dev.vulcanlauncher.ui.edgeColor
+import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassSurface
@@ -225,7 +226,8 @@ fun MainActivity.frostEdge() = glass()?.edgeColor() ?: (if (m3.dark) 0x24FFFFFF 
 
 /** [frost] for a context menu, which may have an opacity of its own. */
 fun MainActivity.frostMenu(v: View, radius: Float) {
-    glassFor("glassMenu")?.let { glassSurface(v, it, radius) } ?: frost(v, radius)
+    val own = glassParts(looks.str("glassParts"))["menu.glassRadius"]
+    glassFor("menu")?.let { glassSurface(v, it, own?.let { r -> r * dp } ?: radius) } ?: frost(v, radius)
 }
 
 /**

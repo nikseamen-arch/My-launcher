@@ -18,7 +18,38 @@ data class GlassStyle(
     val dim: Int = 0,
     /** The quieter text on the glass. */
     val quiet: Int = if (dark) 0xD1D1D6 else 0x505055,
+    /** A full page's opacity (%) chosen for that page alone; null keeps the theme's own. */
+    val page: Int? = null,
 )
+
+private val SURFACE_KEYS =
+    listOf("glassAlpha", "glassBlur", "glassGloss", "glassEdge", "glassEdgeWidth", "glassRadius")
+
+/** The elements that may look different from the rest, each with the adjustments that show on it. */
+val GLASS_PARTS: Map<String, List<String>> =
+    linkedMapOf(
+        "dock" to SURFACE_KEYS + "glassShadow",
+        "news" to SURFACE_KEYS,
+        "menu" to SURFACE_KEYS,
+        "folder" to SURFACE_KEYS,
+        "drawer" to listOf("glassAlpha", "glassBlur"),
+        "settings" to SURFACE_KEYS,
+    )
+
+private val PART_ENTRY = Regex("([a-z]+)\\.(glass[A-Za-z]+)=(\\d{1,3})")
+
+/** The `glassParts` setting ("dock.glassAlpha=40,news.glassBlur=20", or "theme" for none) as "part.key" to value. */
+fun glassParts(value: String): Map<String, Int> =
+    value
+        .split(',')
+        .mapNotNull { PART_ENTRY.matchEntire(it)?.destructured }
+        .filter { (part, key, _) -> GLASS_PARTS[part]?.contains(key) == true }
+        .associate { (part, key, v) -> "$part.$key" to v.toInt() }
+
+fun glassPartsText(parts: Map<String, Int>): String =
+    if (parts.isEmpty()) "theme" else parts.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }
+
+fun glassPartsValid(value: String) = value == "theme" || glassPartsText(glassParts(value)) == value
 
 val GLASS_THEMES =
     mapOf(

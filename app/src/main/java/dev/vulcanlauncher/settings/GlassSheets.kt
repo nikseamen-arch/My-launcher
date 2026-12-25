@@ -8,10 +8,13 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.applyChoice
 import dev.vulcanlauncher.model.Choice
+import dev.vulcanlauncher.model.GLASS_PARTS
 import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.GlassStyle
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.choiceOf
+import dev.vulcanlauncher.model.glassParts
+import dev.vulcanlauncher.model.glassPartsText
 import dev.vulcanlauncher.model.glassStyle
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.text
@@ -27,8 +30,6 @@ private val ADJUSTMENTS =
         "glassRadius" to " dp",
         "glassShadow" to "%",
         "glassDim" to "%",
-        "glassNews" to "%",
-        "glassMenu" to "%",
     )
 
 /** What [style] has for [key], in the setting's own units. */
@@ -41,9 +42,19 @@ private fun themeValue(style: GlassStyle, key: String) =
         "glassEdgeWidth" -> (style.edgeWidth * 10).roundToInt()
         "glassRadius" -> style.radius
         "glassDim" -> style.dim
-        "glassNews", "glassMenu" -> style.opacity
         else -> style.shadow
     }
+
+private val PART_NAMES =
+    mapOf(
+        null to R.string.glass_part_all,
+        "dock" to R.string.glass_part_dock,
+        "news" to R.string.glass_part_news,
+        "menu" to R.string.glass_part_menu,
+        "folder" to R.string.glass_part_folder,
+        "drawer" to R.string.glass_part_drawer,
+        "settings" to R.string.glass_part_settings,
+    )
 
 private fun SettingsActivity.themeName(c: Choice, value: String) = getString(c.names[c.values.indexOf(value)])
 
@@ -56,18 +67,33 @@ fun SettingsActivity.glassRow(): View {
     return thumbRow(getString(c.title), themeName(c, looks[c]), sample) { showGlassSheet() }
 }
 
-private fun SettingsActivity.showGlassSheet(fade: Boolean = false) {
+/** The glass of the whole launcher, or ([part] set) of one element over it. */
+private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String? = null) {
     val theme = choiceOf("glassTheme")!!
     val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     var dialog: AlertDialog? = null
     // Home is built again, and the sheet opens again with the theme's values.
-    fun reopen(fade: Boolean = false) {
+    fun reopen(fade: Boolean = false, to: String? = part) {
         dialog?.dismiss()
         changed()
         refresh()
-        showGlassSheet(fade)
+        showGlassSheet(fade, to)
     }
-    body.addView(
+    val parts = choiceOf("glassParts")!!
+    fun own() = glassParts(looks.str("glassParts"))
+    if (GLASS_THEMES[looks[theme]] != null) {
+        val ids = listOf<String?>(null) + GLASS_PARTS.keys
+        body.addView(
+            wrappingChipsRow(
+                getString(R.string.glass_part_title),
+                ids.map { getString(PART_NAMES.getValue(it)) },
+                ids.indexOf(part),
+            ) { i ->
+                reopen(to = ids[i])
+            },
+        )
+    }
+    if (part == null) body.addView(
         visualCardGrid(
             theme.values.map { VisualCardItem(themeName(theme, it), GlassSwatch(GLASS_THEMES[it], dp)) },
             theme.values.indexOf(looks[theme]),
@@ -81,17 +107,20 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false) {
     if (style != null) {
         /** The theme with the saved adjustments, and [value] in place of [key] while its slider moves. */
         fun styled(key: String = "", value: Int = 0) =
-            glassStyle(looks[theme]) { if (it == key) value.toString() else looks.str(it) }!!
+            glassStyle(looks[theme]) {
+                if (it == key) value.toString() else own()["$part.$it"]?.toString() ?: looks.str(it)
+            }!!
         val preview = GlassPreview(this, styled(), looks.str("shape"))
         body.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).toInt() })
         if (fade) {
             preview.alpha = 0f
             preview.animate().alpha(1f).setDuration(Motion.ms(300)).start()
         }
-        for ((key, unit) in ADJUSTMENTS) {
+        val shownKeys = GLASS_PARTS[part]
+        for ((key, unit) in ADJUSTMENTS.filter { shownKeys == null || it.first in shownKeys }) {
             val c = choiceOf(key)!!
             val steps = c.values.drop(1).map { it.toInt() }
-            val current = looks[c].toIntOrNull() ?: themeValue(style, key)
+            val current = own()["$part.$key"] ?: looks[c].toIntOrNull() ?: themeValue(style, key)
             val at = steps.indices.minByOrNull { kotlin.math.abs(steps[it] - current) } ?: 0
             fun shown(v: Int) = getString(c.title) + ": " + (if (key == "glassEdgeWidth") "${v / 10f}" else "$v") + unit
             val label = text(shown(steps[at]), 15f, m3.onSurface).apply { setPadding(0, (8 * dp).toInt(), 0, 0) }
@@ -115,7 +144,8 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false) {
                             override fun onStopTrackingTouch(s: SeekBar) = save(steps[s.progress])
 
                             fun save(v: Int) {
-                                applyChoice(c, v.toString())
+                                if (part == null) applyChoice(c, v.toString())
+                                else applyChoice(parts, glassPartsText(own() + ("$part.$key" to v)))
                                 changed()
                             }
                         },
@@ -124,10 +154,21 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false) {
             )
         }
         body.addView(
-            text(getString(R.string.glass_reset), 14f, m3.primary, medium = true).apply {
+            text(
+                    getString(if (part == null) R.string.glass_reset else R.string.glass_part_reset),
+                    14f,
+                    m3.primary,
+                    medium = true,
+                )
+                .apply {
                 setPadding(0, (16 * dp).toInt(), 0, (12 * dp).toInt())
                 setOnClickListener {
-                    ADJUSTMENTS.forEach { (key, _) -> applyChoice(choiceOf(key)!!, "theme") }
+                    if (part == null) {
+                        ADJUSTMENTS.forEach { (key, _) -> applyChoice(choiceOf(key)!!, "theme") }
+                        applyChoice(parts, "theme")
+                    } else {
+                        applyChoice(parts, glassPartsText(own().filterKeys { !it.startsWith("$part.") }))
+                    }
                     reopen()
                 }
             },

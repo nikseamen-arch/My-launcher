@@ -992,6 +992,7 @@ fun Choice.accepts(v: String) =
         (key == "searchEngine" && searchTemplate(v) != null) ||
         (COLOR_VALUES[0] in values && Regex("#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})").matches(v)) ||
         (key == "popupItems" && popupItemsValid(v)) ||
+        (key == "glassParts" && glassPartsValid(v)) ||
         (action &&
             (Regex("page:[0-8]").matches(v) ||
                 Regex("app:[^/]+/[^/]+/\\d+").matches(v) ||

@@ -123,7 +123,9 @@ import dev.vulcanlauncher.ui.blend
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.GlassBox
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.viewBlur
@@ -780,7 +782,7 @@ class MainActivity : VulcanActivity() {
         }
         setContentView(root)
         render(deferOffscreen = deferOffscreen)
-        themeFade.built("${glass()} ${m3.dark}")
+        themeFade.built("${glass()} ${looks.str("glassParts")} ${m3.dark}")
         if (hasWindowFocus()) themeFade.play(root)
         showWelcome()
     }
@@ -934,16 +936,20 @@ class MainActivity : VulcanActivity() {
                 // Housing: an Appliance body standing off the wallpaper, a pill in the housing colour (or the chosen
                 // one)
                 // with a recessed channel that the icons sit in.
-                val glass = glass()
+                val glass = glassFor("dock")
+                val parts = glassParts(looks.str("glassParts"))
                 if (glass != null && bg != DockBg.NONE) {
                     // The dock's own opacity wins over the theme's where the background has one.
                     val own =
                         glass.copy(
-                            opacity = if (bg.usesAlpha) looks.int("dockAlpha") else glass.opacity,
-                            blur = looks.str("dockBlur").toIntOrNull() ?: glass.blur,
+                            opacity =
+                                if (bg.usesAlpha && glass.page == null) looks.int("dockAlpha") else glass.opacity,
+                            blur =
+                                parts["dock.glassBlur"] ?: looks.str("dockBlur").toIntOrNull() ?: glass.blur,
                         )
-                    val corner = looks.str("dockRadius").toIntOrNull() ?: (glass.radius + 8)
-                    glass(this@MainActivity, own, corner * dp, exact = bg.usesAlpha)
+                    val corner =
+                        parts["dock.glassRadius"] ?: looks.str("dockRadius").toIntOrNull() ?: (glass.radius + 8)
+                    glass(this@MainActivity, own, corner * dp, exact = bg.usesAlpha || glass.page != null)
                 } else if (bg == DockBg.HOUSING) {
                     val c = themed("dockColor", m3.surface)
                     val hasSearchInDock = !landscape && (search == "dockAbove" || search == "dockBelow")
