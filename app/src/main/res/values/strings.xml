@@ -1502,22 +1502,16 @@
     <string name="wifi_missing">WiFi Traffic is not installed</string>
     <string name="wifi_old">No data from WiFi Traffic. Install version 1.14.0 or newer.</string>
     <string name="wifi_no_access">WiFi Traffic has no access to usage statistics</string>
-    <string-array name="wifi_units">
-        <item>B</item>
-        <item>KB</item>
-        <item>MB</item>
-        <item>GB</item>
-    </string-array>
-    <string-array name="wifi_periods">
-        <item>Now</item>
-        <item>Today</item>
-        <item>Yesterday</item>
-        <item>7 days</item>
-        <item>Month</item>
-    </string-array>
-    <string-array name="wifi_blocks">
-        <item>Limit and speed</item>
-        <item>Who is using it</item>
-        <item>7-day chart</item>
-    </string-array>
+    <string name="wifi_unit_b">B</string>
+    <string name="wifi_unit_kb">KB</string>
+    <string name="wifi_unit_mb">MB</string>
+    <string name="wifi_unit_gb">GB</string>
+    <string name="wifi_period_now">Now</string>
+    <string name="wifi_period_today">Today</string>
+    <string name="wifi_period_yesterday">Yesterday</string>
+    <string name="wifi_period_week">7 days</string>
+    <string name="wifi_period_month">Month</string>
+    <string name="wifi_block_limit">Limit and speed</string>
+    <string name="wifi_block_apps">Who is using it</string>
+    <string name="wifi_block_week">7-day chart</string>
 </resources>

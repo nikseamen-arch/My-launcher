@@ -4,7 +4,9 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** One application's line on the Wi-Fi page. */
-data class WifiApp(val name: String, val pkg: String, val bytes: Long)
+data class WifiApp(val name: String, val pkg: String, val bytes: Long, val uid: Int = NO_UID)
+
+const val NO_UID = -1_000_000
 
 /** What WiFi Traffic answered; a part it wasn't asked for is null. */
 data class WifiData(
@@ -39,7 +41,7 @@ fun parseWifi(json: String?): WifiData? = runCatching {
         apps = apps?.let { a ->
             (0 until a.length()).map {
                 val row = a.getJSONObject(it)
-                WifiApp(row.getString("name"), row.optString("pkg"), row.getLong("bytes"))
+                WifiApp(row.getString("name"), row.optString("pkg"), row.getLong("bytes"), row.optInt("uid", NO_UID))
             }
         },
         appsTotal = o.optLong("appsTotal"),

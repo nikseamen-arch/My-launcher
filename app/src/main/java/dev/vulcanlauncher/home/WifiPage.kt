@@ -1,12 +1,17 @@
 package dev.vulcanlauncher.home
 
 import android.content.Context
+import android.content.Intent
+import android.content.ComponentName
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.text.TextUtils
 import android.text.format.DateUtils
+import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -51,6 +56,65 @@ private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF
 
 private val wifiIo = Executors.newSingleThreadExecutor()
 
+private const val TRAFFIC_ACTIVITY = "app.steklo.traffic.ui.MainActivity"
+/** How old the kept answer may be before home asks again. */
+private const val PREFETCH_MS = 30_000L
+/** About six rows: the rest of the list scrolls inside its card. */
+private const val LIST_MAX_DP = 340
+
+/** The last answer, so the page slides in already filled while the new one is on its way. */
+private object WifiCache {
+    var data: WifiData? = null
+    val apps = HashMap<String, List<WifiApp>>()
+    var days: List<Pair<Long, Long>>? = null
+    var askedAt = 0L
+    val icons = LruCache<String, Drawable>(60)
+
+    fun keep(answer: WifiData, period: String) {
+        data = answer
+        // "Right now" is only ever right now.
+        if (period != "now") answer.apps?.let { apps[period] = it }
+        answer.days?.let { days = it }
+    }
+}
+
+private fun MainActivity.askTraffic(pkg: String, blocks: String, period: String): WifiData? {
+    val extras = Bundle().apply {
+        putString("blocks", blocks)
+        putString("period", period)
+    }
+    return runCatching {
+            contentResolver.call(Uri.parse("content://$pkg.launcher"), "read", null, extras)?.getString("json")
+        }
+        .getOrNull()
+        .let(::parseWifi)
+}
+
+/** Asks ahead while home is up, which also has WiFi Traffic running by the time the page is pulled in. */
+fun MainActivity.prefetchWifi() {
+    if (!wifiPageOn) return
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (WifiCache.askedAt != 0L && now - WifiCache.askedAt < PREFETCH_MS) return
+    val pkg = trafficPackage() ?: return
+    WifiCache.askedAt = now
+    val period = store.data.getString(PERIOD_KEY, null)?.takeIf { it in PERIODS } ?: "TODAY"
+    val blocks = if (period == "now") "week" else "apps,week"
+    wifiIo.execute {
+        val answer = askTraffic(pkg, blocks, period) ?: return@execute
+        runOnUiThread { WifiCache.keep(answer, period) }
+    }
+}
+
+/** A list no taller than [max] that scrolls inside the page's own scroll. */
+private class ShortScroll(c: Context, private val max: Int) : ScrollView(c) {
+    init {
+        isNestedScrollingEnabled = true
+        overScrollMode = OVER_SCROLL_NEVER
+    }
+
+    override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST))
+}
+
 private fun MainActivity.trafficPackage() =
     TRAFFIC.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
 
@@ -61,6 +125,7 @@ val MainActivity.wifiPageOn
 fun MainActivity.setWifiPage(on: Boolean) {
     store.data.edit().putBoolean(PAGE_KEY, on).apply()
     workspace.onEndPull = if (on) ::pullWifi else null
+    prefetchWifi()
     root.tick()
 }
 
@@ -121,21 +186,24 @@ fun MainActivity.buildWifiPage(): NowPanel {
     val radius = (glass?.radius ?: 22) * dp
     val pad = (16 * dp).toInt()
     val alive = lifetime.token()
-    val units = resources.getStringArray(R.array.wifi_units)
+    val units =
+        listOf(R.string.wifi_unit_b, R.string.wifi_unit_kb, R.string.wifi_unit_mb, R.string.wifi_unit_gb)
+            .map(::getString)
     val locale = resources.configuration.locales[0] ?: Locale.getDefault()
 
     fun size(bytes: Long): String = byteParts(bytes, locale).let { (number, unit) -> number + " " + units[unit] }
 
     val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val updated = text("", 14f, quiet)
-    var latest: WifiData? = null
-    var apps: List<WifiApp>? = null
+    fun savedPeriod() = store.data.getString(PERIOD_KEY, null)?.takeIf { it in PERIODS } ?: "TODAY"
+    var latest = WifiCache.data
+    var apps = WifiCache.apps[savedPeriod()]
     var waiting = false
-    var days: List<Pair<Long, Long>>? = null
+    var days = WifiCache.days
     var problem = 0
 
     fun hidden() = csv(store.data.getString(HIDDEN_KEY, null))
-    fun period() = store.data.getString(PERIOD_KEY, null)?.takeIf { it in PERIODS } ?: "TODAY"
+    fun period() = savedPeriod()
 
     fun card(): LinearLayout =
         LinearLayout(this).apply {
@@ -170,6 +238,43 @@ fun MainActivity.buildWifiPage(): NowPanel {
     fun openTraffic() {
         val intent = trafficPackage()?.let(packageManager::getLaunchIntentForPackage) ?: return
         runCatching { startActivity(intent) }
+    }
+
+    var listScroll: ScrollView? = null
+
+    fun openApp(app: WifiApp) {
+        val pkg = trafficPackage() ?: return
+        val period = savedPeriod().takeUnless { it == "now" } ?: "TODAY"
+        val intent =
+            Intent("usage")
+                .setComponent(ComponentName(pkg, TRAFFIC_ACTIVITY))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("uid", app.uid)
+                .putExtra("period", period)
+        runCatching { startActivity(intent) }
+    }
+
+    fun appInfo(pkg: String) {
+        val intent =
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(intent) }
+    }
+
+    /** The icon from the kept ones, else loaded off the main thread; a grey square if the app can't be seen. */
+    fun appIcon(view: ImageView, pkg: String) {
+        val kept = WifiCache.icons[pkg]
+        if (kept != null) return view.setImageDrawable(kept)
+        view.background = rounded(faint, 8 * dp)
+        if (pkg.isEmpty()) return
+        wifiIo.execute {
+            val icon = runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull() ?: return@execute
+            runOnUiThread {
+                WifiCache.icons.put(pkg, icon)
+                view.background = null
+                view.setImageDrawable(icon)
+            }
+        }
     }
 
     fun limitCard(d: WifiData) =
@@ -223,16 +328,21 @@ fun MainActivity.buildWifiPage(): NowPanel {
                     )
                 else -> {
                     val top = maxOf(1L, rows.first().bytes)
+                    val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                     rows.forEachIndexed { i, app ->
-                        addView(
+                        items.addView(
                             LinearLayout(context).apply {
                                 gravity = Gravity.CENTER_VERTICAL
                                 setPadding(0, pad * 5 / 8, 0, 0)
-                                val icon = runCatching { packageManager.getApplicationIcon(app.pkg) }.getOrNull()
+                                if (app.uid != NO_UID) {
+                                    background = pressable(null, 8 * dp, ink)
+                                    setOnClickListener { openApp(app) }
+                                }
                                 addView(
                                     ImageView(context).apply {
-                                        if (icon != null) setImageDrawable(icon)
-                                        else background = rounded(faint, 8 * dp)
+                                        appIcon(this, app.pkg)
+                                        // As in WiFi Traffic: the icon opens Android's page of the application.
+                                        if (app.pkg.isNotEmpty()) setOnClickListener { appInfo(app.pkg) }
                                     },
                                     LinearLayout.LayoutParams((32 * dp).toInt(), (32 * dp).toInt()),
                                 )
@@ -264,6 +374,12 @@ fun MainActivity.buildWifiPage(): NowPanel {
                             },
                         )
                     }
+                    addView(
+                        ShortScroll(context, (LIST_MAX_DP * dp).toInt()).apply {
+                            addView(items)
+                            listScroll = this
+                        },
+                    )
                 }
             }
         }
@@ -310,25 +426,58 @@ fun MainActivity.buildWifiPage(): NowPanel {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad * 3 / 4 }
         }
 
-    fun show() {
-        body.removeAllViews()
-        chips.removeAllViews()
-        val d = latest
-        if (problem != 0) {
-            val action = if (problem == R.string.wifi_missing) null else R.string.wifi_open to ::openTraffic
-            body.addView(message(problem, action))
-            return
+    // Each block is rebuilt only when what it shows has changed, so the list keeps its place and nothing blinks.
+    val shown = HashMap<String, Any?>()
+    val slots = listOf("message", "limit", "apps", "week", "open").associateWith {
+        LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    }
+    slots.values.forEach { body.addView(it) }
+
+    fun slot(name: String, key: Any?, fill: LinearLayout.() -> Unit) {
+        if (shown.containsKey(name) && shown[name] == key) return
+        shown[name] = key
+        slots.getValue(name).run {
+            removeAllViews()
+            fill()
         }
-        if (d == null) return
-        if (!d.access) body.addView(message(R.string.wifi_no_access, R.string.wifi_open to ::openTraffic))
+    }
+
+    fun show() {
+        val d = latest
         val off = hidden()
-        if ("limit" !in off) body.addView(limitCard(d))
-        if (d.access && "apps" !in off) {
-            val names = resources.getStringArray(R.array.wifi_periods)
+        val note =
+            when {
+                problem != 0 -> problem
+                d != null && !d.access -> R.string.wifi_no_access
+                else -> 0
+            }
+        slot("message", note) {
+            if (note != 0)
+                addView(
+                    message(note, if (note == R.string.wifi_missing) null else R.string.wifi_open to ::openTraffic),
+                )
+        }
+        val usable = d?.takeIf { problem == 0 }
+        val limit = usable?.takeIf { "limit" !in off }
+        slot("limit", limit?.let { listOf(it.known, it.limit, it.used, it.rx, it.tx) }) {
+            limit?.let { addView(limitCard(it)) }
+        }
+        val list = usable != null && usable.access && "apps" !in off
+        slot("apps", if (list) listOf(period(), apps, waiting) else null) {
+            if (!list) return@slot
+            val names =
+                listOf(
+                        R.string.wifi_period_now,
+                        R.string.wifi_period_today,
+                        R.string.wifi_period_yesterday,
+                        R.string.wifi_period_week,
+                        R.string.wifi_period_month,
+                    )
+                    .map(::getString)
+            chips.removeAllViews()
             PERIODS.forEachIndexed { i, key ->
                 val chosen = key == period()
-                val pill =
-                    rounded(if (chosen) m3.secondaryContainer else faint, 19 * dp)
+                val pill = rounded(if (chosen) m3.secondaryContainer else faint, 19 * dp)
                 chips.addView(
                     text(names[i], 15f, if (chosen) m3.onSecondaryContainer else ink, medium = chosen).apply {
                         gravity = Gravity.CENTER
@@ -336,9 +485,11 @@ fun MainActivity.buildWifiPage(): NowPanel {
                         background = pressable(pill, 19 * dp, ink)
                         isSelected = chosen
                         setOnClickListener {
+                            if (key == period()) return@setOnClickListener
                             store.data.edit().putString(PERIOD_KEY, key).apply()
-                            apps = null
+                            apps = WifiCache.apps[key]
                             waiting = false
+                            listScroll = null
                             show()
                             reload()
                         }
@@ -346,16 +497,23 @@ fun MainActivity.buildWifiPage(): NowPanel {
                     LinearLayout.LayoutParams(-2, (38 * dp).toInt()).apply { marginEnd = pad / 2 },
                 )
             }
-            body.addView(chipBar)
-            body.addView(appsCard())
+            (chipBar.parent as? android.view.ViewGroup)?.removeView(chipBar)
+            addView(chipBar)
+            val at = listScroll?.scrollY ?: 0
+            listScroll = null
+            addView(appsCard())
+            listScroll?.let { scroll -> scroll.post { scroll.scrollTo(0, at) } }
         }
-        if (d.access && "week" !in off) days?.let { body.addView(weekCard(it)) }
-        body.addView(
-            LinearLayout(this).apply {
-                gravity = Gravity.CENTER
-                addView(tonalButton(getString(R.string.wifi_open), m3) { openTraffic() })
-            },
-        )
+        val week = days?.takeIf { usable != null && usable.access && "week" !in off }
+        slot("week", week) { week?.let { addView(weekCard(it)) } }
+        slot("open", usable != null) {
+            if (usable == null) return@slot
+            gravity = Gravity.CENTER
+            addView(
+                LinearLayout(context).apply { addView(tonalButton(getString(R.string.wifi_open), m3) { openTraffic() }) },
+                LinearLayout.LayoutParams(-2, -2),
+            )
+        }
     }
 
     var asking = false
@@ -373,23 +531,14 @@ fun MainActivity.buildWifiPage(): NowPanel {
         val chosen = period()
         if (full) lastFull = android.os.SystemClock.elapsedRealtime()
         wifiIo.execute {
-            val extras = Bundle().apply {
-                putString("blocks", blocks)
-                putString("period", chosen)
-            }
-            val data = runCatching {
-                    contentResolver
-                        .call(Uri.parse("content://$pkg.launcher"), "read", null, extras)
-                        ?.getString("json")
-                }
-                .getOrNull()
-                .let(::parseWifi)
+            val data = askTraffic(pkg, blocks, chosen)
             runOnUiThread {
                 asking = false
                 if (!alive()) return@runOnUiThread
                 // An older WiFi Traffic has no such provider and answers nothing.
                 problem = if (data == null) R.string.wifi_old else 0
                 if (data != null) {
+                    WifiCache.keep(data, chosen)
                     latest = data
                     if (full && chosen == period()) {
                         apps = data.apps
@@ -408,7 +557,12 @@ fun MainActivity.buildWifiPage(): NowPanel {
     reload = { load(true) }
 
     fun configure() {
-        val names = resources.getStringArray(R.array.wifi_blocks)
+        val names =
+            arrayOf(
+                getString(R.string.wifi_block_limit),
+                getString(R.string.wifi_block_apps),
+                getString(R.string.wifi_block_week),
+            )
         val off = hidden().toMutableSet()
         sheet()
             .setTitle(R.string.wifi_configure)
@@ -474,6 +628,8 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 super.onDetachedFromWindow()
             }
         }
+
+    show()
 
     return NowPanel(this, m3, side = 1).apply {
         if (glass == null) setBackgroundColor(m3.surface and 0xFFFFFF or 0xF2000000.toInt())

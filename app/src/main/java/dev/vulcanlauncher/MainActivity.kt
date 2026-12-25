@@ -67,6 +67,7 @@ import dev.vulcanlauncher.home.markWelcome
 import dev.vulcanlauncher.home.nowCards
 import dev.vulcanlauncher.home.open
 import dev.vulcanlauncher.home.openFolder
+import dev.vulcanlauncher.home.prefetchWifi
 import dev.vulcanlauncher.home.pullNow
 import dev.vulcanlauncher.home.pullWifi
 import dev.vulcanlauncher.home.wifiPageOn
@@ -1538,6 +1539,7 @@ class MainActivity : VulcanActivity() {
         super.onResume()
         resumed = true
         chrome.backHome()
+        prefetchWifi()
         endCircle()
         // A copy opened from another launcher before Vulcan became the default one.
         if (handOffToHome()) return

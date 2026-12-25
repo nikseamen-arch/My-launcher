@@ -1563,22 +1563,16 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wifi_missing">WiFi Traffic не установлен</string>
     <string name="wifi_old">WiFi Traffic не отдаёт данные. Установите версию 1.14.0 или новее.</string>
     <string name="wifi_no_access">У WiFi Traffic нет доступа к статистике</string>
-    <string-array name="wifi_units">
-        <item>Б</item>
-        <item>КБ</item>
-        <item>МБ</item>
-        <item>ГБ</item>
-    </string-array>
-    <string-array name="wifi_periods">
-        <item>Сейчас</item>
-        <item>Сегодня</item>
-        <item>Вчера</item>
-        <item>7 дней</item>
-        <item>Месяц</item>
-    </string-array>
-    <string-array name="wifi_blocks">
-        <item>Лимит и скорость</item>
-        <item>Кто расходует</item>
-        <item>График за 7 дней</item>
-    </string-array>
+    <string name="wifi_unit_b">Б</string>
+    <string name="wifi_unit_kb">КБ</string>
+    <string name="wifi_unit_mb">МБ</string>
+    <string name="wifi_unit_gb">ГБ</string>
+    <string name="wifi_period_now">Сейчас</string>
+    <string name="wifi_period_today">Сегодня</string>
+    <string name="wifi_period_yesterday">Вчера</string>
+    <string name="wifi_period_week">7 дней</string>
+    <string name="wifi_period_month">Месяц</string>
+    <string name="wifi_block_limit">Лимит и скорость</string>
+    <string name="wifi_block_apps">Кто расходует</string>
+    <string name="wifi_block_week">График за 7 дней</string>
 </resources>
