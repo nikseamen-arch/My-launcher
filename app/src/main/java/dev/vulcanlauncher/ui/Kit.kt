@@ -68,25 +68,26 @@ fun rimColor(dark: Boolean): Int = if (dark) 0x40FFFFFF else 0x26000000
 
 /**
  * An icon on a rounded square of the glass theme: its tint lit from the top, with the theme's edge. Null with Glass off
- * (or the housing look), where the caller keeps its own face.
+ * where the caller keeps its own face.
  */
 fun VulcanActivity.glassTile(symbol: Drawable, sizeDp: Int): Drawable? {
-    val glass = chosenGlass()?.takeUnless { m3.housing } ?: return null
+    val glass = chosenGlass() ?: return null
     val size = (sizeDp * dp).roundToInt()
     val base = 0xFF000000.toInt() or glass.rgb
     val face =
         GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(
-                    blend(base, Color.WHITE, (glass.gloss + 6) / 100f),
+                    blend(base, Color.WHITE, (glass.gloss + 12) / 100f),
                     blend(base, Color.WHITE, 0.02f),
                     blend(base, Color.WHITE, glass.gloss / 200f),
                 ),
             )
             .apply {
-                cornerRadius = size * 0.3f
+                cornerRadius = size * 0.26f
                 setSize(size, size)
-                val edge = (glass.edge.coerceIn(20, 100) * 255 / 100) shl 24 or 0xFFFFFF
+                // The theme's edge is made for large panes; on a small tile it needs to be brighter to show.
+                val edge = ((glass.edge * 2).coerceIn(40, 100) * 255 / 100) shl 24 or 0xFFFFFF
                 setStroke(maxOf(1, dp.roundToInt()), edge)
             }
     (symbol as? Symbol)?.color = glass.ink
