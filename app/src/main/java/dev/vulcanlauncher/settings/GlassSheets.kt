@@ -16,6 +16,7 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.model.glassPartsText
 import dev.vulcanlauncher.model.glassStyle
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.text
@@ -123,7 +124,7 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
             preview.animate().alpha(1f).setDuration(Motion.ms(300)).start()
         }
         val shownKeys = GLASS_PARTS[part]
-        for ((key, unit) in ADJUSTMENTS.filter { shownKeys == null || it.first in shownKeys }) {
+        for ((key, unit) in ADJUSTMENTS.filter { (shownKeys == null || it.first in shownKeys) && offered(it.first) }) {
             val c = choiceOf(key)!!
             val steps = c.values.drop(1).map { it.toInt() }
             val current = own()["$part.$key"] ?: looks[c].toIntOrNull() ?: themeValue(style, key)

@@ -25,6 +25,7 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.drawerOrdering
 import dev.vulcanlauncher.model.drawerStyle
 import dev.vulcanlauncher.model.landGridOf
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.symbol
@@ -205,12 +206,13 @@ fun SettingsActivity.drawerGridIconsRow(): View {
     val labelsChoice = choiceOf("drawerLabels")!!
     val labelSizeChoice = choiceOf("drawerLabelSize")!!
     val landChoice = choiceOf("drawerGridLand")!!
+    val landOffered = offered("drawerGridLand")
 
     val currentCols = looks.int("drawerCols")
     val currentRows = looks.int("drawerRows")
     val currentLand = landGridOf(looks[landChoice])
     // A landscape grid only means something while home can turn.
-    val rotates = looks.str("orientation") != "portrait"
+    val rotates = landOffered && (looks.str("orientation") != "portrait")
     val currentIconSize = looks.iconDp("drawerIconSize")
     val currentLabels = looks.on("drawerLabels")
     val currentLabelSizeVal = looks[labelSizeChoice]

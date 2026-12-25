@@ -77,6 +77,7 @@ import dev.vulcanlauncher.model.tabsInOrder
 import dev.vulcanlauncher.model.workAt
 import dev.vulcanlauncher.model.workAtAfter
 import dev.vulcanlauncher.model.workTabShown
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.Toggle
@@ -917,6 +918,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 changed()
             }
             .apply { tag = "isolateTabs" }
+            .apply { if (!offered("isolateTabs")) visibility = View.GONE }
     val privateChoice = choice("privateSpace")
     val privateToggle =
         if (!home.repo.spaces.hasPrivate) null

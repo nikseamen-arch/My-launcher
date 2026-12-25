@@ -47,7 +47,7 @@ private const val PAGE_KEY = "wifiPage"
 private const val HIDDEN_KEY = "wifiHidden"
 private const val PERIOD_KEY = "wifiPeriod"
 private val PERIODS = listOf("now", "TODAY", "YESTERDAY", "WEEK", "MONTH")
-private val BLOCKS = listOf("limit", "apps", "week")
+internal val WIFI_BLOCKS = listOf("limit", "apps", "week")
 
 /** Speed and the limit are asked for often; the applications and days only this often. */
 private const val QUICK_MS = 3_000L
@@ -144,6 +144,15 @@ private fun MainActivity.trafficPackage() =
 val MainActivity.wifiPageOn
     get() = store.data.getBoolean(PAGE_KEY, false)
 
+/** The Wi-Fi page's blocks the owner switched off. */
+val MainActivity.wifiHidden
+    get() = csv(store.data.getString(HIDDEN_KEY, null)).toSet()
+
+fun MainActivity.showWifiBlock(block: String, on: Boolean) {
+    val off = if (on) wifiHidden - block else wifiHidden + block
+    store.data.edit().putString(HIDDEN_KEY, off.joinToString(",")).apply()
+}
+
 /** Adds or removes the page to the right of the home screens. */
 fun MainActivity.setWifiPage(on: Boolean) {
     store.data.edit().putBoolean(PAGE_KEY, on).apply()
@@ -225,7 +234,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
     var days = WifiCache.days
     var problem = 0
 
-    fun hidden() = csv(store.data.getString(HIDDEN_KEY, null))
+    fun hidden() = wifiHidden
     fun period() = savedPeriod()
 
     fun card(): LinearLayout =
@@ -558,7 +567,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
         if (asking) return
         asking = true
-        val blocks = if (full) (BLOCKS - hidden().toSet()).joinToString(",") else ""
+        val blocks = if (full) (WIFI_BLOCKS - hidden().toSet()).joinToString(",") else ""
         val chosen = period()
         if (full) lastFull = android.os.SystemClock.elapsedRealtime()
         wifiIo.execute {
@@ -597,9 +606,9 @@ fun MainActivity.buildWifiPage(): NowPanel {
         val off = hidden().toMutableSet()
         sheet()
             .setTitle(R.string.wifi_configure)
-            .setMultiChoiceItems(names, BooleanArray(BLOCKS.size) { BLOCKS[it] !in off }) { _, i, on ->
-                if (on) off -= BLOCKS[i] else off += BLOCKS[i]
-                store.data.edit().putString(HIDDEN_KEY, off.joinToString(",")).apply()
+            .setMultiChoiceItems(names, BooleanArray(WIFI_BLOCKS.size) { WIFI_BLOCKS[it] !in off }) { _, i, on ->
+                showWifiBlock(WIFI_BLOCKS[i], on)
+                if (on) off -= WIFI_BLOCKS[i] else off += WIFI_BLOCKS[i]
                 show()
                 reload()
             }

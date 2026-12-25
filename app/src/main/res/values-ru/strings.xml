@@ -1575,4 +1575,10 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wifi_block_limit">Лимит и скорость</string>
     <string name="wifi_block_apps">Кто расходует</string>
     <string name="wifi_block_week">График за 7 дней</string>
+    <string name="panel_screens">Экраны</string>
+    <string name="panel_style">Оформление и управление</string>
+    <string name="side_pages">Боковые страницы</string>
+    <string name="sec_right_page">Справа: Wi-Fi монитор</string>
+    <string name="show_all_settings">Показывать все настройки</string>
+    <string name="show_all_settings_info">Вернуть убранные редкие пункты</string>
 </resources>

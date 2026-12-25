@@ -331,7 +331,7 @@ val GROUP_TITLES =
         LOOK to R.string.group_look,
         BADGES to R.string.group_badges,
         GESTURES to R.string.group_gestures,
-        NOW to R.string.group_now,
+        NOW to R.string.side_pages,
         SEARCH_GROUP to R.string.group_search,
         TABS_GROUP to R.string.group_tabs,
         DRAWER_FOLDERS to R.string.group_drawer_folders,
@@ -1031,6 +1031,20 @@ val LOOKS =
             // Vulcan's own ticks and its long-press buzz; Android's Touch feedback still wins when that is off.
             onOff(GESTURES, "haptics", R.string.set_haptics, true, R.string.set_haptics_info, reload = Reload.LIVE),
         )
+
+/** Trimmed from the screens too, but "Show all settings" brings these back. */
+val TRIMMED_SETTINGS =
+    setOf(
+        "labelColor", "labelFont", "labelLines", "searchColor", "wallpaperScroll", "widgetOverlap",
+        "darkStatusIcons", "hideClock", "dockPages", "dockBehindNav", "swipeIndicator", "dockOverlay",
+        "dockAfterLaunch", "drawerGridLand", "fillFromBottom", "drawerInfinite", "isolateTabs", "folderLabelFont",
+        "folderLabelColor", "folderClip", "folderFirstBig", "folderScroll", "iconShadow", "glassGloss", "glassEdge",
+        "glassEdgeWidth", "glassShadow", "popupStyle", "wiggle", "dragZoom", "calendarSearch", "g_swipeUp2",
+        "g_swipeDown2", "g_doubleTapUp", "g_doubleTapDown", "g_rotateCw", "g_rotateCcw",
+    )
+
+/** data key: the trimmed settings are shown again. */
+const val ALL_SETTINGS = "allSettings"
 
 /**
  * Kept, stored and restored, but not offered on screen: the owner's trim of rarely meaningful settings.

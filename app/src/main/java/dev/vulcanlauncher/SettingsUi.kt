@@ -13,9 +13,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.vulcanlauncher.drawer.EASE
+import dev.vulcanlauncher.home.WIFI_BLOCKS
 import dev.vulcanlauncher.home.granted
 import dev.vulcanlauncher.home.readForReview
+import dev.vulcanlauncher.home.setWifiPage
 import dev.vulcanlauncher.home.showImport
+import dev.vulcanlauncher.home.showWifiBlock
+import dev.vulcanlauncher.home.wifiHidden
+import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.icons.SHAPES
 import dev.vulcanlauncher.icons.SHAPE_NAMES
 import dev.vulcanlauncher.icons.customCorners
@@ -25,10 +30,9 @@ import dev.vulcanlauncher.importer.MAX_BACKUP_BYTES
 import dev.vulcanlauncher.importer.RESTORING_WIDGETS
 import dev.vulcanlauncher.importer.isJsonText
 import dev.vulcanlauncher.importer.readAtMost
-import dev.vulcanlauncher.model.foldable
+import dev.vulcanlauncher.model.ALL_SETTINGS
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
-import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
@@ -39,6 +43,7 @@ import dev.vulcanlauncher.model.GESTURES
 import dev.vulcanlauncher.model.GESTURE_KEYS
 import dev.vulcanlauncher.model.GROUP_TITLES
 import dev.vulcanlauncher.model.GroupType
+import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.HOME
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.LOOK
@@ -54,10 +59,12 @@ import dev.vulcanlauncher.model.Reload
 import dev.vulcanlauncher.model.SEARCH_GROUP
 import dev.vulcanlauncher.model.SECTIONS
 import dev.vulcanlauncher.model.TABS_GROUP
+import dev.vulcanlauncher.model.TRIMMED_SETTINGS
 import dev.vulcanlauncher.model.actionName
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
 import dev.vulcanlauncher.model.editLayout
+import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
 import dev.vulcanlauncher.model.groupsToJson
 import dev.vulcanlauncher.model.importedLayout
@@ -72,12 +79,12 @@ import dev.vulcanlauncher.settings.CONTRIBUTORS_PAGE
 import dev.vulcanlauncher.settings.ICON_PACK_PAGE
 import dev.vulcanlauncher.settings.backupPage
 import dev.vulcanlauncher.settings.badgesPage
+import dev.vulcanlauncher.settings.card
+import dev.vulcanlauncher.settings.chooseWallpaper
 import dev.vulcanlauncher.settings.colorsLink
 import dev.vulcanlauncher.settings.colorsPage
 import dev.vulcanlauncher.settings.confirmRestoreFile
 import dev.vulcanlauncher.settings.contributorsPage
-import dev.vulcanlauncher.settings.chooseWallpaper
-import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.settings.dockAfterLaunchRow
 import dev.vulcanlauncher.settings.dockBackgroundRow
 import dev.vulcanlauncher.settings.dockIconsLayoutRow
@@ -95,6 +102,8 @@ import dev.vulcanlauncher.settings.folderWindowRow
 import dev.vulcanlauncher.settings.foldersLink
 import dev.vulcanlauncher.settings.foldersPage
 import dev.vulcanlauncher.settings.gestureActionRow
+import dev.vulcanlauncher.settings.glassRow
+import dev.vulcanlauncher.settings.glassWindow
 import dev.vulcanlauncher.settings.hideAppsMenu
 import dev.vulcanlauncher.settings.homeDefaultPageRow
 import dev.vulcanlauncher.settings.homeFirstRow
@@ -108,15 +117,12 @@ import dev.vulcanlauncher.settings.homeStatusBarRow
 import dev.vulcanlauncher.settings.homeTransitionRow
 import dev.vulcanlauncher.settings.homeWallpaperScrollRow
 import dev.vulcanlauncher.settings.homeWidgetFrameRow
-import dev.vulcanlauncher.settings.card
-import dev.vulcanlauncher.settings.glassWindow
 import dev.vulcanlauncher.settings.iconPackPage
 import dev.vulcanlauncher.settings.lookAppAnimRow
 import dev.vulcanlauncher.settings.lookIconPackRow
 import dev.vulcanlauncher.settings.lookIconShapeRow
 import dev.vulcanlauncher.settings.lookNightModeRow
 import dev.vulcanlauncher.settings.lookWiggleRow
-import dev.vulcanlauncher.settings.glassRow
 import dev.vulcanlauncher.settings.nowPage
 import dev.vulcanlauncher.settings.pickTheme
 import dev.vulcanlauncher.settings.popupItemsRow
@@ -125,9 +131,10 @@ import dev.vulcanlauncher.settings.searchEngineRow
 import dev.vulcanlauncher.settings.sheetToggle
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
+import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.ui.Toggle
-import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
@@ -145,6 +152,7 @@ import org.json.JSONObject
 private val CATEGORY_INFO =
     mapOf(
         HOME to ("home" to R.string.cat_home),
+        DOCK_GROUP to ("dock" to R.string.cat_dock),
         DRAWER to ("apps" to R.string.cat_drawer),
         FOLDERS to ("folder" to R.string.cat_folders),
         LOOK to ("palette" to R.string.cat_look),
@@ -163,7 +171,6 @@ private val PARENT =
     mapOf(
         COLORS to LOOK,
         ICON_PACK_PAGE to LOOK,
-        DOCK_GROUP to HOME,
         TABS_GROUP to DRAWER,
         DRAWER_FOLDERS to DRAWER,
     )
@@ -700,11 +707,8 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
             )
             columns[0] to columns[1]
         }
-    panel(
-        first,
-        getString(R.string.settings),
-        listOf(HOME, DRAWER, FOLDERS, LOOK, SEARCH_GROUP, GESTURES, NOW, BADGES).map(::category),
-    )
+    panel(first, getString(R.string.panel_screens), listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS, NOW).map(::category))
+    panel(first, getString(R.string.panel_style), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
     panel(
         second,
         getString(R.string.panel_launcher),
@@ -746,8 +750,18 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                 runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
                     .onFailure { toast(R.string.no_app_handles) }
             },
-            listItem(symbol("refresh", m3.onPrimaryContainer), getString(R.string.restart), null, tonalIcon = true) {
-                restartHome()
+            Toggle(this, allSettings).let { toggle ->
+                listItem(
+                        symbol("show", m3.onPrimaryContainer),
+                        getString(R.string.show_all_settings),
+                        getString(R.string.show_all_settings_info),
+                        trailing = toggle,
+                        tonalIcon = true,
+                    ) {
+                        toggle.checked = !toggle.checked
+                        home.store.data.edit().putBoolean(ALL_SETTINGS, toggle.checked).apply()
+                    }
+                    .apply { readAsSwitch(toggle) }
             },
             listItem(symbol("info", m3.onPrimaryContainer), getString(R.string.about), null, tonalIcon = true) {
                 dialog()
@@ -755,6 +769,7 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                     .setIcon(R.mipmap.ic_launcher)
                     .setMessage(R.string.about_text)
                     .setNeutralButton(R.string.privacy_policy) { _, _ -> showPrivacyPolicy() }
+                    .setNegativeButton(R.string.restart) { _, _ -> restartHome() }
                     .setPositiveButton(R.string.ok, null)
                     .show()
             },
@@ -868,8 +883,14 @@ private fun SettingsActivity.nameplate() =
     }
 
 /** Android 17 ignores `icon_blacklist`'s `clock` token, so Hide the status bar clock is hidden on API 37+. */
+private val SettingsActivity.allSettings
+    get() = home.store.data.getBoolean(ALL_SETTINGS, false)
+
+/** Whether [key]'s control belongs on screen: not trimmed, or the owner asked for everything. */
+fun SettingsActivity.offered(key: String) = key !in TRIMMED_SETTINGS || allSettings
+
 private fun SettingsActivity.shows(c: Choice) =
-    c.key !in HIDDEN_SETTINGS && (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
+    c.key !in HIDDEN_SETTINGS && offered(c.key) && (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
 
 private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout) {
     val choices = LOOKS.filter { it.group == group && shows(it) }
@@ -927,7 +948,8 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
         }.apply { tag = c.key }
     val byKey = choices.associateBy { it.key }
     fun link(key: String): View? =
-        when (key) {
+        if (!offered(key)) null
+        else when (key) {
             // Consolidated Home screen rows (HomeSheets.kt)
             "cols+rows+subgrid+pageMargin" -> homeGridPaddingRow()
             "iconSize+labels+labelSize+labelColor+labelFont+labelLines+labelShadow" -> homeIconsLabelsRow()
@@ -940,15 +962,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             "widgetRadius+widgetPadding+widgetOverlap" -> homeWidgetFrameRow()
             "statusBar+darkStatusIcons+hideClock" -> homeStatusBarRow()
             "orientation" -> homeOrientationRow()
-            "@dock" ->
-                listItem(
-                    symbol("dock", m3.onPrimaryContainer),
-                    getString(R.string.group_dock),
-                    getString(R.string.cat_dock),
-                    tonalIcon = true,
-                ) {
-                    showPage(DOCK_GROUP)
-                }
+            "@dock" -> null
             // Consolidated Dock subpage rows (HomeSheets.kt)
             // The dock's own looks only while there is a dock.
             "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" ->
@@ -966,8 +980,8 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             "frequent" -> drawerFrequentRow()
             "fastScroll" -> drawerFastScrollRow()
             // Consolidated Folders rows (FolderSheets.kt)
-            "folderPreview+folderBg+folderClip+folderFirstBig+folderIconColor" -> folderIconRow()
-            "folderWindow+folderScroll+folderColor+folderAlpha+folderRadius" -> folderWindowRow()
+            "folderPreview+folderBg+folderIconColor" -> folderIconRow()
+            "folderWindow+folderColor+folderAlpha+folderRadius" -> folderWindowRow()
             "folderCols+folderRows" -> folderGridRow()
             "folderIconSize+folderNames+folderLabelSize+folderLabelFont+folderLabelColor" -> folderLabelsRow()
             // Consolidated Look & feel rows (LookSheets.kt)
@@ -1002,6 +1016,30 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
         .mapNotNull(::link)
         .takeIf { it.isNotEmpty() }
         ?.let { panel(list, getString(title), it) }
+    if (group == NOW) panel(list, getString(R.string.sec_right_page), wifiPageRows())
+}
+
+/** The page to the right of home: on or off, and which blocks it shows. */
+private fun SettingsActivity.wifiPageRows(): List<View> {
+    fun switch(title: Int, on: Boolean, set: (Boolean) -> Unit): View {
+        val toggle = Toggle(this, on)
+        return listItem(null, getString(title), null, trailing = toggle) {
+                toggle.checked = !toggle.checked
+                set(toggle.checked)
+            }
+            .apply { readAsSwitch(toggle) }
+    }
+    val page =
+        switch(R.string.wifi_title, home.wifiPageOn) {
+            home.setWifiPage(it)
+            refresh()
+        }
+    if (!home.wifiPageOn) return listOf(page)
+    val names = listOf(R.string.wifi_block_limit, R.string.wifi_block_apps, R.string.wifi_block_week)
+    return listOf(page) +
+        WIFI_BLOCKS.mapIndexed { i, block ->
+            switch(names[i], block !in home.wifiHidden) { home.showWifiBlock(block, it) }
+        }
 }
 
 /** A colour setting's current colour as a small circle, or null for other settings. */

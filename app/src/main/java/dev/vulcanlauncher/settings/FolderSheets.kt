@@ -23,6 +23,7 @@ import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onColor
@@ -1295,8 +1296,8 @@ fun SettingsActivity.folderLabelsRow(): View {
             dependentHolder.removeAllViews()
             dependentHolder.addView(
                 sheetPanel(
-                    listOf(
-                        horizontalChipsRow(
+                    listOfNotNull(
+                        if (offered("folderLabelFont")) horizontalChipsRow(
                             getString(fontChoice.title),
                             fontLabels,
                             fontChoice.values.indexOf(fontVal).coerceAtLeast(0),
@@ -1307,8 +1308,8 @@ fun SettingsActivity.folderLabelsRow(): View {
                             fontVal = fontChoice.values[idx]
                             updatePreview()
                             rebuildDependent()
-                        },
-                        colorLinkRow(
+                        } else null,
+                        if (offered("folderLabelColor")) colorLinkRow(
                             colorChoice,
                             colorVal,
                             enabled = anyTextVisible,
@@ -1317,7 +1318,7 @@ fun SettingsActivity.folderLabelsRow(): View {
                             colorVal = picked
                             updatePreview()
                             rebuildDependent()
-                        },
+                        } else null,
                     ),
                 ),
                 LinearLayout.LayoutParams(-1, -2),

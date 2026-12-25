@@ -50,6 +50,7 @@ import dev.vulcanlauncher.model.scheduleMinutes
 import dev.vulcanlauncher.model.scheduleName
 import dev.vulcanlauncher.model.scheduleTime
 import dev.vulcanlauncher.model.withoutCustomIcons
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.housingFace
@@ -1092,19 +1093,19 @@ private fun SettingsActivity.showIconShapeSheet() {
                 orientation = LinearLayout.VERTICAL
                 addView(
                     sheetPanel(
-                        listOf(
+                        listOfNotNull(
                             sheetToggle(getString(R.string.set_normalize), checked = normalize) { on ->
                                 normalize = on
                                 applyChoice(normalizeChoice, if (on) "on" else "off")
                                 changed(normalizeChoice.reload)
                                 rebuild()
                             },
-                            sheetToggle(getString(R.string.set_iconShadow), checked = shadow) { on ->
+                            if (offered("iconShadow")) sheetToggle(getString(R.string.set_iconShadow), checked = shadow) { on ->
                                 shadow = on
                                 applyChoice(shadowChoice, if (on) "on" else "off")
                                 changed(shadowChoice.reload)
                                 rebuild()
-                            },
+                            } else null,
                             wrappingChipsRow(
                                 getString(R.string.set_iconGlass),
                                 glassChoice.values.indices.map { choiceName(glassChoice, it) },
