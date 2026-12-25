@@ -274,7 +274,8 @@ private class OutlineView(context: Context, private val picture: Bitmap, first: 
     fun outline() = points.takeIf { it.size >= 6 }?.toFloatArray()
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthSpec), (420 * dp).toInt())
+        // Most of the screen: the object is often a small part of a tall picture.
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), (resources.displayMetrics.heightPixels * 0.66f).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
