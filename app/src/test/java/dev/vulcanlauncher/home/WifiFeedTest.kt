@@ -1,5 +1,6 @@
 package dev.vulcanlauncher.home
 
+import dev.vulcanlauncher.model.dataTypeFixes
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,5 +31,12 @@ class WifiFeedTest {
         assertEquals("1.00" to 2, byteParts(1048576, Locale.US))
         assertEquals("1.95" to 3, byteParts(2000L * 1048576, Locale.US))
         assertEquals(0, percentLeft(100, 300))
+    }
+
+    /** A switch missing from DATA_FLAGS is rewritten as text on the next start, and reading it then crashes. */
+    @Test
+    fun thePageSwitchStaysABoolean() {
+        assertEquals(emptyMap<String, Any?>(), dataTypeFixes(mapOf("wifiPage" to true)))
+        assertEquals(mapOf("wifiPage" to true), dataTypeFixes(mapOf("wifiPage" to "true")))
     }
 }
