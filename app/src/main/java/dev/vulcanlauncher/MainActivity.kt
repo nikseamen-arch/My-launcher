@@ -68,6 +68,8 @@ import dev.vulcanlauncher.home.nowCards
 import dev.vulcanlauncher.home.open
 import dev.vulcanlauncher.home.openFolder
 import dev.vulcanlauncher.home.pullNow
+import dev.vulcanlauncher.home.pullWifi
+import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.home.refreshOverlay
 import dev.vulcanlauncher.home.refreshWelcome
 import dev.vulcanlauncher.home.reopenNow
@@ -776,6 +778,7 @@ class MainActivity : VulcanActivity() {
         lastDrawerInsets = null
         // Likewise swipe right on the first page pulls the Now page in under the finger.
         if (looks.str("g_swipeRight") == "now") workspace.onEdgePull = ::pullNow
+        if (wifiPageOn) workspace.onEndPull = ::pullWifi
         drag.dropBar = dropBar()
         root = homeRoot()
         root.addOnLayoutChangeListener { v, l, _, r, _, oldL, _, oldR, _ ->

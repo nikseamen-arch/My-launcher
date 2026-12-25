@@ -126,6 +126,11 @@ class Workspace(context: Context) : ViewGroup(context) {
     var onEdgePull: ((px: Float, vx: Float, end: Boolean) -> Boolean)? = null
     private var edgePulling = false
     private var edgePx = 0f
+
+    /** The same past the last page, leftward; [px] counts how far past. */
+    var onEndPull: ((px: Float, vx: Float, end: Boolean) -> Boolean)? = null
+    private var endPulling = false
+    private var endPx = 0f
     var effect = "simple"
     var infinite = false
 
@@ -473,6 +478,10 @@ class Workspace(context: Context) : ViewGroup(context) {
                     snapTo(0)
                     onEdgePull?.invoke(if (up) edgePx else 0f, if (up) vx else 0f, true)
                 }
+                mode == HORIZONTAL && endPulling -> {
+                    snapTo(last)
+                    onEndPull?.invoke(if (up) endPx else 0f, if (up) vx else 0f, true)
+                }
                 mode == HORIZONTAL && up && current == 0 && dx > slop * 6 && !infinite && scrollX <= 0 -> {
                     snapTo(0)
                     onGesture("swipeRight")
@@ -494,6 +503,7 @@ class Workspace(context: Context) : ViewGroup(context) {
         velocity = null
         mode = NONE
         edgePulling = false
+        endPulling = false
         if (pulledLeft != 0f || pulledRight != 0f) {
             edgeLeft.onRelease()
             edgeRight.onRelease()
@@ -558,7 +568,11 @@ class Workspace(context: Context) : ViewGroup(context) {
             val x = (startScroll - (pointer.x - downX)).toInt()
             val inside = x.coerceIn(0, max)
             edgePx = maxOf(0, -x).toFloat()
-            if (
+            endPx = maxOf(0, x - max).toFloat()
+            if (!infinite && onPageTap == null && (endPulling || endPx > 0) && onEndPull?.invoke(endPx, 0f, false) == true) {
+                endPulling = true
+                scrollTo(max, 0)
+            } else if (
                 !infinite &&
                     onPageTap == null &&
                     (edgePulling || edgePx > 0) &&

@@ -1,0 +1,68 @@
+package dev.vulcanlauncher.home
+
+import org.json.JSONObject
+import java.util.Locale
+
+/** One application's line on the Wi-Fi page. */
+data class WifiApp(val name: String, val pkg: String, val bytes: Long)
+
+/** What WiFi Traffic answered; a part it wasn't asked for is null. */
+data class WifiData(
+    val access: Boolean,
+    val known: Boolean,
+    val limit: Long,
+    val used: Long,
+    val rx: Long,
+    val tx: Long,
+    val apps: List<WifiApp>?,
+    val appsTotal: Long,
+    /** "Right now" has nothing to compare with yet. */
+    val waiting: Boolean,
+    /** Start of each of the last days and what went over Wi-Fi in it, oldest first. */
+    val days: List<Pair<Long, Long>>?,
+)
+
+/** WiFi Traffic's answer; null if it can't be read. */
+fun parseWifi(json: String?): WifiData? = runCatching {
+    val o = JSONObject(json!!)
+    val limit = o.getJSONObject("limit")
+    val speed = o.getJSONObject("speed")
+    val apps = o.optJSONArray("apps")
+    val days = o.optJSONArray("days")
+    WifiData(
+        access = o.getBoolean("access"),
+        known = limit.getBoolean("known"),
+        limit = limit.getLong("total"),
+        used = limit.getLong("used"),
+        rx = speed.getLong("rx"),
+        tx = speed.getLong("tx"),
+        apps = apps?.let { a ->
+            (0 until a.length()).map {
+                val row = a.getJSONObject(it)
+                WifiApp(row.getString("name"), row.optString("pkg"), row.getLong("bytes"))
+            }
+        },
+        appsTotal = o.optLong("appsTotal"),
+        waiting = o.optBoolean("waiting"),
+        days = days?.let { d ->
+            (0 until d.length()).map { d.getJSONObject(it).getLong("at") to d.getJSONObject(it).getLong("bytes") }
+        },
+    )
+}
+    .getOrNull()
+
+/** A byte count as number and unit index (0: B, 1: KB, 2: MB, 3: GB), 1024 to a step, as WiFi Traffic counts. */
+fun byteParts(bytes: Long, locale: Locale): Pair<String, Int> {
+    var value = bytes.coerceAtLeast(0).toDouble()
+    var unit = 0
+    while (value >= 1000 && unit < 3) {
+        value /= 1024
+        unit++
+    }
+    val digits = if (unit == 0 || value >= 100) 0 else if (value >= 10) 1 else 2
+    return String.format(locale, "%.${digits}f", value) to unit
+}
+
+/** The share of the limit still left, 0 to 100. */
+fun percentLeft(limit: Long, used: Long): Int =
+    if (limit <= 0) 0 else ((limit - used).coerceAtLeast(0) * 100.0 / limit).toInt().coerceIn(0, 100)

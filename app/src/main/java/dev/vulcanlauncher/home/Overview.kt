@@ -248,9 +248,25 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
                     LinearLayout.LayoutParams(w, h),
                 )
                 setOnClickListener {
-                    val added = pages.size
-                    editLayout { it.addPage() }
-                    reopenOverview(pop = added)
+                    val names =
+                        arrayOf(
+                            getString(R.string.add_desktop),
+                            getString(if (wifiPageOn) R.string.wifi_remove else R.string.wifi_add),
+                        )
+                    sheet()
+                        .setTitle(R.string.add_screen)
+                        .setItems(names) { _, which ->
+                            if (which == 0) {
+                                val added = pages.size
+                                editLayout { it.addPage() }
+                                reopenOverview(pop = added)
+                            } else {
+                                val on = !wifiPageOn
+                                setWifiPage(on)
+                                if (on) showWifi()
+                            }
+                        }
+                        .show()
                 }
             },
         )

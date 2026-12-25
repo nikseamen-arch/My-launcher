@@ -1,0 +1,34 @@
+package dev.vulcanlauncher.home
+
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WifiFeedTest {
+    @Test
+    fun readsAnAnswer() {
+        val data =
+            parseWifi(
+                """{"access":true,"limit":{"total":1000,"used":250,"known":true},"speed":{"rx":5,"tx":6},
+                "apps":[{"name":"Chrome","pkg":"com.android.chrome","bytes":10}],"appsTotal":10}""",
+            )!!
+        assertEquals(listOf(WifiApp("Chrome", "com.android.chrome", 10)), data.apps)
+        assertEquals(75, percentLeft(data.limit, data.used))
+        assertNull(data.days)
+    }
+
+    @Test
+    fun unreadableIsNothing() {
+        assertNull(parseWifi(null))
+        assertNull(parseWifi("{}"))
+    }
+
+    @Test
+    fun countsBy1024() {
+        assertEquals("512" to 0, byteParts(512, Locale.US))
+        assertEquals("1.00" to 2, byteParts(1048576, Locale.US))
+        assertEquals("1.95" to 3, byteParts(2000L * 1048576, Locale.US))
+        assertEquals(0, percentLeft(100, 300))
+    }
+}

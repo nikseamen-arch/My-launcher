@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Wi-Fi monitor page to the right of the home screens (needs WiFi Traffic 1.14.0): the day's limit and speed, apps (including "right now"), the last 7 days. Added with "+" in Pages or Add in the home menu; blocks can be hidden.
 - Уведомление «Элемент удалён» — округлое, в цветах темы стекла.
 - Обои через лаунчер с насыщенностью 0–150% (новое разрешение: установка обоев).
 - Стекло по элементам: у дока, новостей, меню, папок, меню приложений и настроек могут быть свои параметры.

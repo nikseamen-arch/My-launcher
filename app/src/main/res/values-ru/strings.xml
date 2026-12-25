@@ -1543,4 +1543,42 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wallpaper_failed">Не удалось поставить эту картинку</string>
     <string name="wallpaper_from_gallery">Фото из галереи</string>
     <string name="wallpaper_from_system">Темы и живые обои</string>
+    <string name="add_screen">Добавить на экран</string>
+    <string name="add_desktop">Рабочий стол</string>
+    <string name="wifi_add">Страница Wi-Fi монитора</string>
+    <string name="wifi_remove">Убрать страницу Wi-Fi</string>
+    <string name="wifi_title">Wi-Fi монитор</string>
+    <string name="wifi_updated">обновлено %1$s</string>
+    <string name="wifi_configure">Настроить</string>
+    <string name="wifi_left">Осталось сегодня</string>
+    <string name="wifi_of">из %1$s · расход %2$s</string>
+    <string name="wifi_speed">↓ %1$s/с    ↑ %2$s/с</string>
+    <string name="wifi_apps">Кто расходует</string>
+    <string name="wifi_now_info">Приложения, передававшие данные за последние 15–30 секунд</string>
+    <string name="wifi_waiting">Измеряю, около 15 секунд…</string>
+    <string name="wifi_quiet">Сейчас сеть никто не использует</string>
+    <string name="wifi_empty">Пока пусто</string>
+    <string name="wifi_week">За 7 дней</string>
+    <string name="wifi_open">Открыть WiFi Traffic</string>
+    <string name="wifi_missing">WiFi Traffic не установлен</string>
+    <string name="wifi_old">WiFi Traffic не отдаёт данные. Установите версию 1.14.0 или новее.</string>
+    <string name="wifi_no_access">У WiFi Traffic нет доступа к статистике</string>
+    <string-array name="wifi_units">
+        <item>Б</item>
+        <item>КБ</item>
+        <item>МБ</item>
+        <item>ГБ</item>
+    </string-array>
+    <string-array name="wifi_periods">
+        <item>Сейчас</item>
+        <item>Сегодня</item>
+        <item>Вчера</item>
+        <item>7 дней</item>
+        <item>Месяц</item>
+    </string-array>
+    <string-array name="wifi_blocks">
+        <item>Лимит и скорость</item>
+        <item>Кто расходует</item>
+        <item>График за 7 дней</item>
+    </string-array>
 </resources>

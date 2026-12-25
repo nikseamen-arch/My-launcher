@@ -919,7 +919,7 @@ fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
  */
 @SuppressLint("ViewConstructor")
 /** The Now page; [m3] is its own palette (surfacePalette). */
-class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
+class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1) : FrameLayout(a) {
     private var anim: android.animation.ValueAnimator? = null
     private var settlingOpen = false
 
@@ -939,8 +939,9 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         set(p) {
             field = p
             val w = a.root.width
-            translationX = (p - 1) * w
-            if (a.overlay?.view === this) a.chrome.setNowProgress(p)
+            translationX = side * (1 - p) * w
+            // Home shifts away from the side the page comes from.
+            if (a.overlay?.view === this) a.chrome.setNowProgress(-side * p)
         }
 
     /** Animates to open or closed (then removes the page). */
@@ -1002,7 +1003,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
                 addUpdateListener {
                     if (!alive()) return@addUpdateListener
                     val p = it.animatedValue as Float
-                    translationX = (p - 1) * a.root.width
+                    translationX = side * (1 - p) * a.root.width
                 }
                 addListener(
                     object : android.animation.AnimatorListenerAdapter() {
@@ -1037,7 +1038,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     private fun childCanScrollRight(v: View, rawX: Float, rawY: Float): Boolean {
         val loc = IntArray(2).also(v::getLocationOnScreen)
         if (rawX < loc[0] || rawX > loc[0] + v.width || rawY < loc[1] || rawY > loc[1] + v.height) return false
-        if (v !== this && v.canScrollHorizontally(1)) return true
+        if (v !== this && v.canScrollHorizontally(-side)) return true
         if (v is android.view.ViewGroup) {
             for (i in 0 until v.childCount) {
                 if (childCanScrollRight(v.getChildAt(i), rawX, rawY)) return true
@@ -1055,7 +1056,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
                 downY = ev.rawY
             }
             MotionEvent.ACTION_MOVE -> {
-                val dx = downX - ev.rawX
+                val dx = side * (ev.rawX - downX)
                 if (
                     dx > slop && dx > 2 * kotlin.math.abs(ev.rawY - downY) && !childCanScrollRight(this, downX, downY)
                 ) {
@@ -1074,7 +1075,8 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         val v = velocity ?: return super.onTouchEvent(ev)
         v.addMovement(ev)
-        val x = ev.rawX - downX
+        // Towards open is positive, whichever side the page is on.
+        val x = -side * (ev.rawX - downX)
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> progress = (dragStart + x / maxOf(1, width)).coerceIn(0f, 1f)
             MotionEvent.ACTION_UP,
@@ -1083,7 +1085,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
                 val fling = 1000 * a.dp
                 val close =
                     ev.actionMasked == MotionEvent.ACTION_UP &&
-                        (v.xVelocity < -fling || v.xVelocity < fling && -x > width / 3f)
+                        (-side * v.xVelocity < -fling || -side * v.xVelocity < fling && -x > width / 3f)
                 v.recycle()
                 velocity = null
                 settle(!close)

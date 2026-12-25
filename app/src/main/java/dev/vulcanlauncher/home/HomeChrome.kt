@@ -51,7 +51,8 @@ fun reconcileHomeChrome(input: HomeChromeInput): HomeChromeState {
         }
     val dockVisible = if (input.dockToggled) !input.dockEnabled else input.dockEnabled
     val dockAndIndicatorAlpha = if (reconciledState == HomeState.OVERVIEW) 0f else 1f
-    val nowP = input.nowProgress.coerceIn(0f, 1f)
+    // Negative: the page comes from the right.
+    val nowP = kotlin.math.abs(input.nowProgress).coerceAtMost(1f)
     val drawerHome = if (input.drawerVisible) drawerHomeProgress(input.drawerProgress) else 0f
 
     val contentAlpha: Float
@@ -69,7 +70,7 @@ fun reconcileHomeChrome(input: HomeChromeInput): HomeChromeState {
         }
         input.overlayKind == OverlayKind.NOW -> {
             contentAlpha = 1f - nowP
-            txRatio = nowP * 0.2f
+            txRatio = input.nowProgress.coerceIn(-1f, 1f) * 0.2f
             tyDp = 0f
             depth = nowP
             depthBlur = false
@@ -187,7 +188,7 @@ class HomeChrome(private val a: MainActivity) {
     }
 
     fun setNowProgress(p: Float) {
-        nowProgress = p.coerceIn(0f, 1f)
+        nowProgress = p.coerceIn(-1f, 1f)
         reconcile()
     }
 

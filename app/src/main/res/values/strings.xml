@@ -1482,4 +1482,42 @@
     <string name="wallpaper_failed">Could not set this picture</string>
     <string name="wallpaper_from_gallery">Photo from gallery</string>
     <string name="wallpaper_from_system">Themes and live wallpapers</string>
+    <string name="add_screen">Add a screen</string>
+    <string name="add_desktop">Home screen</string>
+    <string name="wifi_add">Wi-Fi monitor page</string>
+    <string name="wifi_remove">Remove the Wi-Fi page</string>
+    <string name="wifi_title">Wi-Fi monitor</string>
+    <string name="wifi_updated">updated %1$s</string>
+    <string name="wifi_configure">Set up</string>
+    <string name="wifi_left">Left today</string>
+    <string name="wifi_of">of %1$s · used %2$s</string>
+    <string name="wifi_speed">↓ %1$s/s    ↑ %2$s/s</string>
+    <string name="wifi_apps">Who is using it</string>
+    <string name="wifi_now_info">Apps that moved data in the last 15–30 seconds</string>
+    <string name="wifi_waiting">Measuring, about 15 seconds…</string>
+    <string name="wifi_quiet">No app is using the network right now</string>
+    <string name="wifi_empty">Nothing yet</string>
+    <string name="wifi_week">Last 7 days</string>
+    <string name="wifi_open">Open WiFi Traffic</string>
+    <string name="wifi_missing">WiFi Traffic is not installed</string>
+    <string name="wifi_old">No data from WiFi Traffic. Install version 1.14.0 or newer.</string>
+    <string name="wifi_no_access">WiFi Traffic has no access to usage statistics</string>
+    <string-array name="wifi_units">
+        <item>B</item>
+        <item>KB</item>
+        <item>MB</item>
+        <item>GB</item>
+    </string-array>
+    <string-array name="wifi_periods">
+        <item>Now</item>
+        <item>Today</item>
+        <item>Yesterday</item>
+        <item>7 days</item>
+        <item>Month</item>
+    </string-array>
+    <string-array name="wifi_blocks">
+        <item>Limit and speed</item>
+        <item>Who is using it</item>
+        <item>7-day chart</item>
+    </string-array>
 </resources>

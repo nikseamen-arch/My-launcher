@@ -905,7 +905,13 @@ class HomeMenus(private val a: MainActivity) {
      */
     private fun addShortcutMenu() {
         val options =
-            listOf(R.string.add_apps, R.string.launcher_action, R.string.app_shortcut, R.string.activity)
+            listOf(
+                    R.string.add_apps,
+                    R.string.launcher_action,
+                    R.string.app_shortcut,
+                    R.string.activity,
+                    if (a.wifiPageOn) R.string.wifi_remove else R.string.wifi_add,
+                )
                 .map(a::getString)
                 .toTypedArray()
         a.sheet()
@@ -937,6 +943,11 @@ class HomeMenus(private val a: MainActivity) {
                         ) { i ->
                             a.widgetFlow.createShortcut(list[i].activityInfo)
                         }
+                    }
+                    4 -> {
+                        val on = !a.wifiPageOn
+                        a.setWifiPage(on)
+                        if (on) a.showWifi()
                     }
                     // PackageManager sees the personal profile only: a work app would offer no activities (#103).
                     else ->
