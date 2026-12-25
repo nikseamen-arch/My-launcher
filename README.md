@@ -38,6 +38,7 @@ Grids, gestures, icon packs, widgets and smart search, with no libraries.
 - **Now page:** date, music, upcoming events, favourite contacts and cards of your own.
 - **Import and backups:** bring your home screen, app drawer, gestures and icon shape across from Nova, Lawnchair or Octopi, and back up, send or share your whole setup, keep the daily automatic backups in a folder you choose, or open a backup straight from your file manager.
 - **Private by design:** no ads, no analytics; the network is used only by Smart folders' AI, on your tap. [What each permission is for](https://vulcanlauncher.dev/permissions).
+- **Weather on home**: rain, drops, snow, sun, clouds, fog, storm and night effects, from the current weather of the FlipClock app (3.78+), when it is installed. Off in battery saver.
 
 ## Install
 
