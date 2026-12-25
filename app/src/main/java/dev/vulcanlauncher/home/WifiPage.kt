@@ -60,8 +60,8 @@ private val wifiIo = Executors.newSingleThreadExecutor()
 private const val TRAFFIC_ACTIVITY = "app.steklo.traffic.ui.MainActivity"
 /** How old the kept answer may be before home asks again. */
 private const val PREFETCH_MS = 30_000L
-/** About six rows: the rest of the list scrolls inside its card. */
-private const val LIST_MAX_DP = 340
+/** About three rows: the list isn't squeezed further, the page scrolls instead. */
+private const val LIST_MIN_DP = 170
 
 /** The last answer, so the page slides in already filled while the new one is on its way. */
 private object WifiCache {
@@ -106,14 +106,36 @@ fun MainActivity.prefetchWifi() {
     }
 }
 
-/** A list no taller than [max] that scrolls inside the page's own scroll. */
-private class ShortScroll(c: Context, private val max: Int) : ScrollView(c) {
+/** The applications' list: scrolls inside the page's own scroll, at whatever height the page has left for it. */
+private class FillScroll(c: Context) : ScrollView(c) {
+    var tall = 0
+
     init {
         isNestedScrollingEnabled = true
         overScrollMode = OVER_SCROLL_NEVER
     }
 
-    override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST))
+    override fun onMeasure(w: Int, h: Int) =
+        super.onMeasure(w, if (tall > 0) MeasureSpec.makeMeasureSpec(tall, MeasureSpec.EXACTLY) else h)
+}
+
+/** The page's scroll: stretches or shrinks [fill] until the blocks shown take exactly the screen. */
+private class PageScroll(c: Context, private val min: Int, private val fill: () -> FillScroll?) : ScrollView(c) {
+    override fun onMeasure(w: Int, h: Int) {
+        super.onMeasure(w, h)
+        val list = fill() ?: return
+        val page = getChildAt(0) ?: return
+        val room = MeasureSpec.getSize(h) - paddingTop - paddingBottom
+        val tall = filledHeight(list.measuredHeight, room, page.measuredHeight, min)
+        if (tall == list.tall) return
+        list.tall = tall
+        var view: View? = list
+        while (view != null && view !== this) {
+            view.forceLayout()
+            view = view.parent as? View
+        }
+        super.onMeasure(w, h)
+    }
 }
 
 private fun MainActivity.trafficPackage() =
@@ -241,7 +263,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
         runCatching { startActivity(intent) }
     }
 
-    var listScroll: ScrollView? = null
+    var listScroll: FillScroll? = null
 
     fun openApp(app: WifiApp) {
         val pkg = trafficPackage() ?: return
@@ -319,17 +341,17 @@ fun MainActivity.buildWifiPage(): NowPanel {
             addView(text(getString(R.string.wifi_apps), 15f, accent, medium = true))
             if (now) addView(text(getString(R.string.wifi_now_info), 13f, quiet))
             val rows = apps
+            val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             when {
-                waiting -> addView(text(getString(R.string.wifi_waiting), 15f, ink).apply { setPadding(0, pad / 2, 0, 0) })
-                rows == null -> addView(text(getString(R.string.news_loading), 15f, quiet))
+                waiting -> items.addView(text(getString(R.string.wifi_waiting), 15f, ink).apply { setPadding(0, pad / 2, 0, 0) })
+                rows == null -> items.addView(text(getString(R.string.news_loading), 15f, quiet))
                 rows.isEmpty() ->
-                    addView(
+                    items.addView(
                         text(getString(if (now) R.string.wifi_quiet else R.string.wifi_empty), 15f, ink)
                             .apply { setPadding(0, pad / 2, 0, 0) },
                     )
                 else -> {
                     val top = maxOf(1L, rows.first().bytes)
-                    val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                     rows.forEachIndexed { i, app ->
                         items.addView(
                             LinearLayout(context).apply {
@@ -375,14 +397,14 @@ fun MainActivity.buildWifiPage(): NowPanel {
                             },
                         )
                     }
-                    addView(
-                        ShortScroll(context, (LIST_MAX_DP * dp).toInt()).apply {
-                            addView(items)
-                            listScroll = this
-                        },
-                    )
                 }
             }
+            addView(
+                FillScroll(context).apply {
+                    addView(items)
+                    listScroll = this
+                },
+            )
         }
 
     fun weekCard(list: List<Pair<Long, Long>>) =
@@ -465,7 +487,10 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
         val list = usable != null && usable.access && "apps" !in off
         slot("apps", if (list) listOf(period(), apps, waiting) else null) {
-            if (!list) return@slot
+            if (!list) {
+                listScroll = null
+                return@slot
+            }
             val names =
                 listOf(
                         R.string.wifi_period_now,
@@ -501,8 +526,11 @@ fun MainActivity.buildWifiPage(): NowPanel {
             (chipBar.parent as? android.view.ViewGroup)?.removeView(chipBar)
             addView(chipBar)
             val at = listScroll?.scrollY ?: 0
+            val tall = listScroll?.tall ?: 0
             listScroll = null
             addView(appsCard())
+            // The same height at once, so a refresh doesn't make the page jump.
+            listScroll?.tall = tall
             listScroll?.let { scroll -> scroll.post { scroll.scrollTo(0, at) } }
         }
         val week = days?.takeIf { usable != null && usable.access && "week" !in off }
@@ -641,7 +669,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
         isClickable = true
         addView(
-            ScrollView(context).apply {
+            PageScroll(context, (LIST_MIN_DP * dp).toInt()) { listScroll }.apply {
                 setPadding(0, insets.top, 0, 0)
                 addView(list)
             },

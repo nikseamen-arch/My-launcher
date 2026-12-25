@@ -39,4 +39,11 @@ class WifiFeedTest {
         assertEquals(emptyMap<String, Any?>(), dataTypeFixes(mapOf("wifiPage" to true)))
         assertEquals(mapOf("wifiPage" to true), dataTypeFixes(mapOf("wifiPage" to "true")))
     }
+
+    @Test
+    fun theListTakesWhatTheOtherBlocksLeave() {
+        assertEquals(700, filledHeight(list = 500, room = 2000, content = 1800, min = 100))
+        assertEquals(300, filledHeight(list = 700, room = 2000, content = 2400, min = 100))
+        assertEquals(100, filledHeight(list = 200, room = 500, content = 900, min = 100))
+    }
 }

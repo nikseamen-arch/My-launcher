@@ -68,3 +68,6 @@ fun byteParts(bytes: Long, locale: Locale): Pair<String, Int> {
 /** The share of the limit still left, 0 to 100. */
 fun percentLeft(limit: Long, used: Long): Int =
     if (limit <= 0) 0 else ((limit - used).coerceAtLeast(0) * 100.0 / limit).toInt().coerceIn(0, 100)
+
+/** The list's height that makes a page of [content] pixels, the list being [list] of them, take [room]. */
+fun filledHeight(list: Int, room: Int, content: Int, min: Int): Int = maxOf(min, list + room - content)
