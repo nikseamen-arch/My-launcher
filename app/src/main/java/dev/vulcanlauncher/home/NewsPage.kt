@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.text.TextUtils
 import android.text.format.DateUtils
@@ -18,6 +19,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.model.GlassStyle
+import dev.vulcanlauncher.ui.chosenFill
 import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.glassRim
@@ -318,15 +321,8 @@ fun MainActivity.buildNewsPage(): NowPanel {
             val chosen = category == NewsCache.category
             val label = text(category ?: getString(R.string.news_all), 15f, ink, medium = chosen)
             val pill =
-                if (glass != null) {
-                    val fill =
-                        when {
-                            !chosen -> glass.tint(true, if (glass.dark) 75 else 60)
-                            glass.dark -> 0xD95C6480.toInt()
-                            else -> 0xF2FFFFFF.toInt()
-                        }
-                    glassPane(glass, 19 * dp, fill, 60)
-                } else {
+                if (glass != null) glassPill(glass, chosen)
+                else {
                     if (chosen) label.setTextColor(m3.onSecondaryContainer)
                     rounded(if (chosen) m3.secondaryContainer else m3.surfaceContainer, 19 * dp)
                 }
@@ -468,4 +464,10 @@ fun MainActivity.buildNewsPage(): NowPanel {
                 },
             )
     }
+}
+
+/** A category or period button on a glass page; the chosen one is filled. */
+internal fun MainActivity.glassPill(glass: GlassStyle, chosen: Boolean): Drawable {
+    val fill = if (chosen) chosenFill(glass.dark) else glass.tint(true, if (glass.dark) 75 else 60)
+    return glassPane(glass, 19 * dp, fill, 60)
 }

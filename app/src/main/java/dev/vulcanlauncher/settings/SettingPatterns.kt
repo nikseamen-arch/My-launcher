@@ -193,11 +193,14 @@ fun SettingsActivity.segmentedControl(
     onPick: (Int) -> Unit,
 ): View =
     LinearLayout(this).apply {
-        background = rounded(0, 20 * dp, if (enabled) m3.outline else m3.outlineVariant)
+        val glassed = chosenGlass() != null && !m3.housing
+        background =
+            if (glassed) rounded(m3.well, 20 * dp, m3.outlineVariant)
+            else rounded(0, 20 * dp, if (enabled) m3.outline else m3.outlineVariant)
         setPadding(dp.roundToInt(), dp.roundToInt(), dp.roundToInt(), dp.roundToInt())
         isBaselineAligned = false
         gravity = Gravity.CENTER_VERTICAL
-        val fill = tabFill()
+        val fill = if (glassed) m3.raised else tabFill()
         options.forEachIndexed { i, label ->
             val selected = i == chosen
             addView(
@@ -206,7 +209,7 @@ fun SettingsActivity.segmentedControl(
                         13.5f,
                         when {
                             !enabled -> m3.onSurfaceVariant
-                            selected -> onColor(fill)
+                            selected -> if (glassed) m3.onSurface else onColor(fill)
                             else -> m3.onSurface
                         },
                         medium = true,

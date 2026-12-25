@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- With a glass theme, buttons, Settings tiles and switches of options wear the theme instead of opaque dark fills; the Wi-Fi periods look like the news categories.
 - Wi-Fi page: the app list fills the height the other blocks leave, shorter with the limit shown and taller without.
 - Fixed: the launcher crashed on every start after the Wi-Fi page was switched on (its switch was rewritten as text).
 - Wi-Fi monitor page to the right of the home screens (needs WiFi Traffic 1.14.0; 1.14.1 for the scrolling list and opening an app): the day's limit and speed, apps (including "right now"), the last 7 days. Added with "+" in Pages or Add in the home menu; blocks can be hidden.

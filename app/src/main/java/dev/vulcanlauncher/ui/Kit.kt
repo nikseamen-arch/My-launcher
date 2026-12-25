@@ -59,15 +59,26 @@ fun VulcanActivity.iconButton(name: String, label: String, color: Int = m3.onSur
         setOnClickListener(onClick)
     }
 
-/** Filled tonal button. */
-fun VulcanActivity.tonalButton(label: String, m3: Palette = this.m3, onClick: () -> Unit) =
-    text(label, 14f, m3.onSecondaryContainer, medium = true).apply {
+/** The fill of a chosen or filled button on glass: a cool blue on the dark glasses, near white on the light one. */
+fun chosenFill(dark: Boolean): Int = (if (dark) 0xD95C6480 else 0xF2FFFFFF).toInt()
+
+/** The hairline around a button on glass. */
+fun rimColor(dark: Boolean): Int = if (dark) 0x40FFFFFF else 0x26000000
+
+/** Filled tonal button; with a glass theme it wears the theme's fill and edge. */
+fun VulcanActivity.tonalButton(label: String, m3: Palette = this.m3, onClick: () -> Unit): TextView {
+    val glass = chosenGlass()?.takeUnless { m3.housing }
+    val fill = glass?.let { chosenFill(it.dark) } ?: m3.secondaryContainer
+    val content = glass?.ink ?: m3.onSecondaryContainer
+    val face = rounded(fill, 20 * dp, glass?.let { rimColor(it.dark) } ?: 0)
+    return text(label, 14f, content, medium = true).apply {
         gravity = Gravity.CENTER
         minHeight = (40 * dp).toInt()
         setPadding((24 * dp).toInt(), 0, (24 * dp).toInt(), 0)
-        background = pressable(rounded(m3.secondaryContainer, 20 * dp), 20 * dp, m3.onSecondaryContainer)
+        background = pressable(face, 20 * dp, content)
         setOnClickListener { onClick() }
     }
+}
 
 /**
  * M3 list item: leading icon, headline, optional supporting text and trailing view. [dense] is the 48 dp menu item.

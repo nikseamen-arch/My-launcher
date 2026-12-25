@@ -503,11 +503,13 @@ fun MainActivity.buildWifiPage(): NowPanel {
             chips.removeAllViews()
             PERIODS.forEachIndexed { i, key ->
                 val chosen = key == period()
-                val pill = rounded(if (chosen) m3.secondaryContainer else faint, 19 * dp)
+                val pill =
+                    if (glass != null) glassPill(glass, chosen)
+                    else rounded(if (chosen) m3.secondaryContainer else m3.surfaceContainer, 19 * dp)
                 chips.addView(
-                    text(names[i], 15f, if (chosen) m3.onSecondaryContainer else ink, medium = chosen).apply {
+                    text(names[i], 15f, if (chosen && glass == null) m3.onSecondaryContainer else ink, medium = chosen).apply {
                         gravity = Gravity.CENTER
-                        setPadding(pad, 0, pad, 0)
+                        setPadding(pad * 9 / 8, 0, pad * 9 / 8, 0)
                         background = pressable(pill, 19 * dp, ink)
                         isSelected = chosen
                         setOnClickListener {

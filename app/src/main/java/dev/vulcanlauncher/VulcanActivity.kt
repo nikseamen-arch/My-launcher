@@ -17,28 +17,31 @@ import dev.vulcanlauncher.model.ACTIONS
 import dev.vulcanlauncher.model.ACTION_NAMES
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.NightMode
 import dev.vulcanlauncher.model.Store
 import dev.vulcanlauncher.model.isNight
 import dev.vulcanlauncher.model.isNightSun
 import dev.vulcanlauncher.model.labelOrder
-import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.nightMode
 import dev.vulcanlauncher.model.normalizeUrlInput
 import dev.vulcanlauncher.model.shortcutCode
 import dev.vulcanlauncher.model.sunTimes
 import dev.vulcanlauncher.ui.Palette
+import dev.vulcanlauncher.ui.chosenFill
 import dev.vulcanlauncher.ui.field
 import dev.vulcanlauncher.ui.followsWallpaper
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.palette
 import dev.vulcanlauncher.ui.pickList
+import dev.vulcanlauncher.ui.rimColor
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.styleDialog
 import dev.vulcanlauncher.ui.surfaceColors
 import dev.vulcanlauncher.ui.symbol
+import dev.vulcanlauncher.ui.with
 import java.util.Calendar
 
 /** What home (MainActivity) and the settings screen (SettingsActivity) share: settings, colours, dialogs. */
@@ -187,7 +190,7 @@ abstract class VulcanActivity : Activity() {
         else null
 
     /** The chosen glass theme, whose light or dark home and Settings both take. */
-    private fun chosenGlass() = GLASS_THEMES[looks.str("glassTheme")]
+    fun chosenGlass() = GLASS_THEMES[looks.str("glassTheme")]
 
     /** Night mode and the palette, from the settings now. */
     fun recolor() {
@@ -197,6 +200,17 @@ abstract class VulcanActivity : Activity() {
         val lightGlass = chosenGlass()?.dark == false
         val accent = looks.str("accent").let { if (lightGlass && it == "amoled") "system" else it }
         m3 = palette(this, darkPanels, accent, looks.colors(darkPanels))
+        val glass = chosenGlass()
+        if (this is SettingsActivity && glass != null && !m3.housing) {
+            val tiles =
+                mapOf(
+                    "well" to if (glass.dark) 0x14FFFFFF else 0x8CFFFFFF.toInt(),
+                    "raised" to chosenFill(glass.dark),
+                    "outlineVariant" to rimColor(glass.dark),
+                )
+            // Colours the owner picked stay.
+            m3 = m3.with(tiles.filterKeys { it !in m3.ov })
+        }
     }
 
     /**
