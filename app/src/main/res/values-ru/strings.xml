@@ -2,7 +2,7 @@
 <resources>
     <string name="a11y_menu">Меню</string>
     <string name="about">О программе</string>
-    <string name="about_text">Лаунчер не имеет доступа к сети: нет рекламы, аналитики и отслеживания. Всё остаётся на вашем устройстве.\n\nОснован на Vulcan Launcher © Krishnanunni R, лицензия MIT.</string>
+    <string name="about_text">Без рекламы, аналитики и слежки. Интернет нужен только AI в «Умных папках», по вашей команде.\n\nНа основе Vulcan Launcher © Krishnanunni R, лицензия MIT.</string>
     <string name="accent_amoled">Чёрный AMOLED (цвета обоев на чёрном)</string>
     <string name="accent_appliance">Appliance (тёплый серый, сигнальный оранжевый)</string>
     <string name="accessibility_title">Включите службу специальных возможностей</string>
@@ -513,7 +513,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="restore_auto_confirm">Заменить макет и настройки автоматической копией от %1$s?</string>
     <string name="restore">Восстановить</string>
     <string name="import_launcher_backup">Импорт из другого лаунчера</string>
-    <string name="perm_intro">My Launcher никогда не подключается к интернету. Эти разрешения расширяют его возможности, но каждое начинает действовать только после того, как вы предоставите его в настройках Android.</string>
+    <string name="perm_intro">Интернет используется только для AI в «Умных папках». Эти разрешения расширяют его возможности, но каждое начинает действовать только после того, как вы предоставите его в настройках Android.</string>
     <string name="perm_count">Разрешено: %1$d из %2$d</string>
     <string name="perm_notifications">Доступ к уведомлениям</string>
     <string name="perm_notifications_info">Значки и уведомления в меню долгого нажатия</string>
@@ -697,7 +697,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="review_row_widgets">Виджеты</string>
     <plurals name="review_columns"><item quantity="one">%1$d столбец</item><item quantity="few">%1$d столбца</item><item quantity="many">%1$d столбцов</item><item quantity="other">%1$d столбца</item></plurals>
     <plurals name="review_items_count"><item quantity="one">%1$d элемент</item><item quantity="few">%1$d элемента</item><item quantity="many">%1$d элементов</item><item quantity="other">%1$d элемента</item></plurals>
-    <string name="welcome_tagline">Главный экран без доступа к интернету. Всё, что он делает, остаётся на вашем телефоне.</string>
+    <string name="welcome_tagline">Без рекламы и слежки. Интернет нужен, только когда вы просите AI разложить приложения.</string>
     <string name="welcome_begin">Начать</string>
     <string name="welcome_fresh">Начать с нуля</string>
     <string name="welcome_import">Импорт из другого лаунчера</string>
@@ -1584,7 +1584,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="sec_colors_only">Цвета</string>
     <string name="smart_title">Умные папки</string>
     <string name="smart_info">Разложить приложения по папкам по назначению</string>
-    <string name="smart_intro">Приложения распознаются на телефоне, без интернета. Пока не нажмёте «Применить», ничего не меняется.</string>
     <string name="smart_protect">Не трогать мои папки</string>
     <string name="smart_protect_info">Приложения, которые уже в папках, остаются на месте</string>
     <string name="smart_keep_info">Иначе приложение будет только в папке</string>
@@ -1611,4 +1610,41 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="smart_travel">Путешествия</string>
     <string name="smart_games">Игры</string>
     <string name="smart_keep">Оставлять в меню</string>
+    <string name="smart_intro">Приложения распознаются на телефоне. AI получает только названия и идентификаторы тех, что не удалось распознать. Пока не нажмёте «Применить», ничего не меняется.</string>
+    <string name="smart_ai_title">AI</string>
+    <string name="smart_offline">Офлайн</string>
+    <string name="smart_offline_info">Лаунчер не обращается к интернету</string>
+    <string name="smart_connection">Подключение AI</string>
+    <string name="smart_connection_info">Адрес Cloudflare, токен, модель</string>
+    <string name="smart_from_news">Взять из Premium News</string>
+    <string name="smart_from_news_info">Те же адрес, токен и модель</string>
+    <string name="smart_news_update">Сначала обновите Premium News</string>
+    <string name="smart_news_empty">В Premium News AI не настроен</string>
+    <string name="smart_status_offline">Офлайн: сортировка на телефоне</string>
+    <string name="smart_status_setup">AI не настроен</string>
+    <string name="smart_status_no_network">Нет сети</string>
+    <string name="smart_status_metered">Нужна безлимитная сеть</string>
+    <string name="smart_status_limit">Дневной лимит исчерпан</string>
+    <string name="smart_status_unchecked">AI ещё не проверен</string>
+    <string name="smart_status_ok">AI доступен</string>
+    <string name="smart_status_error">Ошибка подключения AI</string>
+    <string name="smart_traffic">Трафик</string>
+    <string name="smart_limit">Лимит в сутки: %1$s</string>
+    <string name="smart_no_limit">Без лимита</string>
+    <string name="smart_used">Сегодня: отправлено %1$s, получено %2$s</string>
+    <string name="smart_unmetered">Только безлимитная сеть</string>
+    <string name="smart_unmetered_info">Как сеть отмечена в Android</string>
+    <string name="smart_clear_cache">Очистить ответы AI</string>
+    <string name="smart_clear_cache_info">При следующем анализе спросить заново</string>
+    <string name="smart_cleared">Очищено</string>
+    <string name="smart_url">Адрес Cloudflare (https://…)</string>
+    <string name="smart_token">Токен</string>
+    <string name="smart_model">Модель</string>
+    <string name="smart_header">Доп. заголовок (если нужен)</string>
+    <string name="smart_header_value">Значение заголовка</string>
+    <string name="smart_check">Сохранить и проверить</string>
+    <string name="smart_clear">Очистить</string>
+    <string name="smart_checking">Проверяю…</string>
+    <string name="smart_asking">AI уточняет оставшиеся приложения…</string>
+    <string name="smart_ai_failed">AI не ответил (%1$s). Показано то, что распознал телефон.</string>
 </resources>

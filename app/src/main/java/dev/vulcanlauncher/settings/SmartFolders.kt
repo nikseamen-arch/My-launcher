@@ -2,11 +2,23 @@ package dev.vulcanlauncher.settings
 
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.text.InputType
+import android.text.format.DateFormat
+import android.text.format.Formatter
 import android.view.Gravity
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
+import dev.vulcanlauncher.model.AI_BATCH
+import dev.vulcanlauncher.model.AI_MODEL_GPT
+import dev.vulcanlauncher.model.AI_MODEL_LLAMA
+import dev.vulcanlauncher.model.AiApp
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.CAT_FINANCE
 import dev.vulcanlauncher.model.CAT_HEALTH
@@ -14,9 +26,15 @@ import dev.vulcanlauncher.model.CAT_SHOPPING
 import dev.vulcanlauncher.model.CAT_TOOLS
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.SMART_SKIP
 import dev.vulcanlauncher.model.SmartCat
 import dev.vulcanlauncher.model.Surface
+import dev.vulcanlauncher.model.aiContent
+import dev.vulcanlauncher.model.aiModelName
+import dev.vulcanlauncher.model.aiPing
+import dev.vulcanlauncher.model.aiRequest
+import dev.vulcanlauncher.model.aiResults
 import dev.vulcanlauncher.model.groups
 import dev.vulcanlauncher.model.groupsToJson
 import dev.vulcanlauncher.model.releaseApps
@@ -36,11 +54,19 @@ import org.json.JSONObject
 private const val MANUAL = "smartManual"
 private const val NAMES = "smartNames"
 private const val UNDO = "smartUndo"
+private const val AI_CACHE = "smartAi"
 const val SMART_KEEP_FOLDERS_OFF = "smartResort"
 const val SMART_KEEP_IN_DRAWER = "smartKeepInDrawer"
 
 /** A proposal is on screen: kept while the process lives, so folding the phone doesn't lose it. */
 private var previewing = false
+
+/** The AI request on its way, by number: a later one, or Cancel, drops its answer. */
+private var asking = 0
+private var request = 0
+private var aiError: String? = null
+
+private const val NEWS_PACKAGE = "com.premiumnews.reader"
 
 private val TITLES =
     mapOf(
@@ -92,6 +118,7 @@ private fun SettingsActivity.classified(): List<Pair<App, SmartCat?>> {
             .reversed()
             .toMap() // the first role listed wins
     val manual = json(MANUAL)
+    val ai = json(AI_CACHE)
     // Hidden and Private Space apps stay out, as they do out of All apps.
     val hidden = home.repo.spaces.hidden
     return home.repo.apps.values
@@ -99,18 +126,19 @@ private fun SettingsActivity.classified(): List<Pair<App, SmartCat?>> {
         .filter { manual.optString(it.key) != SMART_SKIP }
         .sortedBy { it.title.lowercase() }
         .map { a ->
-            val ai = a.info.applicationInfo
+            val info = a.info.applicationInfo
             @Suppress("DEPRECATION")
             val guess =
                 smartCategory(
-                    ai.category,
-                    ai.flags and ApplicationInfo.FLAG_IS_GAME != 0,
+                    info.category,
+                    info.flags and ApplicationInfo.FLAG_IS_GAME != 0,
                     roles[a.pkg],
                     a.pkg,
                     a.title,
-                    ai.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                    info.flags and ApplicationInfo.FLAG_SYSTEM != 0,
                 )
-            a to smartCat(manual.optString(a.key).ifEmpty { null }, a.pkg, guess)
+            val own = manual.optString(a.key).ifEmpty { null }
+            a to (smartCat(own, a.pkg, guess) ?: SmartCat.of(ai.optString(a.pkg)))
         }
 }
 
@@ -152,9 +180,12 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
                 setMargins((24 * dp).toInt(), (12 * dp).toInt(), (24 * dp).toInt(), 0)
             },
         )
+    aiSection(list)
     if (!previewing) {
         button(R.string.smart_analyze) {
             previewing = true
+            aiError = null
+            askAi(classified())
             refresh()
         }
         if (store.data.contains(UNDO)) button(R.string.smart_undo) { undoSmart() }
@@ -176,6 +207,19 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
         ) {
             editProposal(title, apps, cat)
         }
+    val status =
+        when {
+            asking != 0 -> getString(R.string.smart_asking)
+            aiError != null -> getString(R.string.smart_ai_failed, aiError)
+            else -> null
+        }
+    status?.let {
+        list.addView(
+            text(it, 14f, m3.onSurfaceVariant).apply {
+                setPadding((32 * dp).toInt(), (16 * dp).toInt(), (32 * dp).toInt(), 0)
+            },
+        )
+    }
     val rows =
         SmartCat.entries.mapNotNull { cat ->
             val apps = byCat[cat] ?: return@mapNotNull null
@@ -203,6 +247,7 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
         }
     button(R.string.cancel) {
         previewing = false
+        asking = 0
         refresh()
     }
 }
@@ -261,6 +306,7 @@ private fun SettingsActivity.applySmart(byName: Map<String, List<String>>) {
             .put("groups", groupsToJson(before))
             .put("order", JSONArray(store.strings("drawerOrder").toList()).toString())
     previewing = false
+    asking = 0
     saveGroups(out)
     store.data.edit().putString(UNDO, undo.put("applied", groupsToJson(store.groups())).toString()).apply()
     toast(getString(R.string.smart_done, made, added))
@@ -283,4 +329,235 @@ private fun SettingsActivity.undoSmart() {
             .setPositiveButton(R.string.smart_undo) { _, _ -> restore() }
             .setNegativeButton(R.string.cancel, null)
             .show()
+}
+
+/** Sends the apps nothing on the phone could place, if the AI may be used; their places are cached. */
+private fun SettingsActivity.askAi(all: List<Pair<App, SmartCat?>>) {
+    if (asking != 0) return
+    val cache = json(AI_CACHE)
+    val apps =
+        all.filter { it.second == null && !cache.has(it.first.pkg) }
+            .map { AiApp(it.first.pkg, it.first.title) }
+            .distinctBy { it.pkg }
+    if (apps.isEmpty()) return
+    val prefs = AiPrefs(this)
+    val model = aiModelName(prefs.endpoint, prefs.model)
+    val bodies = apps.chunked(AI_BATCH).map { it to aiRequest(model, it) }
+    val block = aiBlock(this, prefs, bodies.first().second.toByteArray().size)
+    if (block != null) {
+        // Offline or not set up is a choice, not a failure: the status card says it.
+        if (block != AiBlock.OFFLINE && block != AiBlock.SETUP) aiError = getString(blockText(block))
+        return
+    }
+    val id = ++request
+    asking = id
+    Thread {
+            var failed: String? = null
+            for ((batch, body) in bodies) {
+                if (asking != id) break
+                val blocked = aiBlock(applicationContext, prefs, body.toByteArray().size)
+                if (blocked != null) {
+                    failed = getString(blockText(blocked))
+                    break
+                }
+                val result = runCatching {
+                    aiResults(aiContent(aiPost(prefs, body)) ?: error("format"), batch) ?: error("format")
+                }
+                val places = result.getOrNull()
+                if (places == null) {
+                    failed = result.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+                    break
+                }
+                runOnUiThread { places.forEach { (pkg, cat) -> put(AI_CACHE, pkg, cat) } }
+            }
+            runOnUiThread {
+                if (asking != id) return@runOnUiThread
+                asking = 0
+                aiError = failed
+                remember(prefs, failed)
+                if (!isDestroyed && page == SMART_FOLDERS) refresh()
+            }
+        }
+        .start()
+}
+
+private fun blockText(block: AiBlock) =
+    when (block) {
+        AiBlock.OFFLINE -> R.string.smart_status_offline
+        AiBlock.SETUP -> R.string.smart_status_setup
+        AiBlock.NO_NETWORK -> R.string.smart_status_no_network
+        AiBlock.METERED -> R.string.smart_status_metered
+        AiBlock.LIMIT -> R.string.smart_status_limit
+    }
+
+/** The result of the last real request, for the status card. */
+private fun remember(prefs: AiPrefs, error: String?) =
+    prefs.p.edit().putString("lastError", error.orEmpty()).putLong("lastAt", System.currentTimeMillis()).apply()
+
+/** Status, offline switch, connection and traffic. */
+private fun SettingsActivity.aiSection(list: LinearLayout) {
+    val prefs = AiPrefs(this)
+    val at = prefs.p.getLong("lastAt", 0)
+    val last = prefs.p.getString("lastError", "")!!
+    val block = aiBlock(this, prefs)
+    val (status, note, color) =
+        when {
+            block != null -> Triple(getString(blockText(block)), null, 0xFF9E9EA6.toInt())
+            at == 0L -> Triple(getString(R.string.smart_status_unchecked), null, 0xFFE0B040.toInt())
+            else ->
+                Triple(
+                    getString(if (last.isEmpty()) R.string.smart_status_ok else R.string.smart_status_error),
+                    listOf(DateFormat.getTimeFormat(this).format(at), last).filter { it.isNotEmpty() }.joinToString(" · "),
+                    if (last.isEmpty()) 0xFF5AC878.toInt() else 0xFFE06050.toInt(),
+                )
+        }
+    val dot =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+            setSize((14 * dp).toInt(), (14 * dp).toInt())
+        }
+    val (sent, received) = prefs.used()
+    val limit = if (prefs.limitKb <= 0) getString(R.string.smart_no_limit) else "${prefs.limitKb} KB"
+    val rows =
+        mutableListOf<View>(
+            listItem(dot, status, note, onClick = null),
+            switchRow(R.string.smart_offline, R.string.smart_offline_info, prefs.offline) {
+                prefs.offline = it
+                asking = 0
+                refresh()
+            },
+            listItem(null, getString(R.string.smart_connection), getString(R.string.smart_connection_info)) {
+                editConnection()
+            },
+        )
+    // Offered only with Premium News installed.
+    if (runCatching { packageManager.getPackageInfo(NEWS_PACKAGE, 0) }.isSuccess)
+        rows += listItem(null, getString(R.string.smart_from_news), getString(R.string.smart_from_news_info)) {
+            takeFromNews()
+        }
+    panel(list, getString(R.string.smart_ai_title), rows)
+    panel(
+        list,
+        getString(R.string.smart_traffic),
+        listOf(
+            listItem(
+                null,
+                getString(R.string.smart_limit, limit),
+                getString(R.string.smart_used, Formatter.formatShortFileSize(this, sent), Formatter.formatShortFileSize(this, received)),
+            ) {
+                val choices = listOf(64, 256, 1024, 0)
+                sheet()
+                    .setTitle(R.string.smart_traffic)
+                    .setItems(choices.map { if (it == 0) getString(R.string.smart_no_limit) else "$it KB" }.toTypedArray()) {
+                        _,
+                        i ->
+                        prefs.limitKb = choices[i]
+                        refresh()
+                    }
+                    .show()
+            },
+            switchRow(R.string.smart_unmetered, R.string.smart_unmetered_info, prefs.unmeteredOnly) {
+                prefs.unmeteredOnly = it
+                refresh()
+            },
+            listItem(null, getString(R.string.smart_clear_cache), getString(R.string.smart_clear_cache_info)) {
+                store.data.edit().remove(AI_CACHE).apply()
+                toast(R.string.smart_cleared)
+                refresh()
+            },
+        ),
+    )
+}
+
+/** The same fields as Premium News's "Cloudflare proxy" sheet. */
+private fun SettingsActivity.editConnection() {
+    val prefs = AiPrefs(this)
+    val box =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((24 * dp).toInt(), (8 * dp).toInt(), (24 * dp).toInt(), 0)
+        }
+    fun field(hint: Int, value: String, secret: Boolean = false) =
+        EditText(this).apply {
+            setHint(hint)
+            setSingleLine()
+            inputType =
+                InputType.TYPE_CLASS_TEXT or
+                    if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    else InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(value)
+            box.addView(this)
+        }
+    val endpoint = field(R.string.smart_url, prefs.endpoint)
+    val token = field(R.string.smart_token, prefs.token, secret = true)
+    val model = field(R.string.smart_model, prefs.model)
+    box.addView(
+        LinearLayout(this).apply {
+            for ((name, id) in listOf("Llama 3.3" to AI_MODEL_LLAMA, "GPT-4.1" to AI_MODEL_GPT))
+                addView(tonalButton(name) { model.setText(id) })
+        },
+    )
+    val header = field(R.string.smart_header, prefs.header)
+    val value = field(R.string.smart_header_value, prefs.value, secret = true)
+    dialog()
+        .setTitle(R.string.smart_connection)
+        .setView(ScrollView(this).apply { addView(box) })
+        .setPositiveButton(R.string.smart_check) { _, _ ->
+            prefs.endpoint = endpoint.text.toString()
+            prefs.token = token.text.toString()
+            prefs.model = model.text.toString()
+            prefs.header = header.text.toString()
+            prefs.value = value.text.toString()
+            check(prefs)
+        }
+        .setNegativeButton(R.string.cancel, null)
+        .setNeutralButton(R.string.smart_clear) { _, _ ->
+            prefs.p.edit().clear().putBoolean("offline", prefs.offline).apply()
+            refresh()
+        }
+        .show()
+}
+
+/** One tiny real request, so "AI is available" is never a guess. */
+private fun SettingsActivity.check(prefs: AiPrefs) {
+    val body = aiPing(aiModelName(prefs.endpoint, prefs.model))
+    val block = aiBlock(this, prefs, body.length)
+    if (block != null) {
+        toast(blockText(block))
+        refresh()
+        return
+    }
+    toast(R.string.smart_checking)
+    Thread {
+            val error = runCatching { aiContent(aiPost(prefs, body)) ?: error("format") }.exceptionOrNull()
+            runOnUiThread {
+                remember(prefs, error?.let { it.message ?: it.javaClass.simpleName })
+                if (!isDestroyed && page == SMART_FOLDERS) refresh()
+            }
+        }
+        .start()
+}
+
+/** Copies Premium News's connection over its signature-checked channel. */
+private fun SettingsActivity.takeFromNews() {
+    // Only an app signed with our key is asked, or trusted.
+    if (packageManager.checkSignatures(packageName, NEWS_PACKAGE) != PackageManager.SIGNATURE_MATCH) {
+        toast(R.string.smart_news_update)
+        return
+    }
+    val got =
+        runCatching { contentResolver.call(Uri.parse("content://$NEWS_PACKAGE.feed"), "ai", null, null) }.getOrNull()
+    val endpoint = got?.getString("endpoint")
+    if (endpoint == null) toast(R.string.smart_news_update)
+    else if (endpoint.isEmpty() || got.getString("token").isNullOrEmpty()) toast(R.string.smart_news_empty)
+    else {
+        val prefs = AiPrefs(this)
+        prefs.endpoint = endpoint
+        prefs.token = got.getString("token").orEmpty()
+        prefs.header = got.getString("header").orEmpty()
+        prefs.value = got.getString("value").orEmpty()
+        prefs.model = got.getString("model").orEmpty().ifEmpty { AI_MODEL_LLAMA }
+        check(prefs)
+    }
 }

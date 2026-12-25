@@ -389,7 +389,6 @@
     <string name="persona_card_footer">Una persona detrás de tu pantalla de inicio.</string>
     <string name="persona_card_description">%1$s, %2$s. %3$s</string>
     <string name="version">Versión %1$s</string>
-    <string name="about_text">Una pantalla de inicio sin acceso a la red: sin anuncios, análisis ni seguimiento. Todo se queda en este dispositivo.\n\nBasado en Vulcan Launcher © Krishnanunni R, licencia MIT.</string>
     <string name="settings_search">Buscar ajustes</string>
     <string name="settings_no_match">No hay ajustes que coincidan</string>
     <string name="dock_shadow_no_bg">No se usa si el dock no tiene fondo</string>
@@ -662,7 +661,6 @@
         <item quantity="many">¿Aplicar %1$d ajustes de este enlace? Los elementos de tu pantalla de inicio se conservan, aunque los cambios en la cuadrícula pueden moverlos.</item>
     </plurals>
     <string name="import_launcher_backup">Importar desde otro launcher</string>
-    <string name="perm_intro">My Launcher nunca se conecta a internet. Estos permisos le permiten hacer más cosas, y cada uno solo funciona después de que lo concedas en los ajustes de Android.</string>
     <string name="perm_count">%1$d de %2$d permitidos</string>
     <string name="perm_notifications">Acceso a las notificaciones</string>
     <string name="perm_notifications_info">Insignias y notificaciones en el menú al mantener pulsado</string>
@@ -685,7 +683,6 @@
         <item quantity="many">%1$d widgets</item>
     </plurals>
     <!-- First run -->
-    <string name="welcome_tagline">Una pantalla de inicio sin acceso a internet. Nada de lo que hace puede salir de tu teléfono.</string>
     <string name="welcome_begin">Empezar</string>
     <string name="welcome_home_title">Conviértelo en tu inicio</string>
     <string name="welcome_home_body">My Launcher se abre cuando pulsas Inicio. Puedes volver a cambiarlo cuando quieras en los ajustes de Android.</string>

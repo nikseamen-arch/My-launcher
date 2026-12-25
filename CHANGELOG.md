@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Smart folders can ask your Cloudflare AI about apps the phone can't place (new INTERNET permission; Offline switch, daily limit, settings taken from Premium News).
 - Smart folders (Settings): sorts apps by purpose on the phone, with a preview, per-app correction and undo. Replaces "Suggest folders".
 - With a glass theme, the home screen's edit buttons and the Settings icons sit on rounded glass squares.
 - Settings: clock style, status bar, orientation and night mode are trimmed (home follows the phone's rotation); the launch animation is Android's own. Side pages now really has the Wi-Fi monitor switches and no duplicate custom colours.

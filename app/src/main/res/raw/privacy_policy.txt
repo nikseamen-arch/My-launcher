@@ -3,8 +3,8 @@ Updated: 7 November 2026
 
 Vulcan (dev.vulcanlauncher) is an Android home screen developed by Krishnanunni R and contributors. Privacy contact and support: krishnanunnir97@gmail.com.
 
-No data is sent to us
-Vulcan has no INTERNET permission and contains no advertising, analytics, crash-reporting or tracking SDKs. We do not receive, sell or transmit your personal data. Vulcan has no account or cloud service.
+No data is sent to the developer
+This build contains no advertising, analytics, crash-reporting or tracking SDKs. It uses the INTERNET permission for one thing: Settings > Smart folders can ask the Cloudflare AI address you enter to place apps it cannot recognise. Only those apps' names and package names are sent, with your token, when you tap Analyze or check the connection. The Offline switch stops all of it. Your Cloudflare account and the chosen model provider handle that request under their own terms.
 
 Data used on your device
 Vulcan reads installed, launchable apps and Android profiles to display and open them. It stores your layout, settings, hidden apps, drawer groups, custom labels and icons, and counts of apps opened through Vulcan for local sorting and suggestions. These records stay in Android app-private storage.

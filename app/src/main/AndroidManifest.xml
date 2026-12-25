@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission on purpose: nothing can leave the device. -->
+<!-- The one use of the network is Smart folders' AI step (settings/SmartAiClient.kt), on the owner's tap. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Smart folders: asks the owner's Cloudflare AI address about apps the phone can't place. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Swipe down on home opens the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />

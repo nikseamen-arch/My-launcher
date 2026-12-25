@@ -2,7 +2,6 @@
 <resources>
     <string name="a11y_menu">Menü</string>
     <string name="about">Über</string>
-    <string name="about_text">Ein Startbildschirm ohne Netzwerkzugriff: keine Werbung, keine Analyse, kein Tracking. Alles bleibt auf deinem Gerät.\n\nBasiert auf Vulcan Launcher © Krishnanunni R, MIT-Lizenz.</string>
     <string name="accent_amoled">AMOLED-Schwarz (Hintergrundbildfarben auf Schwarz)</string>
     <string name="accent_appliance">Appliance (warmes Grau, Signalorange)</string>
     <string name="accessibility_title">Bedienungshilfen-Dienst aktivieren</string>
@@ -488,7 +487,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="restore_auto_confirm">Layout und Einstellungen durch die automatische Sicherung vom %1$s ersetzen?</string>
     <string name="restore">Wiederherstellen</string>
     <string name="import_launcher_backup">Aus anderem Launcher importieren</string>
-    <string name="perm_intro">My Launcher geht nie online. Mit diesen Berechtigungen kann My Launcher mehr. Jede davon wird erst wirksam, wenn du sie in den Android-Einstellungen erteilst.</string>
     <string name="perm_count">%1$d von %2$d erlaubt</string>
     <string name="perm_notifications">Benachrichtigungszugriff</string>
     <string name="perm_notifications_info">Badges sowie Benachrichtigungen im Menü bei langem Drücken</string>
@@ -664,7 +662,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="review_row_widgets">Widgets</string>
     <plurals name="review_columns"><item quantity="one">%1$d Spalte</item><item quantity="other">%1$d Spalten</item></plurals>
     <plurals name="review_items_count"><item quantity="one">%1$d Element</item><item quantity="other">%1$d Elemente</item></plurals>
-    <string name="welcome_tagline">Ein Startbildschirm ohne Internetzugriff. Alles, was My Launcher tut, bleibt auf deinem Telefon.</string>
     <string name="welcome_begin">Loslegen</string>
     <string name="welcome_fresh">Neu anfangen</string>
     <string name="welcome_import">Aus anderem Launcher importieren</string>

@@ -511,7 +511,7 @@
     <string name="persona_card_footer">A person behind your home screen.</string>
     <string name="persona_card_description">%1$s, %2$s. %3$s</string>
     <string name="version">Version %1$s</string>
-    <string name="about_text">A home screen with no network access: no ads, analytics or tracking. Everything stays on this device.\n\nBased on Vulcan Launcher © Krishnanunni R, MIT licence.</string>
+    <string name="about_text">No ads, analytics or tracking. The network is used only by Smart folders\' AI, when you ask.\n\nBased on Vulcan Launcher © Krishnanunni R, MIT licence.</string>
     <string name="settings_search">Search settings</string>
     <string name="settings_no_match">No matching settings</string>
     <string name="dock_shadow_no_bg">Not used without a dock background</string>
@@ -975,7 +975,7 @@
     <string name="import_launcher_backup">Import from another launcher</string>
     <string name="backup_quick_start_summary">Colors, night mode and drawer</string>
     <string name="backup_reset_summary">Clears layout and all settings</string>
-    <string name="perm_intro">My Launcher never goes online. These let it do more, and each one works only after you allow it in Android settings.</string>
+    <string name="perm_intro">The network is used only by Smart folders\' AI. These let it do more, and each one works only after you allow it in Android settings.</string>
     <string name="perm_count">%1$d of %2$d allowed</string>
     <string name="perm_notifications">Notification access</string>
     <string name="perm_notifications_info">Badges, and notifications in the long-press menu</string>
@@ -1000,7 +1000,7 @@
         <item quantity="other">%1$d shortcuts</item>
     </plurals>
     <!-- First run -->
-    <string name="welcome_tagline">A home screen with no internet access. Nothing it does can leave your phone.</string>
+    <string name="welcome_tagline">No ads or tracking. The network is only used when you ask the AI to sort apps.</string>
     <string name="welcome_begin">Get started</string>
     <string name="welcome_home_title">Make it your home</string>
     <string name="welcome_home_body">My Launcher opens when you press Home. You can switch back any time in Android\'s settings.</string>
@@ -1523,7 +1523,6 @@
     <string name="sec_colors_only">Colors</string>
     <string name="smart_title">Smart folders</string>
     <string name="smart_info">Sort apps into folders by purpose</string>
-    <string name="smart_intro">Apps are sorted on the phone, without the internet. Nothing changes until you tap Apply.</string>
     <string name="smart_protect">Leave my folders alone</string>
     <string name="smart_protect_info">Apps already in a folder stay there</string>
     <string name="smart_keep_info">Otherwise a sorted app is only in its folder</string>
@@ -1550,4 +1549,41 @@
     <string name="smart_travel">Travel</string>
     <string name="smart_games">Games</string>
     <string name="smart_keep">Keep in the app list</string>
+    <string name="smart_intro">Apps are sorted on the phone; the AI is asked only about those it can\'t place, sending their names and package names. Nothing changes until you tap Apply.</string>
+    <string name="smart_ai_title">AI</string>
+    <string name="smart_offline">Offline</string>
+    <string name="smart_offline_info">The launcher makes no network requests</string>
+    <string name="smart_connection">AI connection</string>
+    <string name="smart_connection_info">Cloudflare address, token, model</string>
+    <string name="smart_from_news">Take from Premium News</string>
+    <string name="smart_from_news_info">The same address, token and model</string>
+    <string name="smart_news_update">Update Premium News first</string>
+    <string name="smart_news_empty">AI is not set up in Premium News</string>
+    <string name="smart_status_offline">Offline: sorting on the phone</string>
+    <string name="smart_status_setup">AI is not set up</string>
+    <string name="smart_status_no_network">No network</string>
+    <string name="smart_status_metered">Waiting for an unmetered network</string>
+    <string name="smart_status_limit">Daily limit reached</string>
+    <string name="smart_status_unchecked">AI not checked yet</string>
+    <string name="smart_status_ok">AI available</string>
+    <string name="smart_status_error">AI connection failed</string>
+    <string name="smart_traffic">Traffic</string>
+    <string name="smart_limit">Daily limit: %1$s</string>
+    <string name="smart_no_limit">No limit</string>
+    <string name="smart_used">Today: %1$s sent, %2$s received</string>
+    <string name="smart_unmetered">Unmetered network only</string>
+    <string name="smart_unmetered_info">As Android reports the network</string>
+    <string name="smart_clear_cache">Clear AI answers</string>
+    <string name="smart_clear_cache_info">Ask again at the next analysis</string>
+    <string name="smart_cleared">Cleared</string>
+    <string name="smart_url">Cloudflare address (https://…)</string>
+    <string name="smart_token">Token</string>
+    <string name="smart_model">Model</string>
+    <string name="smart_header">Extra header (optional)</string>
+    <string name="smart_header_value">Header value</string>
+    <string name="smart_check">Save and check</string>
+    <string name="smart_clear">Clear</string>
+    <string name="smart_checking">Checking…</string>
+    <string name="smart_asking">AI is placing the remaining apps…</string>
+    <string name="smart_ai_failed">AI did not answer (%1$s). Showing what the phone knows.</string>
 </resources>

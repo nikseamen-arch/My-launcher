@@ -488,7 +488,6 @@
     <string name="persona_card_footer">Een van de mensen achter uw startscherm.</string>
     <string name="persona_card_description">%1$s, %2$s. %3$s</string>
     <string name="version">Versie %1$s</string>
-    <string name="about_text">Een startscherm zonder netwerktoegang: geen advertenties, analyses of tracking. Alles blijft op dit apparaat.\n\nGebaseerd op Vulcan Launcher © Krishnanunni R, MIT-licentie.</string>
     <string name="settings_search">Zoekinstellingen</string>
     <string name="settings_no_match">Geen overeenkomende instellingen</string>
     <string name="dock_shadow_no_bg">Niet gebruikt zonder dockachtergrond</string>
@@ -857,7 +856,6 @@
         <item quantity="other">%1$d-instellingen toepassen via deze link? Uw startschermitems blijven opgeslagen, hoewel rasterwijzigingen deze kunnen verplaatsen.</item>
     </plurals>
     <string name="import_launcher_backup">Importeren vanuit een andere launcher</string>
-    <string name="perm_intro">My Launcher gaat nooit online. Deze laten het meer doen, en ze werken allemaal alleen nadat u dit hebt toegestaan ​​in de Android-instellingen.</string>
     <string name="perm_count">%1$d of %2$d toegestaan</string>
     <string name="perm_notifications">Meldingen</string>
     <string name="perm_notifications_info">Badges en meldingen in het lang ingedrukt houden-menu</string>
@@ -882,7 +880,6 @@
         <item quantity="other">%1$d koppelingen</item>
     </plurals>
     <!-- First run -->
-    <string name="welcome_tagline">Een startscherm zonder internettoegang. Niets wat erop gebeurt kan de telefoon verlaten...</string>
     <string name="welcome_begin">Aan de slag</string>
     <string name="welcome_home_title">Maak er uw thuis van</string>
     <string name="welcome_home_body">My Launcher wordt geopend als u op Home drukt. U kunt op elk gewenst moment terugschakelen via de Android-instellingen.</string>

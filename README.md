@@ -5,13 +5,12 @@
 # Vulcan
 
 **A full launcher under 1 MB.**<br>
-Grids, gestures, icon packs, widgets and smart search, with no libraries and no internet access.
+Grids, gestures, icon packs, widgets and smart search, with no libraries.
 
 ### 0.8 MB download · 0 third-party libraries · 0 network permissions
 
 [![Latest release](https://img.shields.io/github/v/release/krishnanunnir/vulcan-launcher?label=release&color=E8721C)](https://github.com/krishnanunnir/vulcan-launcher/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-4E8F3A?logo=android&logoColor=white)](https://vulcanlauncher.dev/download)
-[![No internet permission](https://img.shields.io/badge/internet%20permission-none-2A2A28)](https://vulcanlauncher.dev/permissions)
 [![License: MIT](https://img.shields.io/github/license/krishnanunnir/vulcan-launcher?color=595752)](LICENSE)
 
 <a href="https://f-droid.org/packages/dev.vulcanlauncher/"><img src="https://f-droid.org/badge/get-it-on.png" height="66" alt="Get it on F-Droid"></a>
@@ -38,7 +37,7 @@ Grids, gestures, icon packs, widgets and smart search, with no libraries and no 
 - **Notification badges:** dots, counts or the notification's own picture on app icons.
 - **Now page:** date, music, upcoming events, favourite contacts and cards of your own.
 - **Import and backups:** bring your home screen, app drawer, gestures and icon shape across from Nova, Lawnchair or Octopi, and back up, send or share your whole setup, keep the daily automatic backups in a folder you choose, or open a backup straight from your file manager.
-- **Private by design:** no internet permission, no ads, no analytics. [What each permission is for](https://vulcanlauncher.dev/permissions).
+- **Private by design:** no ads, no analytics; the network is used only by Smart folders' AI, on your tap. [What each permission is for](https://vulcanlauncher.dev/permissions).
 
 ## Install
 

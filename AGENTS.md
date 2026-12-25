@@ -1,6 +1,6 @@
 # AGENTS.md
 
-An offline-first Android launcher with **no network access**. Read `docs/ARCHITECTURE.md` before changing structure, `PRODUCT.md`, `DESIGN.md`, and `docs/SETTINGS-PATTERNS.md` before UX/UI edits, and `docs/BUILDING.md` for release, F-Droid, or Play builds.
+An offline-first Android launcher; its only network use is the Smart folders AI step. Read `docs/ARCHITECTURE.md` before changing structure, `PRODUCT.md`, `DESIGN.md`, and `docs/SETTINGS-PATTERNS.md` before UX/UI edits, and `docs/BUILDING.md` for release, F-Droid, or Play builds.
 
 ## Build and test
 
@@ -21,7 +21,7 @@ tools/check.sh
 
 ## Hard rules
 
-- **Never add the `INTERNET` permission or any networking, analytics, ads, WebView, or crash-reporting library.** That's the project's reason to exist.
+- **Network only in `settings/SmartAiClient.kt`** (the owner's decision, 2026-12-25): one HTTPS request to the owner's Cloudflare AI address, on a tap, never in the background. No other networking, and never an analytics, ads, WebView, or crash-reporting library. The token stays out of backups.
 - Every permission must be listed and justified in the Permissions table in `docs/PERMISSIONS.md`. Prefer a permission the user explicitly turns on (accessibility, notification listener) over one granted silently.
 - **Keep the codebase clean-room.** Never copy code, resources, or assets from third-party launchers, and never commit third-party APKs or decompiled sources.
 - No runtime dependencies (no AndroidX, no Compose) unless a feature truly cannot be done with the platform API. Discuss it before adding one. Test-only dependencies are fine.
