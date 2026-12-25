@@ -51,7 +51,8 @@ private val BLOCKS = listOf("limit", "apps", "week")
 
 /** Speed and the limit are asked for often; the applications and days only this often. */
 private const val QUICK_MS = 3_000L
-private const val FULL_MS = 15_500L
+/** Over Android's 15 seconds: asked oftener, its counters stop refreshing. */
+private const val FULL_MS = 16_500L
 private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF.toInt(), 0xFFFFB020.toInt())
 
 private val wifiIo = Executors.newSingleThreadExecutor()
