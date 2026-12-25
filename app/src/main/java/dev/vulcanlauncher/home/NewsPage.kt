@@ -10,6 +10,7 @@ import android.text.format.DateUtils
 import android.util.LruCache
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -75,6 +76,9 @@ fun MainActivity.buildNewsPage(): NowPanel {
         }
     val status = text(getString(R.string.news_loading), 14f, quiet)
     var expanded = false
+    // Unfolded (or a tablet): the lead and the summary stay put and only the list scrolls. A phone held sideways is
+    // wide too, but too low for that.
+    val wide = resources.configuration.run { screenWidthDp >= 600 && screenHeightDp >= 600 }
 
     fun open(id: String?) {
         val intent =
@@ -86,14 +90,18 @@ fun MainActivity.buildNewsPage(): NowPanel {
         runCatching { startActivity(intent) }
     }
 
-    /** The story's picture; [height] 0 is half its width. */
+    /** The story's picture; [height] 0 is half its width, a little less when the summary has to fit under it. */
     fun picture(story: Story, width: Int, height: Int, corner: Float): ImageView =
         object : ImageView(this) {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(
                     w,
                     if (height > 0) h
-                    else View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(w) / 2, View.MeasureSpec.EXACTLY),
+                    else
+                        View.MeasureSpec.makeMeasureSpec(
+                            View.MeasureSpec.getSize(w) * (if (wide) 5 else 6) / 12,
+                            View.MeasureSpec.EXACTLY,
+                        ),
                 )
         }.apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -187,16 +195,18 @@ fun MainActivity.buildNewsPage(): NowPanel {
                     addView(toggle, LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()))
                 },
             )
+            val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            addView(if (wide) ScrollView(context).apply { addView(items) } else items)
             stories.forEachIndexed { i, story ->
                 if (i > 0)
-                    addView(
+                    items.addView(
                         View(context).apply { setBackgroundColor(ink and 0xFFFFFF or 0x2E000000) },
                         LinearLayout.LayoutParams(-1, maxOf(1, (dp / 2).toInt())).apply {
                             topMargin = pad * 3 / 4
                             bottomMargin = pad * 5 / 8
                         },
                     )
-                addView(
+                items.addView(
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(lines(story.title, 16f, 2, medium = true))
@@ -290,15 +300,22 @@ fun MainActivity.buildNewsPage(): NowPanel {
         val lead = hero(stories.first())
         val summary = summarised.takeIf { it.isNotEmpty() }?.let(::summaries)
         val rows = stories.drop(1).map(::row)
-        // Unfolded: the lead and the list on the left, the summary on the right; without one, the list moves there.
-        if (resources.configuration.screenWidthDp >= 600) {
-            val left = if (summary != null) listOf(lead) + rows else listOf(lead)
-            val right = if (summary != null) listOf(summary) else rows
+        if (wide) {
+            val scrolling =
+                ScrollView(this).apply {
+                    clipToPadding = false
+                    setPadding(0, 0, 0, insets.bottom + pad)
+                    addView(column(rows))
+                }
             body.addView(
                 LinearLayout(this).apply {
-                    addView(column(left), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad * 3 / 4 })
-                    addView(column(right), LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(
+                        column(listOfNotNull(lead, summary)).apply { setPadding(0, 0, 0, insets.bottom + pad / 4) },
+                        LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = pad * 3 / 4 },
+                    )
+                    addView(scrolling, LinearLayout.LayoutParams(0, -1, 1f))
                 },
+                LinearLayout.LayoutParams(-1, -1),
             )
         } else (listOfNotNull(lead, summary) + rows).forEach(body::addView)
     }
@@ -367,7 +384,11 @@ fun MainActivity.buildNewsPage(): NowPanel {
         },
     )
     list.addView(bar)
-    list.addView(body.apply { setPadding(pad, 0, pad, 0) })
+    body.setPadding(pad, 0, pad, 0)
+    if (wide) {
+        list.setPadding(0, pad / 2, 0, 0)
+        list.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+    } else list.addView(body)
     show()
     load()
 
@@ -380,11 +401,18 @@ fun MainActivity.buildNewsPage(): NowPanel {
             if (viewBlur) semBlur((maxOf(glass.blur, 24) * 2 * dp).toInt(), tint, 0f)
         }
         isClickable = true
-        addView(
-            ScrollView(context).apply {
+        if (wide) addView(
+            FrameLayout(context).apply {
                 setPadding(0, insets.top, 0, 0)
-                addView(list)
+                addView(list, -1, -1)
             },
         )
+        else
+            addView(
+                ScrollView(context).apply {
+                    setPadding(0, insets.top, 0, 0)
+                    addView(list)
+                },
+            )
     }
 }
