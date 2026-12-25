@@ -16,6 +16,7 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.model.glassPartsText
 import dev.vulcanlauncher.model.glassStyle
+import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.text
 import kotlin.math.roundToInt
@@ -93,6 +94,11 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
             },
         )
     }
+    if (part == null) body.addView(
+        listItem(null, getString(R.string.wallpaper_saturation_title), getString(R.string.wallpaper_saturation_info)) {
+            chooseWallpaper()
+        },
+    )
     if (part == null) body.addView(
         visualCardGrid(
             theme.values.map { VisualCardItem(themeName(theme, it), GlassSwatch(GLASS_THEMES[it], dp)) },

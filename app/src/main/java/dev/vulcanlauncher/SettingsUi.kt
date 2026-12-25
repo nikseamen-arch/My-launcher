@@ -76,6 +76,7 @@ import dev.vulcanlauncher.settings.colorsLink
 import dev.vulcanlauncher.settings.colorsPage
 import dev.vulcanlauncher.settings.confirmRestoreFile
 import dev.vulcanlauncher.settings.contributorsPage
+import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.settings.dockAfterLaunchRow
 import dev.vulcanlauncher.settings.dockBackgroundRow
 import dev.vulcanlauncher.settings.dockIconsLayoutRow
@@ -394,6 +395,7 @@ class SettingsActivity : VulcanActivity() {
                     .onSuccess { toast(R.string.backup_saved) }
                     .onFailure { toast(R.string.backup_failed, it.message) }
             MainActivity.REQ_RESTORE -> confirmRestoreFile(uri)
+            MainActivity.REQ_WALLPAPER -> wallpaperPicked(uri)
             MainActivity.REQ_BACKUP_FOLDER ->
                 runCatching { store.setBackupFolder(uri) }
                     .onFailure { toast(R.string.backup_folder_failed) }

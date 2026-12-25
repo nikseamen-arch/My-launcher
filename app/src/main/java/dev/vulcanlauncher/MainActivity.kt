@@ -187,6 +187,7 @@ class MainActivity : VulcanActivity() {
         const val REQ_VOICE = 12
         const val REQ_SAVE_APK = 13
         const val REQ_BACKUP_FOLDER = 14
+        const val REQ_WALLPAPER = 15
         /** The live launcher activity, for the on-device check (androidTest/DeviceCheck). */
         var running: java.lang.ref.WeakReference<MainActivity>? = null
         private val autoBackupWorker =

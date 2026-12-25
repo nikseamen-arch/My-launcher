@@ -8,6 +8,7 @@ Most permissions below stay **off until you turn on the feature that needs them*
 
 | What it's for | When it's used | Android permission |
 |---|---|---|
+| **Wallpaper and saturation**: setting a picture you picked as the wallpaper. | Always available. Granted at install; used only when you tap Set. | `SET_WALLPAPER` |
 | Opening the notification shade or quick settings with a gesture (swipe down, by default). | Always available. Granted at install. | `EXPAND_STATUS_BAR` |
 | **Uninstall** in an app's long-press menu. It only opens Android's own uninstall prompt, which you confirm. | Always available. Granted at install. | `REQUEST_DELETE_PACKAGES` |
 | Notification dots and counts on icons, notifications in the long-press menu, and music controls on the Now page. Notifications are counted in memory and never saved. | **Off** until you turn it on in Settings → Permissions. | Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) |
