@@ -13,8 +13,10 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
+import dev.vulcanlauncher.VulcanActivity
 import dev.vulcanlauncher.model.AI_BATCH
 import dev.vulcanlauncher.model.AI_MODEL_GPT
 import dev.vulcanlauncher.model.AI_MODEL_LLAMA
@@ -41,6 +43,7 @@ import dev.vulcanlauncher.model.releaseApps
 import dev.vulcanlauncher.model.smartCat
 import dev.vulcanlauncher.model.smartCategory
 import dev.vulcanlauncher.model.smartGroups
+import dev.vulcanlauncher.model.smartOffer
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.listItem
@@ -55,6 +58,10 @@ private const val MANUAL = "smartManual"
 private const val NAMES = "smartNames"
 private const val UNDO = "smartUndo"
 private const val AI_CACHE = "smartAi"
+private const val SINCE = "smartSince"
+private const val ASKED = "smartAsked"
+private const val NO_ASK = "smartNoAsk"
+private var offering = false
 const val SMART_KEEP_FOLDERS_OFF = "smartResort"
 const val SMART_KEEP_IN_DRAWER = "smartKeepInDrawer"
 
@@ -87,17 +94,17 @@ private val TITLES =
         SmartCat.TOOLS to R.string.cat_tools,
     )
 
-private fun SettingsActivity.json(key: String) =
+private fun VulcanActivity.json(key: String) =
     runCatching { JSONObject(store.data.getString(key, "{}")!!) }.getOrElse { JSONObject() }
 
-private fun SettingsActivity.put(key: String, name: String, value: String) =
+private fun VulcanActivity.put(key: String, name: String, value: String) =
     store.data.edit().putString(key, json(key).put(name, value).toString()).apply()
 
-private fun SettingsActivity.folderName(cat: SmartCat) =
+private fun VulcanActivity.folderName(cat: SmartCat) =
     json(NAMES).optString(cat.id).ifEmpty { getString(TITLES.getValue(cat)) }
 
 /** Each shown app and its category (null: not known), without the ones the user left out. */
-private fun SettingsActivity.classified(): List<Pair<App, SmartCat?>> {
+private fun VulcanActivity.classified(): List<Pair<App, SmartCat?>> {
     // Apps whose intent filters say what they are, for those nothing else places.
     fun role(cat: Int, vararg intents: Intent) =
         intents.flatMap { packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName to cat }
@@ -142,7 +149,7 @@ private fun SettingsActivity.classified(): List<Pair<App, SmartCat?>> {
         }
 }
 
-private fun SettingsActivity.on(key: String) = store.data.getBoolean(key, false)
+private fun VulcanActivity.on(key: String) = store.data.getBoolean(key, false)
 
 private fun SettingsActivity.switchRow(title: Int, info: Int, on: Boolean, change: (Boolean) -> Unit) =
     Toggle(this, on).let { toggle ->
@@ -167,6 +174,9 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
             switchRow(R.string.smart_protect, R.string.smart_protect_info, !on(SMART_KEEP_FOLDERS_OFF)) {
                 store.data.edit().putBoolean(SMART_KEEP_FOLDERS_OFF, !it).apply()
                 refresh()
+            },
+            switchRow(R.string.smart_ask_new, R.string.smart_ask_new_info, !on(NO_ASK)) {
+                store.data.edit().putBoolean(NO_ASK, !it).apply()
             },
             switchRow(R.string.smart_keep, R.string.smart_keep_info, on(SMART_KEEP_IN_DRAWER)) {
                 store.data.edit().putBoolean(SMART_KEEP_IN_DRAWER, it).apply()
@@ -559,5 +569,68 @@ private fun SettingsActivity.takeFromNews() {
         prefs.value = got.getString("value").orEmpty()
         prefs.model = got.getString("model").orEmpty().ifEmpty { AI_MODEL_LLAMA }
         check(prefs)
+    }
+}
+
+/**
+ * The drawer is open: offers a folder for one app installed since this was first looked at. Each app is asked about
+ * once. Only what the phone already knows is used; the AI is never asked from here.
+ */
+fun MainActivity.offerNewAppFolder() {
+    if (offering || on(NO_ASK) || !drawer.visible) return
+    val since =
+        store.data.getString(SINCE, null)?.toLongOrNull()
+            ?: run {
+                store.data.edit().putString(SINCE, System.currentTimeMillis().toString()).apply()
+                return
+            }
+    val asked = json(ASKED)
+    fun mark(a: App) = "${a.key}@${a.info.firstInstallTime}"
+    val fresh = repo.apps.values.filter { it.info.firstInstallTime > since && !asked.has(mark(it)) }
+    if (fresh.isEmpty()) return
+    val all = classified()
+    val groups = store.groups()
+    val foldered = groups.filter { it.type == GroupType.FOLDER }.flatMap { it.apps }.toSet()
+    for (app in fresh) {
+        val cat = all.firstOrNull { it.first.key == app.key }?.second ?: continue
+        if (app.key in foldered) continue
+        val peers = all.filter { it.second == cat && it.first.key != app.key }.map { it.first.key }.toSet()
+        val offer = smartOffer(folderName(cat), peers, groups) ?: continue
+        put(ASKED, mark(app), "1")
+        offering = true
+        val name = repo.label(app)
+        val message =
+            if (offer.exists) getString(R.string.smart_offer_add, name, offer.folder)
+            else
+                getString(
+                    R.string.smart_offer_new,
+                    offer.folder,
+                    (listOf(name) + offer.with.mapNotNull { repo.app(it) }.map { repo.label(it) }).joinToString(),
+                )
+        dialog()
+            .setMessage(message)
+            .setPositiveButton(R.string.smart_yes) { _, _ ->
+                val now = store.groups()
+                saveGroups(
+                    if (offer.exists)
+                        now.map {
+                            if (it.type == GroupType.FOLDER && it.name == offer.folder)
+                                it.copy(apps = (it.apps + app.key).distinct())
+                            else it
+                        }
+                    else
+                        now +
+                            Group(
+                                offer.folder,
+                                GroupType.FOLDER,
+                                listOf(app.key) + offer.with,
+                                keepInDrawer = on(SMART_KEEP_IN_DRAWER),
+                            ),
+                )
+            }
+            .setNegativeButton(R.string.smart_no, null)
+            .setOnDismissListener { offering = false }
+            .show()
+        return
     }
 }

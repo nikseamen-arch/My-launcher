@@ -90,6 +90,7 @@ import dev.vulcanlauncher.settings.editAllTab
 import dev.vulcanlauncher.settings.editGroup
 import dev.vulcanlauncher.settings.hideAppsMenu
 import dev.vulcanlauncher.settings.newGroup
+import dev.vulcanlauncher.settings.offerNewAppFolder
 import dev.vulcanlauncher.settings.saveGroups
 import dev.vulcanlauncher.settings.withWorkSlot
 import dev.vulcanlauncher.showSettings
@@ -1279,6 +1280,8 @@ class Drawer(private val a: MainActivity) {
     internal fun prepare() {
         // Not while it's open and at rest; a close still animating is fair game, so the next open lands at the top.
         if (visible && motion.progress >= 1f) return
+        // Once it has had time to open: a folder for a newly installed app is offered over it.
+        a.later(700) { a.offerNewAppFolder() }
         if (search.text.isNotEmpty()) search.text.clear()
         // A close cut short by this open never reached gone(): what it resets is reset here.
         closed(release = false)

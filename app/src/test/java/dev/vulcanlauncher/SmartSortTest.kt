@@ -4,8 +4,10 @@ import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
 import dev.vulcanlauncher.model.SMART_SKIP
 import dev.vulcanlauncher.model.SmartCat
+import dev.vulcanlauncher.model.SmartOffer
 import dev.vulcanlauncher.model.releaseApps
 import dev.vulcanlauncher.model.smartCat
+import dev.vulcanlauncher.model.smartOffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -26,5 +28,13 @@ class SmartSortTest {
         val folders =
             listOf(Group("A", GroupType.FOLDER, listOf("1")), Group("B", GroupType.FOLDER, listOf("2", "3")))
         assertEquals(listOf(Group("B", GroupType.FOLDER, listOf("3"))), releaseApps(folders, setOf("1", "2")))
+    }
+
+    @Test
+    fun newAppOffers() {
+        val mine = listOf(Group("Банки", GroupType.FOLDER, listOf("1", "2", "9")))
+        assertEquals(SmartOffer("Банки", true), smartOffer("Финансы", setOf("1", "2"), mine))
+        assertEquals(SmartOffer("Финансы", false, listOf("3")), smartOffer("Финансы", setOf("1", "3"), mine))
+        assertNull(smartOffer("Финансы", emptySet(), mine))
     }
 }

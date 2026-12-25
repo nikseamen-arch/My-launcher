@@ -136,3 +136,29 @@ fun releaseApps(groups: List<Group>, sorted: Set<String>): List<Group> =
         if (g.type != GroupType.FOLDER || g.apps.none { it in sorted }) g
         else g.copy(apps = g.apps.filter { it !in sorted }).takeIf { it.apps.isNotEmpty() }
     }
+
+/** Where a newly installed app is offered: into [folder] ([exists]), or a new one with the loose apps [with] it. */
+data class SmartOffer(val folder: String, val exists: Boolean, val with: List<String> = emptyList())
+
+/**
+ * For an app of the category called [name], whose other apps are [peers]: the folder of that name, else the folder
+ * that is mostly this category (two or more of them), else a new folder when another app of it is loose. null: ask
+ * nothing.
+ */
+fun smartOffer(name: String, peers: Set<String>, groups: List<Group>): SmartOffer? {
+    val folders = groups.filter { it.type == GroupType.FOLDER }
+    folders
+        .firstOrNull { it.name == name }
+        ?.let {
+            return SmartOffer(it.name, true)
+        }
+    folders
+        .map { f -> f to f.apps.count { it in peers } }
+        .filter { (f, n) -> n >= 2 && n * 2 > f.apps.size }
+        .maxByOrNull { it.second }
+        ?.let {
+            return SmartOffer(it.first.name, true)
+        }
+    val loose = peers - folders.flatMap { it.apps }.toSet()
+    return if (loose.isEmpty()) null else SmartOffer(name, false, loose.toList())
+}

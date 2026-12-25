@@ -1647,4 +1647,10 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="smart_checking">Проверяю…</string>
     <string name="smart_asking">AI уточняет оставшиеся приложения…</string>
     <string name="smart_ai_failed">AI не ответил (%1$s). Показано то, что распознал телефон.</string>
+    <string name="smart_ask_new">Спрашивать о новых приложениях</string>
+    <string name="smart_ask_new_info">Окно появится при открытии меню приложений</string>
+    <string name="smart_offer_add">Поместить «%1$s» в папку «%2$s»?</string>
+    <string name="smart_offer_new">Создать папку «%1$s»: %2$s?</string>
+    <string name="smart_yes">Да</string>
+    <string name="smart_no">Нет</string>
 </resources>

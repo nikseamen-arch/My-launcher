@@ -1586,4 +1586,10 @@
     <string name="smart_checking">Checking…</string>
     <string name="smart_asking">AI is placing the remaining apps…</string>
     <string name="smart_ai_failed">AI did not answer (%1$s). Showing what the phone knows.</string>
+    <string name="smart_ask_new">Offer a folder for new apps</string>
+    <string name="smart_ask_new_info">Asked when you open the app list</string>
+    <string name="smart_offer_add">Put “%1$s” into the folder “%2$s”?</string>
+    <string name="smart_offer_new">Create the folder “%1$s” with: %2$s?</string>
+    <string name="smart_yes">Yes</string>
+    <string name="smart_no">No</string>
 </resources>
