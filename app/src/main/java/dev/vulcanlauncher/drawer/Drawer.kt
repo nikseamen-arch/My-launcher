@@ -825,7 +825,11 @@ class Drawer(private val a: MainActivity) {
                         // nothing.
                         (grid.parent as? View)?.takeIf { ev.y >= it.top && ev.y < it.bottom }?.let { tabAnim?.end() }
                     }
-                    return super.dispatchTouchEvent(ev)
+                    val tap = tappedOutsideSearch(ev)
+                    val handled = super.dispatchTouchEvent(ev)
+                    // After the children: what was tapped still gets its click.
+                    if (tap) hideKeyboard()
+                    return handled
                 }
             }
             .apply {
@@ -1360,6 +1364,35 @@ class Drawer(private val a: MainActivity) {
             search.setSelection(text.length)
         }
         motion.openNow()
+    }
+
+    private var tapX = 0f
+    private var tapY = 0f
+    private var tapping = false
+
+    /** True on the lift of a finger that tapped, not dragged or held, anywhere but the search bar with search live. */
+    private fun tappedOutsideSearch(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                tapX = ev.rawX
+                tapY = ev.rawY
+                tapping =
+                    search.hasFocus() &&
+                        !android.graphics.Rect()
+                            .also { searchBar.getGlobalVisibleRect(it) }
+                            .contains(ev.rawX.toInt(), ev.rawY.toInt())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop
+                if (kotlin.math.hypot(ev.rawX - tapX, ev.rawY - tapY) > slop) tapping = false
+            }
+            MotionEvent.ACTION_CANCEL,
+            MotionEvent.ACTION_POINTER_DOWN -> tapping = false
+            MotionEvent.ACTION_UP ->
+                return tapping &&
+                    ev.eventTime - ev.downTime < android.view.ViewConfiguration.getLongPressTimeout()
+        }
+        return false
     }
 
     /** Puts the keyboard away and takes the focus off search, as Launcher3's ExtendedEditText.hideKeyboard. */
