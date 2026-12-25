@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Resizing a widget is smooth: the frame follows the finger and the widget glides to each new size.
 - Smart folders: your own categories, and merging two categories.
 - Opening the app list offers a folder for a newly installed app (switch on the Smart folders page).
 - Smart folders can ask your Cloudflare AI about apps the phone can't place (new INTERNET permission; Offline switch, daily limit, settings taken from Premium News).

@@ -130,7 +130,7 @@ class WidgetFlow(private val a: MainActivity) {
                 // The frame outlives a rebuild, so this is checked against the view and not home's lifetime.
                 if (ol == 0 && or == 0 && ot == 0 && ob == 0)
                     hv.post { if (hv.isAttachedToWindow && !a.isDestroyed) reportSize(hv, d) }
-                else reportSize(hv, d)
+                else sizeChanged(hv, d)
             }
         }
         roundCorners(hv, a.looks.int("widgetRadius") * a.dp)
@@ -165,6 +165,20 @@ class WidgetFlow(private val a: MainActivity) {
         } finally {
             android.os.StrictMode.setThreadPolicy(policy)
         }
+    }
+
+    private val sizeWaiting = java.util.WeakHashMap<AppWidgetHostView, Runnable>()
+
+    /**
+     * While resize handles are up the widget's app is told once the size rests: told at every step, it redrew itself
+     * under the finger and the drag stuttered.
+     */
+    private fun sizeChanged(hv: AppWidgetHostView, d: Rect) {
+        sizeWaiting.remove(hv)?.let(hv::removeCallbacks)
+        if (a.overlays.panel?.view !is ResizeFrame) return reportSize(hv, d)
+        val report = Runnable { if (hv.isAttachedToWindow && !a.isDestroyed) reportSize(hv, d) }
+        sizeWaiting[hv] = report
+        hv.postDelayed(report, 350)
     }
 
     /** Tells the widget the room it has inside its padding, in dp. [d]: Android's own widget padding. */
