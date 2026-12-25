@@ -26,6 +26,7 @@ import dev.vulcanlauncher.model.CAT_FINANCE
 import dev.vulcanlauncher.model.CAT_HEALTH
 import dev.vulcanlauncher.model.CAT_SHOPPING
 import dev.vulcanlauncher.model.CAT_TOOLS
+import dev.vulcanlauncher.model.CUSTOM_CAT
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
 import dev.vulcanlauncher.model.SMART_FOLDERS
@@ -39,6 +40,7 @@ import dev.vulcanlauncher.model.aiRequest
 import dev.vulcanlauncher.model.aiResults
 import dev.vulcanlauncher.model.groups
 import dev.vulcanlauncher.model.groupsToJson
+import dev.vulcanlauncher.model.mergedCat
 import dev.vulcanlauncher.model.releaseApps
 import dev.vulcanlauncher.model.smartCat
 import dev.vulcanlauncher.model.smartCategory
@@ -61,6 +63,8 @@ private const val AI_CACHE = "smartAi"
 private const val SINCE = "smartSince"
 private const val ASKED = "smartAsked"
 private const val NO_ASK = "smartNoAsk"
+private const val CUSTOM = "smartCustom"
+private const val MERGED = "smartMerged"
 private var offering = false
 const val SMART_KEEP_FOLDERS_OFF = "smartResort"
 const val SMART_KEEP_IN_DRAWER = "smartKeepInDrawer"
@@ -100,11 +104,24 @@ private fun VulcanActivity.json(key: String) =
 private fun VulcanActivity.put(key: String, name: String, value: String) =
     store.data.edit().putString(key, json(key).put(name, value).toString()).apply()
 
-private fun VulcanActivity.folderName(cat: SmartCat) =
-    json(NAMES).optString(cat.id).ifEmpty { getString(TITLES.getValue(cat)) }
+private fun VulcanActivity.strings(key: String): Map<String, String> {
+    val o = json(key)
+    return o.keys().asSequence().associateWith { o.optString(it) }
+}
+
+private fun VulcanActivity.folderName(id: String) =
+    json(NAMES).optString(id).ifEmpty {
+        SmartCat.of(id)?.let { getString(TITLES.getValue(it)) } ?: json(CUSTOM).optString(id)
+    }
+
+/** Every category offered: the built-in ones and the user's, without those merged into another. */
+private fun VulcanActivity.categories(): List<String> {
+    val merged = strings(MERGED)
+    return (SmartCat.entries.map { it.id } + strings(CUSTOM).keys.sorted()).filter { it !in merged }
+}
 
 /** Each shown app and its category (null: not known), without the ones the user left out. */
-private fun VulcanActivity.classified(): List<Pair<App, SmartCat?>> {
+private fun VulcanActivity.classified(): List<Pair<App, String?>> {
     // Apps whose intent filters say what they are, for those nothing else places.
     fun role(cat: Int, vararg intents: Intent) =
         intents.flatMap { packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName to cat }
@@ -126,6 +143,8 @@ private fun VulcanActivity.classified(): List<Pair<App, SmartCat?>> {
             .toMap() // the first role listed wins
     val manual = json(MANUAL)
     val ai = json(AI_CACHE)
+    val custom = strings(CUSTOM)
+    val merged = strings(MERGED)
     // Hidden and Private Space apps stay out, as they do out of All apps.
     val hidden = home.repo.spaces.hidden
     return home.repo.apps.values
@@ -145,7 +164,12 @@ private fun VulcanActivity.classified(): List<Pair<App, SmartCat?>> {
                     info.flags and ApplicationInfo.FLAG_SYSTEM != 0,
                 )
             val own = manual.optString(a.key).ifEmpty { null }
-            a to (smartCat(own, a.pkg, guess) ?: SmartCat.of(ai.optString(a.pkg)))
+            // A choice of a category since deleted counts as none.
+            val kept = own?.takeUnless { it.startsWith(CUSTOM_CAT) && it !in custom }
+            val id =
+                if (kept != null && kept in custom) kept
+                else (smartCat(kept, a.pkg, guess) ?: SmartCat.of(ai.optString(a.pkg)))?.id
+            a to id?.let { mergedCat(it, merged) }
         }
 }
 
@@ -207,7 +231,7 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
     val foldered = groups.filter { it.type == GroupType.FOLDER }.flatMap { it.apps }.toSet()
     val offered = if (on(SMART_KEEP_FOLDERS_OFF)) all else all.filter { it.first.key !in foldered }
     val byCat = offered.groupBy { it.second }.mapValues { (_, l) -> l.map { it.first } }
-    fun row(title: String, apps: List<App>, cat: SmartCat?, note: String? = null) =
+    fun row(title: String, apps: List<App>, cat: String?, note: String? = null) =
         listItem(
             groupIcon(apps.map { it.key }),
             "$title · ${apps.size}",
@@ -231,7 +255,7 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
         )
     }
     val rows =
-        SmartCat.entries.mapNotNull { cat ->
+        categories().mapNotNull { cat ->
             val apps = byCat[cat] ?: return@mapNotNull null
             val exists = groups.any { it.type == GroupType.FOLDER && it.name == folderName(cat) }
             // A new folder needs two apps; one alone stays in the list.
@@ -246,6 +270,12 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
             },
         )
     if (rows.isNotEmpty()) panel(list, getString(R.string.smart_preview), rows)
+    button(R.string.smart_new_category) { newCategory(null) }
+    if (strings(MERGED).isNotEmpty())
+        button(R.string.smart_unmerge) {
+            store.data.edit().remove(MERGED).apply()
+            refresh()
+        }
     byCat[null]?.let { panel(list, getString(R.string.smart_unknown), listOf(row(getString(R.string.smart_unknown), it, null))) }
     if (rows.isNotEmpty())
         button(R.string.smart_apply) {
@@ -262,49 +292,107 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
     }
 }
 
-/** The apps of one proposed folder: tap one to move it elsewhere; the folder can be renamed. */
-private fun SettingsActivity.editProposal(title: String, apps: List<App>, cat: SmartCat?) {
+/** The apps of one proposed folder: tap one to move it elsewhere; the category itself can be changed. */
+private fun SettingsActivity.editProposal(title: String, apps: List<App>, cat: String?) {
     sheet()
         .setTitle(title)
         .setItems(apps.map { home.repo.label(it) }.toTypedArray()) { _, i -> moveApp(apps[i]) }
-        .apply { if (cat != null) setNeutralButton(R.string.smart_rename) { _, _ -> renameCategory(cat) } }
+        .apply { if (cat != null) setNeutralButton(R.string.smart_edit) { _, _ -> editCategory(cat) } }
         .setNegativeButton(R.string.cancel, null)
         .show()
 }
 
+private fun SettingsActivity.editCategory(cat: String) {
+    val own = cat.startsWith(CUSTOM_CAT)
+    val actions =
+        listOfNotNull(
+            getString(R.string.smart_rename),
+            getString(R.string.smart_merge),
+            if (own) getString(R.string.smart_delete) else null,
+        )
+    sheet()
+        .setTitle(folderName(cat))
+        .setItems(actions.toTypedArray()) { _, i ->
+            when (i) {
+                0 -> renameCategory(cat)
+                1 -> mergeCategory(cat)
+                else -> {
+                    val all = json(CUSTOM).apply { remove(cat) }
+                    val merged = json(MERGED)
+                    strings(MERGED).filter { it.value == cat }.keys.forEach { merged.remove(it) }
+                    store.data.edit().putString(CUSTOM, all.toString()).putString(MERGED, merged.toString()).apply()
+                    refresh()
+                }
+            }
+        }
+        .show()
+}
+
+private fun SettingsActivity.mergeCategory(cat: String) {
+    val targets = categories() - cat
+    sheet()
+        .setTitle(getString(R.string.smart_merge_title, folderName(cat)))
+        .setItems(targets.map { folderName(it) }.toTypedArray()) { _, i ->
+            put(MERGED, cat, targets[i])
+            refresh()
+        }
+        .show()
+}
+
 private fun SettingsActivity.moveApp(app: App) {
-    val cats = SmartCat.entries
-    val labels = cats.map { folderName(it) } + getString(R.string.smart_skip) + getString(R.string.smart_auto)
+    val cats = categories()
+    val labels =
+        cats.map { folderName(it) } +
+            getString(R.string.smart_new_category) +
+            getString(R.string.smart_skip) +
+            getString(R.string.smart_auto)
     sheet()
         .setTitle(home.repo.label(app))
         .setItems(labels.toTypedArray()) { _, i ->
-            if (i <= cats.size) put(MANUAL, app.key, cats.getOrNull(i)?.id ?: SMART_SKIP)
-            else {
-                val all = json(MANUAL).apply { remove(app.key) }
-                store.data.edit().putString(MANUAL, all.toString()).apply()
+            when (i - cats.size) {
+                0 -> newCategory(app)
+                1 -> put(MANUAL, app.key, SMART_SKIP)
+                2 -> {
+                    val all = json(MANUAL).apply { remove(app.key) }
+                    store.data.edit().putString(MANUAL, all.toString()).apply()
+                }
+                else -> put(MANUAL, app.key, cats[i])
             }
             refresh()
         }
         .show()
 }
 
-private fun SettingsActivity.renameCategory(cat: SmartCat) {
-    val field = EditText(this).apply { setText(folderName(cat)) }
+/** Asks for a folder name; [ok] gets one no other category has. */
+private fun SettingsActivity.askName(title: Int, current: String, cat: String?, ok: (String) -> Unit) {
+    val field = EditText(this).apply { setText(current) }
     dialog()
-        .setTitle(R.string.smart_rename)
+        .setTitle(title)
         .setView(field)
         .setPositiveButton(R.string.ok) { _, _ ->
             val name = field.text.toString().trim()
-            val taken = SmartCat.entries.any { it != cat && folderName(it).equals(name, ignoreCase = true) }
-            if (taken) toast(R.string.group_exists)
-            else {
-                put(NAMES, cat.id, name)
-                refresh()
-            }
+            val taken = categories().any { it != cat && folderName(it).equals(name, ignoreCase = true) }
+            if (taken) toast(R.string.group_exists) else if (name.isNotEmpty()) ok(name)
         }
         .setNegativeButton(R.string.cancel, null)
         .show()
 }
+
+private fun SettingsActivity.renameCategory(cat: String) =
+    askName(R.string.smart_rename, folderName(cat), cat) {
+        put(NAMES, cat, it)
+        refresh()
+    }
+
+/** A category of the user's own, with [app] moved into it; without one it is filled from the other folders. */
+private fun SettingsActivity.newCategory(app: App?) =
+    askName(R.string.smart_new_category, "", null) { name ->
+        val id = CUSTOM_CAT + System.currentTimeMillis()
+        put(CUSTOM, id, name)
+        if (app != null) put(MANUAL, app.key, id)
+        else toast(R.string.smart_new_category_hint)
+        refresh()
+    }
 
 private fun SettingsActivity.applySmart(byName: Map<String, List<String>>) {
     val before = store.groups()
@@ -342,7 +430,7 @@ private fun SettingsActivity.undoSmart() {
 }
 
 /** Sends the apps nothing on the phone could place, if the AI may be used; their places are cached. */
-private fun SettingsActivity.askAi(all: List<Pair<App, SmartCat?>>) {
+private fun SettingsActivity.askAi(all: List<Pair<App, String?>>) {
     if (asking != 0) return
     val cache = json(AI_CACHE)
     val apps =

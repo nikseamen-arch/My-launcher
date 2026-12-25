@@ -1653,4 +1653,11 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="smart_offer_new">Создать папку «%1$s»: %2$s?</string>
     <string name="smart_yes">Да</string>
     <string name="smart_no">Нет</string>
+    <string name="smart_edit">Изменить категорию</string>
+    <string name="smart_merge">Объединить с…</string>
+    <string name="smart_merge_title">Куда объединить «%1$s»</string>
+    <string name="smart_delete">Удалить категорию</string>
+    <string name="smart_new_category">Новая категория</string>
+    <string name="smart_new_category_hint">Теперь нажмите на приложение и перенесите его в новую категорию</string>
+    <string name="smart_unmerge">Разъединить объединённые</string>
 </resources>

@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Smart folders: your own categories, and merging two categories.
 - Opening the app list offers a folder for a newly installed app (switch on the Smart folders page).
 - Smart folders can ask your Cloudflare AI about apps the phone can't place (new INTERNET permission; Offline switch, daily limit, settings taken from Premium News).
 - Smart folders (Settings): sorts apps by purpose on the phone, with a preview, per-app correction and undo. Replaces "Suggest folders".

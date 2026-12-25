@@ -1592,4 +1592,11 @@
     <string name="smart_offer_new">Create the folder “%1$s” with: %2$s?</string>
     <string name="smart_yes">Yes</string>
     <string name="smart_no">No</string>
+    <string name="smart_edit">Change category</string>
+    <string name="smart_merge">Merge with…</string>
+    <string name="smart_merge_title">Merge “%1$s” into</string>
+    <string name="smart_delete">Delete category</string>
+    <string name="smart_new_category">New category</string>
+    <string name="smart_new_category_hint">Now tap an app and move it into the new category</string>
+    <string name="smart_unmerge">Undo merges</string>
 </resources>

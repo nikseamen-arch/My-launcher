@@ -162,3 +162,17 @@ fun smartOffer(name: String, peers: Set<String>, groups: List<Group>): SmartOffe
     val loose = peers - folders.flatMap { it.apps }.toSet()
     return if (loose.isEmpty()) null else SmartOffer(name, false, loose.toList())
 }
+
+/** A category the user made; its stored id. Only the user puts apps in it. */
+const val CUSTOM_CAT = "custom:"
+
+/** The category [id] ends up in after the merges in [merged] (from id to id); a loop stops where it closes. */
+fun mergedCat(id: String, merged: Map<String, String>): String {
+    val seen = hashSetOf(id)
+    var at = id
+    while (true) {
+        val next = merged[at] ?: return at
+        if (!seen.add(next)) return at
+        at = next
+    }
+}

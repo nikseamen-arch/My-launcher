@@ -5,6 +5,7 @@ import dev.vulcanlauncher.model.GroupType
 import dev.vulcanlauncher.model.SMART_SKIP
 import dev.vulcanlauncher.model.SmartCat
 import dev.vulcanlauncher.model.SmartOffer
+import dev.vulcanlauncher.model.mergedCat
 import dev.vulcanlauncher.model.releaseApps
 import dev.vulcanlauncher.model.smartCat
 import dev.vulcanlauncher.model.smartOffer
@@ -36,5 +37,12 @@ class SmartSortTest {
         assertEquals(SmartOffer("Банки", true), smartOffer("Финансы", setOf("1", "2"), mine))
         assertEquals(SmartOffer("Финансы", false, listOf("3")), smartOffer("Финансы", setOf("1", "3"), mine))
         assertNull(smartOffer("Финансы", emptySet(), mine))
+    }
+
+    @Test
+    fun mergesAreFollowed() {
+        assertEquals("c", mergedCat("a", mapOf("a" to "b", "b" to "c")))
+        assertEquals("a", mergedCat("a", emptyMap()))
+        assertEquals("b", mergedCat("a", mapOf("a" to "b", "b" to "a")))
     }
 }
