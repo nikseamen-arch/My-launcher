@@ -1424,6 +1424,7 @@
     <string name="nowPage_cards">Cards</string>
     <string name="now_content">Page content</string>
     <string name="now_content_info">News needs Premium News 1.8.0 or later; without it the page shows cards.</string>
+    <string name="news_new">New</string>
     <string name="news_title">News</string>
     <string name="news_all">All</string>
     <string name="news_ai_summary">AI SUMMARY · top stories</string>

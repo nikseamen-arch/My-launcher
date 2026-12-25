@@ -11,6 +11,8 @@ data class Story(
     val published: Long,
     val summary: String,
     val description: String,
+    /** Null from a Premium News that doesn't say (before 1.9.0): then nothing is marked. */
+    val read: Boolean? = null,
 )
 
 /** The stories in the provider's JSON; anything unreadable is no stories. */
@@ -26,6 +28,7 @@ fun parseFeed(json: String?): List<Story> = runCatching {
             published = o.optLong("published"),
             summary = o.optString("summary"),
             description = o.optString("description"),
+            read = if (o.has("read")) o.optBoolean("read") else null,
         )
     }
 }

@@ -38,6 +38,12 @@ private const val NEWS_PACKAGE = "com.premiumnews.reader"
 private const val NEWS_ACTIVITY = "com.premiumnews.dashboard.MainActivity"
 private const val NEWS_EXTRA_ID = "news_id"
 private const val NEWS_EXTRA_FROM_LAUNCHER = "from_launcher"
+
+/** Premium News 1.9.0: a story in a see-through window at the place it's given, over this page. */
+private const val NEWS_WINDOW = "com.premiumnews.dashboard.LauncherReaderActivity"
+
+/** The mark of a story not read yet, the blue Premium News uses for it. */
+private const val NEW_BLUE = 0xFF348CFA.toInt()
 private val NEWS_URI: Uri = Uri.parse("content://$NEWS_PACKAGE.feed")
 
 /** The last feed and its pictures, so the page opens filled while the new one loads. */
@@ -80,7 +86,33 @@ fun MainActivity.buildNewsPage(): NowPanel {
     // wide too, but too low for that.
     val wide = resources.configuration.run { screenWidthDp >= 600 && screenHeightDp >= 600 }
 
+    // The list that alone scrolls on a wide screen: kept while its stories change, so it stays where it was, and its
+    // place on screen is where a story's window opens.
+    val scrolling =
+        ScrollView(this).apply {
+            clipToPadding = false
+            setPadding(0, 0, 0, insets.bottom + pad)
+        }
+
+    /** The story over the list; false if this Premium News has no window for it. */
+    fun openWindow(id: String): Boolean {
+        val at = IntArray(2).also(scrolling::getLocationOnScreen)
+        if (!scrolling.isAttachedToWindow || scrolling.width == 0) return false
+        val intent =
+            Intent()
+                .setComponent(ComponentName(NEWS_PACKAGE, NEWS_WINDOW))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(NEWS_EXTRA_ID, id)
+                .putExtra("window_left", at[0])
+                .putExtra("window_top", at[1])
+                .putExtra("window_right", at[0] + scrolling.width)
+                .putExtra("window_bottom", at[1] + scrolling.height - insets.bottom - pad / 4)
+        val still = android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
+        return runCatching { startActivity(intent, still) }.isSuccess
+    }
+
     fun open(id: String?) {
+        if (wide && id != null && openWindow(id)) return
         val intent =
             Intent()
                 .setComponent(ComponentName(NEWS_PACKAGE, NEWS_ACTIVITY))
@@ -154,6 +186,18 @@ fun MainActivity.buildNewsPage(): NowPanel {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad * 3 / 4 }
         }
 
+    // A read story's title steps back; an unread one says so.
+    fun titleColor(story: Story) = if (story.read == true) ink and 0xFFFFFF or 0xA6000000.toInt() else ink
+
+    fun newMark() = text("● " + getString(R.string.news_new), 12.5f, NEW_BLUE, medium = true)
+
+    fun metaLine(story: Story, size: Float, color: Int) =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(lines(meta(story), size, 1, color), LinearLayout.LayoutParams(0, -2, 1f))
+            if (story.read == false) addView(newMark())
+        }
+
     fun hero(story: Story) =
         card(radius) { open(story.id) }
             .apply {
@@ -162,9 +206,11 @@ fun MainActivity.buildNewsPage(): NowPanel {
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(pad, pad * 5 / 8, pad, pad)
-                        addView(lines(meta(story), 14f, 1, accent))
+                        addView(metaLine(story, 14f, accent))
                         addView(
-                            lines(story.title, 20f, 3, medium = true).apply { setPadding(0, (3 * dp).toInt(), 0, 0) },
+                            lines(story.title, 20f, 3, titleColor(story), medium = true).apply {
+                                setPadding(0, (3 * dp).toInt(), 0, 0)
+                            },
                         )
                     },
                 )
@@ -209,7 +255,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
                 items.addView(
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(lines(story.title, 16f, 2, medium = true))
+                        addView(lines(story.title, 16f, 2, titleColor(story), medium = true))
                         addView(
                             lines(story.summary, 14.5f, 3, quiet).apply {
                                 setPadding(0, (3 * dp).toInt(), 0, 0)
@@ -232,15 +278,22 @@ fun MainActivity.buildNewsPage(): NowPanel {
                 gravity = Gravity.CENTER_VERTICAL
                 val p = (10 * dp).toInt()
                 setPadding(p, p, pad, p)
+                // The bar keeps its room on read stories too, so the pictures stay in one line.
+                if (story.read != null)
+                    addView(
+                        View(context).apply {
+                            background = rounded(NEW_BLUE, 2 * dp)
+                            visibility = if (story.read) View.INVISIBLE else View.VISIBLE
+                        },
+                        LinearLayout.LayoutParams((4 * dp).toInt(), (48 * dp).toInt()).apply { marginEnd = p * 3 / 5 },
+                    )
                 addView(picture(story, (100 * dp).toInt(), (76 * dp).toInt(), 14 * dp))
                 addView(
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(pad * 3 / 4, 0, 0, 0)
-                        addView(lines(story.title, 15f, 3, medium = true))
-                        addView(
-                            lines(meta(story), 12.5f, 1, quiet).apply { setPadding(0, (4 * dp).toInt(), 0, 0) },
-                        )
+                        addView(lines(story.title, 15f, 3, titleColor(story), medium = true))
+                        addView(metaLine(story, 12.5f, quiet).apply { setPadding(0, (4 * dp).toInt(), 0, 0) })
                     },
                     LinearLayout.LayoutParams(0, -2, 1f),
                 )
@@ -286,6 +339,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
                     setOnClickListener {
                         if (chosen) return@setOnClickListener
                         NewsCache.category = category
+                        scrolling.scrollTo(0, 0)
                         show()
                         body.alpha = 0f
                         body.animate().alpha(1f).setDuration(200).start()
@@ -301,12 +355,9 @@ fun MainActivity.buildNewsPage(): NowPanel {
         val summary = summarised.takeIf { it.isNotEmpty() }?.let(::summaries)
         val rows = stories.drop(1).map(::row)
         if (wide) {
-            val scrolling =
-                ScrollView(this).apply {
-                    clipToPadding = false
-                    setPadding(0, 0, 0, insets.bottom + pad)
-                    addView(column(rows))
-                }
+            scrolling.removeAllViews()
+            scrolling.addView(column(rows))
+            (scrolling.parent as? android.view.ViewGroup)?.removeView(scrolling)
             body.addView(
                 LinearLayout(this).apply {
                     addView(
@@ -401,6 +452,8 @@ fun MainActivity.buildNewsPage(): NowPanel {
             if (viewBlur) semBlur((maxOf(glass.blur, 24) * 2 * dp).toInt(), tint, 0f)
         }
         isClickable = true
+        // Back from a story, or from Premium News: what was read there is marked here.
+        onFocus = { load() }
         if (wide) addView(
             FrameLayout(context).apply {
                 setPadding(0, insets.top, 0, 0)

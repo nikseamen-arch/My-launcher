@@ -923,6 +923,14 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     private var anim: android.animation.ValueAnimator? = null
     private var settlingOpen = false
 
+    /** The window came back to home with this page open. */
+    var onFocus: (() -> Unit)? = null
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) onFocus?.invoke()
+    }
+
     val isClosing
         get() = anim != null && !settlingOpen
 

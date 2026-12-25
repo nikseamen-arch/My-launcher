@@ -10,6 +10,8 @@ class NewsFeedTest {
         val stories = parseFeed("""{"items":[$items]}""")
         assertEquals(5, stories.size)
         assertEquals(listOf("2", "4", "5"), summaryStories(stories).map { it.id })
+        assertEquals(null, stories.first().read)
+        assertEquals(true, parseFeed("""{"items":[{"id":"1","title":"t","read":true}]}""").first().read)
         assertEquals(emptyList<Story>(), parseFeed("oops"))
         assertEquals(emptyList<Story>(), parseFeed(null))
     }

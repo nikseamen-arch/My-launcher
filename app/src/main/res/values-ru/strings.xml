@@ -1485,6 +1485,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="nowPage_cards">Карточки</string>
     <string name="now_content">Что на странице</string>
     <string name="now_content_info">Для новостей нужен Premium News 1.8.0 или новее, без него показываются карточки.</string>
+    <string name="news_new">Новое</string>
     <string name="news_title">Новости</string>
     <string name="news_all">Все</string>
     <string name="news_ai_summary">AI-РЕЗЮМЕ · главные темы</string>
