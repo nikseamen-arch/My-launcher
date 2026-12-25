@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.Gravity
@@ -65,6 +66,36 @@ fun chosenFill(dark: Boolean): Int = (if (dark) 0xD95C6480 else 0xF2FFFFFF).toIn
 /** The hairline around a button on glass. */
 fun rimColor(dark: Boolean): Int = if (dark) 0x40FFFFFF else 0x26000000
 
+/**
+ * An icon on a rounded square of the glass theme: its tint lit from the top, with the theme's edge. Null with Glass off
+ * (or the housing look), where the caller keeps its own face.
+ */
+fun VulcanActivity.glassTile(symbol: Drawable, sizeDp: Int): Drawable? {
+    val glass = chosenGlass()?.takeUnless { m3.housing } ?: return null
+    val size = (sizeDp * dp).roundToInt()
+    val base = 0xFF000000.toInt() or glass.rgb
+    val face =
+        GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    blend(base, Color.WHITE, (glass.gloss + 6) / 100f),
+                    blend(base, Color.WHITE, 0.02f),
+                    blend(base, Color.WHITE, glass.gloss / 200f),
+                ),
+            )
+            .apply {
+                cornerRadius = size * 0.3f
+                setSize(size, size)
+                val edge = (glass.edge.coerceIn(20, 100) * 255 / 100) shl 24 or 0xFFFFFF
+                setStroke(maxOf(1, dp.roundToInt()), edge)
+            }
+    (symbol as? Symbol)?.color = glass.ink
+    return LayerDrawable(arrayOf(face, symbol)).apply {
+        setLayerGravity(1, Gravity.CENTER)
+        setLayerSize(1, symbol.intrinsicWidth, symbol.intrinsicHeight)
+    }
+}
+
 /** Filled tonal button; with a glass theme it wears the theme's fill and edge. */
 fun VulcanActivity.tonalButton(label: String, m3: Palette = this.m3, onClick: () -> Unit): TextView {
     val glass = chosenGlass()?.takeUnless { m3.housing }
@@ -104,12 +135,13 @@ fun VulcanActivity.listItem(
             background = pressable(null)
             setOnClickListener(onClick)
         }
+        val tile = if (tonalIcon && icon != null) glassTile(icon, 48) else null
         if (icon != null)
             addView(
                 ImageView(context).apply {
-                    setImageDrawable(icon)
+                    setImageDrawable(tile ?: icon)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    if (tonalIcon) {
+                    if (tonalIcon && tile == null) {
                         scaleType = ImageView.ScaleType.CENTER
                         background =
                             if (m3.housing) well(20 * dp)
@@ -121,8 +153,8 @@ fun VulcanActivity.listItem(
                     }
                 },
                 LinearLayout.LayoutParams(
-                        ((if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
-                        ((if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
+                        ((if (tile != null) 48 else if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
+                        ((if (tile != null) 48 else if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
                     )
                     .apply {
                         marginEnd = ((if (dense) 12 else 16) * dp).toInt()

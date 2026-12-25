@@ -44,6 +44,7 @@ import dev.vulcanlauncher.settings.editApp
 import dev.vulcanlauncher.settings.editGroup
 import dev.vulcanlauncher.settings.editItem
 import dev.vulcanlauncher.showSettings
+import dev.vulcanlauncher.ui.glassTile
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onHold
@@ -862,7 +863,8 @@ class HomeMenus(private val a: MainActivity) {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             compoundDrawablePadding = (8 * a.dp).toInt()
-            setCompoundDrawablesWithIntrinsicBounds(null, a.symbol(sym, ink, 32f), null, null)
+            val tile = a.glassTile(a.symbol(sym, ink, 28f), HOME_TILE_DP)
+            setCompoundDrawablesWithIntrinsicBounds(null, tile ?: a.symbol(sym, ink, 32f), null, null)
             setPadding(0, (12 * a.dp).toInt(), 0, (12 * a.dp).toInt())
             background = a.pressable(null, 16 * a.dp, ink)
             setOnClickListener { click() }
@@ -1238,6 +1240,7 @@ class HomeMenus(private val a: MainActivity) {
 }
 
 private const val HOME_BUTTON_SP = 13f
+private const val HOME_TILE_DP = 60
 
 /**
  * One text size for a row of labels: [sp], or less until the widest of [widths] (measured at [sp]) fits [avail], in
