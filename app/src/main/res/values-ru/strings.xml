@@ -1541,4 +1541,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wallpaper_set">Поставить</string>
     <string name="wallpaper_done">Обои установлены</string>
     <string name="wallpaper_failed">Не удалось поставить эту картинку</string>
+    <string name="wallpaper_from_gallery">Фото из галереи</string>
+    <string name="wallpaper_from_system">Темы и живые обои</string>
 </resources>

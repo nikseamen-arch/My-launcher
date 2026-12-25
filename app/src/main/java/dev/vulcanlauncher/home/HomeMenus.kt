@@ -1072,15 +1072,7 @@ class HomeMenus(private val a: MainActivity) {
                     "assistant" -> startAny(Intent(Intent.ACTION_ASSIST), Intent(Intent.ACTION_VOICE_COMMAND))
                     "settings" -> a.showSettings()
                     "widgets" -> a.widgetFlow.pickWidget()
-                    "wallpaper" -> runCatching {
-                            a.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SET_WALLPAPER),
-                                    a.getString(R.string.wallpaper),
-                                ),
-                            )
-                        }
-                            .onFailure { a.toast(R.string.no_app_handles) }
+                    "wallpaper" -> chooseWallpaperSource()
                     "torch" -> toggleTorch()
                     // Locking is one tap; unlocking asks, as Nova's lock sheet, with the choice to lock again.
                     "locklayout" ->
@@ -1099,6 +1091,28 @@ class HomeMenus(private val a: MainActivity) {
      * Pauses or resumes every work profile, with a word on what happened: the switch has no other sign until an app is
      * opened (#73).
      */
+    /** A photo from the gallery (the launcher's own, with saturation) or Android's wallpaper apps. */
+    private fun chooseWallpaperSource() {
+        val items =
+            arrayOf(a.getString(R.string.wallpaper_from_gallery), a.getString(R.string.wallpaper_from_system))
+        a.sheet()
+            .setTitle(R.string.wallpaper)
+            .setItems(items) { _, which ->
+                if (which == 0) a.showSettings(wallpaper = true)
+                else
+                    runCatching {
+                            a.startActivity(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SET_WALLPAPER),
+                                    a.getString(R.string.wallpaper),
+                                ),
+                            )
+                        }
+                        .onFailure { a.toast(R.string.no_app_handles) }
+            }
+            .show()
+    }
+
     private fun toggleWork() {
         val (pause, outcome) = a.repo.spaces.toggleWork() ?: return a.toast(R.string.no_work_profile)
         when (outcome) {

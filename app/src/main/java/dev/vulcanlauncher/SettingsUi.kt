@@ -76,6 +76,7 @@ import dev.vulcanlauncher.settings.colorsLink
 import dev.vulcanlauncher.settings.colorsPage
 import dev.vulcanlauncher.settings.confirmRestoreFile
 import dev.vulcanlauncher.settings.contributorsPage
+import dev.vulcanlauncher.settings.chooseWallpaper
 import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.settings.dockAfterLaunchRow
 import dev.vulcanlauncher.settings.dockBackgroundRow
@@ -186,12 +187,14 @@ fun MainActivity.showSettings(
     focus: String? = null,
     opened: String? = null,
     openedFile: String? = null,
+    wallpaper: Boolean = false,
 ) {
     // Its own task, as in Nova and Lawnchair: in home's task the Home gesture animated home away with it (#100).
     // Cleared each time so it opens on [page], not where it was left.
     startActivity(
         Intent(this, SettingsActivity::class.java)
             .putExtra("page", page)
+            .putExtra("wallpaper", wallpaper)
             .putExtra("focus", focus)
             .putExtra("opened", opened)
             .putExtra("openedFile", openedFile)
@@ -243,6 +246,7 @@ class SettingsActivity : VulcanActivity() {
         val openedName = if (state == null) intent.getStringExtra("opened") else state.getString("openedName")
         val openedFile = if (state == null) intent.getStringExtra("openedFile") else state.getString("openedFile")
         if (openedName != null && openedFile != null) openBackup(openedName, openedFile)
+        if (state == null && intent.getBooleanExtra("wallpaper", false)) chooseWallpaper()
     }
 
     /**
