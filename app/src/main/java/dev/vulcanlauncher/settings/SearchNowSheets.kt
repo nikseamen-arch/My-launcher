@@ -1,5 +1,6 @@
 package dev.vulcanlauncher.settings
 
+import dev.vulcanlauncher.wifiPageRows
 import dev.vulcanlauncher.home.newsAvailable
 import android.view.View
 import android.widget.FrameLayout
@@ -141,7 +142,8 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                     }
                     .apply { tag = c.key }
             }
-    panel(list, null, listOfNotNull(masterRow, content) + newsRows + colorsLink())
+    panel(list, null, listOfNotNull(masterRow, content) + newsRows)
+    panel(list, getString(R.string.sec_right_page), wifiPageRows())
 
     val cardRows = NOW_CARD_KEYS.flatMap { key ->
         val c = choiceOf(key)!!

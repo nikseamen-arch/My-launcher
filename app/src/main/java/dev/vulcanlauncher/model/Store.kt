@@ -1050,7 +1050,7 @@ private val JSON_DATA_KEYS =
 
 /** data keys read with getBoolean, which throws on text: on every start, for a hand-edited "hideWorkTab": "on". */
 val DATA_FLAGS =
-    setOf("wifiPage", ALL_SETTINGS, WELCOME, WELCOME_IMPORT, RESTORING_WIDGETS, REPIN_SHORTCUTS, ALL_HIDDEN, WORK_HIDDEN, "widgetToNow")
+    setOf("wifiPage", ALL_SETTINGS, FOLLOWS_PHONE, WELCOME, WELCOME_IMPORT, RESTORING_WIDGETS, REPIN_SHORTCUTS, ALL_HIDDEN, WORK_HIDDEN, "widgetToNow")
 
 /** data key: 0-based default dock page returned to on Home press (#203). */
 const val DEFAULT_DOCK_PAGE = "defaultDockPage"

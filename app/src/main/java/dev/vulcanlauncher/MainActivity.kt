@@ -41,8 +41,6 @@ import dev.vulcanlauncher.home.Glance
 import dev.vulcanlauncher.home.HomeChrome
 import dev.vulcanlauncher.home.HomeMenus
 import dev.vulcanlauncher.home.HomeRoot
-import dev.vulcanlauncher.home.ThemeFade
-import dev.vulcanlauncher.home.dropSpan
 import dev.vulcanlauncher.home.Indicator
 import dev.vulcanlauncher.home.LayoutLock
 import dev.vulcanlauncher.home.Lifetime
@@ -51,6 +49,7 @@ import dev.vulcanlauncher.home.NowPanel
 import dev.vulcanlauncher.home.OverlayHost
 import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.PageMove
+import dev.vulcanlauncher.home.ThemeFade
 import dev.vulcanlauncher.home.WidgetFlow
 import dev.vulcanlauncher.home.WidgetHostView
 import dev.vulcanlauncher.home.Workspace
@@ -58,6 +57,7 @@ import dev.vulcanlauncher.home.answerClose
 import dev.vulcanlauncher.home.clockView
 import dev.vulcanlauncher.home.closeOverlay
 import dev.vulcanlauncher.home.defaultLayout
+import dev.vulcanlauncher.home.dropSpan
 import dev.vulcanlauncher.home.endCircle
 import dev.vulcanlauncher.home.firstFreeSpot
 import dev.vulcanlauncher.home.fitItems
@@ -70,7 +70,6 @@ import dev.vulcanlauncher.home.openFolder
 import dev.vulcanlauncher.home.prefetchWifi
 import dev.vulcanlauncher.home.pullNow
 import dev.vulcanlauncher.home.pullWifi
-import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.home.refreshOverlay
 import dev.vulcanlauncher.home.refreshWelcome
 import dev.vulcanlauncher.home.reopenNow
@@ -83,6 +82,7 @@ import dev.vulcanlauncher.home.wallpaperStep
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
 import dev.vulcanlauncher.home.welcoming
+import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.home.withoutFolderChild
 import dev.vulcanlauncher.icons.BadgeStyle
 import dev.vulcanlauncher.icons.IconStyle
@@ -90,14 +90,14 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.Icons
 import dev.vulcanlauncher.icons.accessibleActions
 import dev.vulcanlauncher.importer.REPIN_SHORTCUTS
-import dev.vulcanlauncher.model.innerScreen
-import dev.vulcanlauncher.model.packDock
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.AppRepo
 import dev.vulcanlauncher.model.DockBg
+import dev.vulcanlauncher.model.FOLLOWS_PHONE
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.LOOKS
+import dev.vulcanlauncher.model.LOOKS_BY_KEY
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.NightMode
 import dev.vulcanlauncher.model.PageLayout
@@ -109,11 +109,14 @@ import dev.vulcanlauncher.model.dockBg
 import dev.vulcanlauncher.model.dockIndex
 import dev.vulcanlauncher.model.dockPaddingOf
 import dev.vulcanlauncher.model.folderSwipeOpens
+import dev.vulcanlauncher.model.glassParts
 import dev.vulcanlauncher.model.groups
+import dev.vulcanlauncher.model.innerScreen
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.keepWidgets
 import dev.vulcanlauncher.model.name
 import dev.vulcanlauncher.model.nightMode
+import dev.vulcanlauncher.model.packDock
 import dev.vulcanlauncher.model.paddingOf
 import dev.vulcanlauncher.model.pinsByApp
 import dev.vulcanlauncher.model.rebindItems
@@ -122,14 +125,13 @@ import dev.vulcanlauncher.model.removePackage
 import dev.vulcanlauncher.model.savesNow
 import dev.vulcanlauncher.model.searchUrl
 import dev.vulcanlauncher.settings.saveGroups
+import dev.vulcanlauncher.ui.GlassBox
 import dev.vulcanlauncher.ui.blend
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.onHold
-import dev.vulcanlauncher.model.glassParts
-import dev.vulcanlauncher.ui.glass
-import dev.vulcanlauncher.ui.glassFor
-import dev.vulcanlauncher.ui.GlassBox
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.well
@@ -819,6 +821,10 @@ class MainActivity : VulcanActivity() {
         repo.restyle(icons)
         repo.spaces.showPrivate = looks.on("privateSpace")
         dev.vulcanlauncher.model.Motion.level = looks.str("effects")
+        if (!store.data.getBoolean(FOLLOWS_PHONE, false)) {
+            if (looks.str("orientation") == "portrait") looks[LOOKS_BY_KEY.getValue("orientation")] = "auto"
+            store.data.edit().putBoolean(FOLLOWS_PHONE, true).apply()
+        }
         recolor()
         repo.night = night
         applyOrientation()

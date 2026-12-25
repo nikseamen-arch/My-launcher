@@ -130,7 +130,8 @@ fun MainActivity.startShortcut(pkg: String, id: String, user: UserHandle, v: Vie
 }
 
 fun MainActivity.launchOptions(v: View?): Bundle? =
-    when (if (Motion.off) "none" else looks.str("launchAnim")) {
+    // The choice was dropped: always Android's own animation. A stored value is kept but unused.
+    when (if (Motion.off) "none" else "system") {
         "zoom" -> v?.let { ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }
         "reveal" -> v?.let { ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle() }
         "circle" -> {

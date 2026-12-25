@@ -1581,4 +1581,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="sec_right_page">Справа: Wi-Fi монитор</string>
     <string name="show_all_settings">Показывать все настройки</string>
     <string name="show_all_settings_info">Вернуть убранные редкие пункты</string>
+    <string name="sec_widgets_only">Виджеты</string>
+    <string name="sec_behavior_only">Поведение</string>
+    <string name="sec_colors_only">Цвета</string>
 </resources>

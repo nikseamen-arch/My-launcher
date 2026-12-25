@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Settings: clock style, status bar, orientation and night mode are trimmed (home follows the phone's rotation); the launch animation is Android's own. Side pages now really has the Wi-Fi monitor switches and no duplicate custom colours.
 - Settings: rarely used options are off the screens ("Show all settings" brings them back); Dock and Side pages (with the Wi-Fi monitor) are on the first page; Restart is in About. Fixed: the folder preview and window rows were missing.
 - With a glass theme, buttons, Settings tiles and switches of options wear the theme instead of opaque dark fills; the Wi-Fi periods look like the news categories.
 - Wi-Fi page: the app list fills the height the other blocks leave, shorter with the limit shown and taller without.

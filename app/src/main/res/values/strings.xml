@@ -1520,4 +1520,7 @@
     <string name="sec_right_page">On the right: Wi-Fi monitor</string>
     <string name="show_all_settings">Show all settings</string>
     <string name="show_all_settings_info">Bring back the rarely used ones</string>
+    <string name="sec_widgets_only">Widgets</string>
+    <string name="sec_behavior_only">Behavior</string>
+    <string name="sec_colors_only">Colors</string>
 </resources>

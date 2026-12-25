@@ -61,7 +61,7 @@ fun closeTarget(items: List<Item>, pkg: String, cls: String, user: Long, pages: 
  * launches don't animate, while the welcome covers home, or when the icon isn't there.
  */
 fun MainActivity.answerClose(c: CloseContract) {
-    if (welcoming || looks.str("launchAnim") == "none" || Motion.off) return
+    if (welcoming || Motion.off) return
     val dockShown = looks.dockOn != chrome.dockToggled
     val pages = listOfNotNull(workspace.current, if (dockShown) -1 - dock.current else null)
     val item =

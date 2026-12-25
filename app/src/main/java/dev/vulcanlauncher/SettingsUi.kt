@@ -948,7 +948,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
         }.apply { tag = c.key }
     val byKey = choices.associateBy { it.key }
     fun link(key: String): View? =
-        if (!offered(key)) null
+        if (!offered(key) || key in HIDDEN_SETTINGS) null
         else when (key) {
             // Consolidated Home screen rows (HomeSheets.kt)
             "cols+rows+subgrid+pageMargin" -> homeGridPaddingRow()
@@ -1015,12 +1015,11 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
     for ((title, keys) in sections) keys
         .mapNotNull(::link)
         .takeIf { it.isNotEmpty() }
-        ?.let { panel(list, getString(title), it) }
-    if (group == NOW) panel(list, getString(R.string.sec_right_page), wifiPageRows())
+        ?.let { panel(list, getString(sectionTitle(title)), it) }
 }
 
 /** The page to the right of home: on or off, and which blocks it shows. */
-private fun SettingsActivity.wifiPageRows(): List<View> {
+internal fun SettingsActivity.wifiPageRows(): List<View> {
     fun switch(title: Int, on: Boolean, set: (Boolean) -> Unit): View {
         val toggle = Toggle(this, on)
         return listItem(null, getString(title), null, trailing = toggle) {
@@ -1041,6 +1040,15 @@ private fun SettingsActivity.wifiPageRows(): List<View> {
             switch(names[i], block !in home.wifiHidden) { home.showWifiBlock(block, it) }
         }
 }
+
+/** A section's title without the part whose rows are trimmed away. */
+private fun SettingsActivity.sectionTitle(title: Int) =
+    when {
+        title == R.string.sec_widgets_status && !offered("statusBar") -> R.string.sec_widgets_only
+        title == R.string.sec_behavior_orientation && !offered("orientation") -> R.string.sec_behavior_only
+        title == R.string.sec_colors_night && !offered("nightMode") -> R.string.sec_colors_only
+        else -> title
+    }
 
 /** A colour setting's current colour as a small circle, or null for other settings. */
 internal fun SettingsActivity.swatch(c: Choice): View? {

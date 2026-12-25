@@ -533,7 +533,7 @@ val LOOKS =
             HOME,
             "orientation",
             R.string.set_orientation,
-            "portrait",
+            "auto",
             listOf("portrait", "auto", "landscape"),
             listOf(R.string.orientation_portrait, R.string.orientation_auto, R.string.orientation_landscape),
         ),
@@ -1040,16 +1040,21 @@ val TRIMMED_SETTINGS =
         "dockAfterLaunch", "drawerGridLand", "fillFromBottom", "drawerInfinite", "isolateTabs", "folderLabelFont",
         "folderLabelColor", "folderClip", "folderFirstBig", "folderScroll", "iconShadow", "glassGloss", "glassEdge",
         "glassEdgeWidth", "glassShadow", "popupStyle", "wiggle", "dragZoom", "calendarSearch", "g_swipeUp2",
-        "g_swipeDown2", "g_doubleTapUp", "g_doubleTapDown", "g_rotateCw", "g_rotateCcw",
+        "g_swipeDown2", "g_doubleTapUp", "g_doubleTapDown", "g_rotateCw", "g_rotateCcw", "glanceStyle", "statusBar",
+        "statusBar+darkStatusIcons+hideClock", "orientation", "nightMode", "nightStart", "nightEnd",
+        "nightMode+nightStart+nightEnd",
     )
 
 /** data key: the trimmed settings are shown again. */
 const val ALL_SETTINGS = "allSettings"
 
+/** data key: a "portrait" stored before home followed the phone has been moved to "auto". */
+const val FOLLOWS_PHONE = "followsPhone"
+
 /**
  * Kept, stored and restored, but not offered on screen: the owner's trim of rarely meaningful settings.
  */
-val HIDDEN_SETTINGS = setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite")
+val HIDDEN_SETTINGS = setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite", "launchAnim")
 
 /** O(1) lookup of [LOOKS] by setting key, avoiding a linear scan on every setting read. */
 internal val LOOKS_BY_KEY: Map<String, Choice> = LOOKS.associateBy { it.key }
