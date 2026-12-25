@@ -513,22 +513,33 @@ class Toggle(private val a: VulcanActivity, on: Boolean) : View(a) {
 /** An M3 snackbar with Undo, just above the navigation bar, for [millis]; [onTimeout] runs if it wasn't undone. */
 @SuppressLint("SetTextI18n")
 fun VulcanActivity.snackbar(message: String, millis: Long = 2500, onTimeout: () -> Unit = {}, onUndo: () -> Unit) {
-    // M3 snackbar: inverse surface with an inverse-primary action.
+    // A pill of the theme's glass, as menus wear it, kept dense enough to read over any wallpaper; with Glass off,
+    // M3's inverse surface with an inverse-primary action.
+    val glass = home.glassFor("menu")?.let { it.copy(opacity = maxOf(it.opacity, 88)) }
+    val ink = glass?.ink ?: m3.inverseOnSurface
+    val action =
+        when {
+            glass == null -> m3.inversePrimary
+            glass.dark -> glass.inkAccent
+            else -> 0xFF2F5BBF.toInt()
+        }
+    val radius = 24 * dp
     val bar =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * dp).toInt()
             val p = (16 * dp).toInt()
-            setPadding(p, 0, p / 2, 0)
-            background = rounded(m3.inverseSurface, 8 * dp)
+            setPadding(p * 5 / 4, 0, p / 2, 0)
+            if (glass == null) background = rounded(m3.inverseSurface, radius)
+            else home.glassSurface(this, glass, radius)
             elevation = 6 * dp
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            addView(text(message, 14f, m3.inverseOnSurface), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text(message, 14f, ink, medium = true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(
-                text(getString(R.string.undo), 14f, m3.inversePrimary, medium = true).apply {
+                text(getString(R.string.undo), 14f, action, medium = true).apply {
                     gravity = Gravity.CENTER
                     setPadding(p * 3 / 4, 0, p * 3 / 4, 0)
-                    background = pressable(null, 20 * dp, m3.inversePrimary)
+                    background = pressable(null, 20 * dp, action)
                 },
                 LinearLayout.LayoutParams(-2, (40 * dp).toInt()),
             )
