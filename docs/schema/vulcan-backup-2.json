@@ -5394,7 +5394,7 @@
           ]
         },
         "orientation": {
-          "default": "portrait",
+          "default": "auto",
           "x-names": {
             "portrait": "Portrait",
             "auto": "Auto",
