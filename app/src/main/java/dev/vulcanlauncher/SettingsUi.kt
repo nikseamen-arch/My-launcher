@@ -708,7 +708,7 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
             columns[0] to columns[1]
         }
     panel(first, getString(R.string.panel_screens), listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS, NOW).map(::category))
-    panel(first, getString(R.string.panel_style), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
+    panel(first, getString(R.string.panel_controls), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
     panel(
         second,
         getString(R.string.panel_launcher),

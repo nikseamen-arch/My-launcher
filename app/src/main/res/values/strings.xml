@@ -1515,7 +1515,7 @@
     <string name="wifi_block_apps">Who is using it</string>
     <string name="wifi_block_week">7-day chart</string>
     <string name="panel_screens">Screens</string>
-    <string name="panel_style">Look and controls</string>
+    <string name="panel_controls">Look and controls</string>
     <string name="side_pages">Side pages</string>
     <string name="sec_right_page">On the right: Wi-Fi monitor</string>
     <string name="show_all_settings">Show all settings</string>
