@@ -29,6 +29,7 @@ import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tick
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.tonalButton
 import dev.vulcanlauncher.ui.viewBlur
 import java.util.Date
