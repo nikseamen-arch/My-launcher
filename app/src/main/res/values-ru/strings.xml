@@ -1610,4 +1610,5 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="smart_work">Работа</string>
     <string name="smart_travel">Путешествия</string>
     <string name="smart_games">Игры</string>
+    <string name="smart_keep">Оставлять в меню</string>
 </resources>

@@ -1549,4 +1549,5 @@
     <string name="smart_work">Work</string>
     <string name="smart_travel">Travel</string>
     <string name="smart_games">Games</string>
+    <string name="smart_keep">Keep in the app list</string>
 </resources>

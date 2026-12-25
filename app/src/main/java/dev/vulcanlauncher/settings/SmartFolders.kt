@@ -140,7 +140,7 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
                 store.data.edit().putBoolean(SMART_KEEP_FOLDERS_OFF, !it).apply()
                 refresh()
             },
-            switchRow(R.string.folder_keep_in_drawer, R.string.smart_keep_info, on(SMART_KEEP_IN_DRAWER)) {
+            switchRow(R.string.smart_keep, R.string.smart_keep_info, on(SMART_KEEP_IN_DRAWER)) {
                 store.data.edit().putBoolean(SMART_KEEP_IN_DRAWER, it).apply()
             },
         ),
