@@ -176,6 +176,8 @@ class WidgetFlow(private val a: MainActivity) {
     private fun sizeChanged(hv: AppWidgetHostView, d: Rect) {
         sizeWaiting.remove(hv)?.let(hv::removeCallbacks)
         if (a.overlays.panel?.view !is ResizeFrame) return reportSize(hv, d)
+        // The app's redraw for the new size comes later, some time after the report: that one fades in too.
+        (hv as? WidgetHostView)?.fadeUntil = android.os.SystemClock.uptimeMillis() + 2500
         val report = Runnable { if (hv.isAttachedToWindow && !a.isDestroyed) reportSize(hv, d) }
         sizeWaiting[hv] = report
         hv.postDelayed(report, 350)
@@ -999,6 +1001,14 @@ fun <G, W> filterWidgets(
  */
 class WidgetHostView(context: Context) : AppWidgetHostView(context) {
     var pad: Rect? = null
+    /** Until this uptime, a redraw from the widget's app fades in (after a resize). */
+    var fadeUntil = 0L
+
+    override fun updateAppWidget(remoteViews: android.widget.RemoteViews?) {
+        val old = if (android.os.SystemClock.uptimeMillis() < fadeUntil) snapshot(this) else null
+        super.updateAppWidget(remoteViews)
+        old?.let { crossfadeFrom(this, it) }
+    }
 
     override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         super.setAppWidget(appWidgetId, info)

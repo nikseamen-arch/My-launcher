@@ -238,6 +238,8 @@ class ResizeFrame(
         val fromW = w.width * w.scaleX
         val fromH = w.height * w.scaleY
         w.animate().cancel()
+        // The content rearranges for the new size at once: the old one fades out over it.
+        val old = snapshot(w)
         // Laid out at each new size, the widget tells its app, which redraws it for that size (#121).
         w.layoutParams = CellLayout.CellParams(l, t, r - l, b - t)
         w.viewTreeObserver.addOnPreDrawListener(
@@ -245,6 +247,7 @@ class ResizeFrame(
                 override fun onPreDraw(): Boolean {
                     w.viewTreeObserver.removeOnPreDrawListener(this)
                     if (w.width == 0 || w.height == 0) return true
+                    old?.let { crossfadeFrom(w, it) }
                     w.pivotX = 0f
                     w.pivotY = 0f
                     w.scaleX = fromW / w.width
