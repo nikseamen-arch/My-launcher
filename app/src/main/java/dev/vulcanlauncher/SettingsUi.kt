@@ -19,6 +19,7 @@ import dev.vulcanlauncher.home.readForReview
 import dev.vulcanlauncher.home.setWifiPage
 import dev.vulcanlauncher.home.showImport
 import dev.vulcanlauncher.home.showWifiBlock
+import dev.vulcanlauncher.home.weatherInstalled
 import dev.vulcanlauncher.home.wifiHidden
 import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.icons.SHAPES
@@ -37,8 +38,6 @@ import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
-import dev.vulcanlauncher.model.SMART_FOLDERS
-import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.model.FOCUS_TARGET
 import dev.vulcanlauncher.model.FOLDERS
 import dev.vulcanlauncher.model.GESTURES
@@ -60,8 +59,10 @@ import dev.vulcanlauncher.model.PAGE_KEYS
 import dev.vulcanlauncher.model.Reload
 import dev.vulcanlauncher.model.SEARCH_GROUP
 import dev.vulcanlauncher.model.SECTIONS
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.TABS_GROUP
 import dev.vulcanlauncher.model.TRIMMED_SETTINGS
+import dev.vulcanlauncher.model.WEATHER_PAGE
 import dev.vulcanlauncher.model.actionName
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
@@ -131,9 +132,11 @@ import dev.vulcanlauncher.settings.popupItemsRow
 import dev.vulcanlauncher.settings.popupStyleRow
 import dev.vulcanlauncher.settings.searchEngineRow
 import dev.vulcanlauncher.settings.sheetToggle
+import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
 import dev.vulcanlauncher.settings.wallpaperPicked
+import dev.vulcanlauncher.settings.weatherPage
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.housing
@@ -460,6 +463,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         TABS_GROUP -> tabsPage(list)
         DRAWER_FOLDERS -> foldersPage(list)
         SMART_FOLDERS -> smartFoldersPage(list)
+        WEATHER_PAGE -> weatherPage(list)
         CONTRIBUTORS_PAGE -> contributorsPage(list)
         else -> settingsCategory(page, list)
     }
@@ -493,6 +497,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                         PERMISSIONS -> R.string.permissions
                         CONTRIBUTORS_PAGE -> R.string.contributors
                         SMART_FOLDERS -> R.string.smart_title
+                        WEATHER_PAGE -> R.string.weather_title
                         else -> GROUP_TITLES.getValue(page)
                     },
                 ),
@@ -720,10 +725,24 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
         ) {
             showPage(SMART_FOLDERS)
         }
+    // Only with the clock app, which is where the weather comes from.
+    val weather =
+        if (!weatherInstalled()) emptyList()
+        else
+            listOf(
+                listItem(
+                    symbol("sparkle", m3.onPrimaryContainer),
+                    getString(R.string.weather_title),
+                    getString(R.string.weather_info),
+                    tonalIcon = true,
+                ) {
+                    showPage(WEATHER_PAGE)
+                },
+            )
     panel(
         first,
         getString(R.string.panel_screens),
-        listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS).map(::category) + smart + category(NOW),
+        listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS).map(::category) + smart + weather + category(NOW),
     )
     panel(first, getString(R.string.panel_controls), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
     panel(

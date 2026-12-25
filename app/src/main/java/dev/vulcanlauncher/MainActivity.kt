@@ -50,6 +50,8 @@ import dev.vulcanlauncher.home.OverlayHost
 import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.PageMove
 import dev.vulcanlauncher.home.ThemeFade
+import dev.vulcanlauncher.home.WEATHER_TAG
+import dev.vulcanlauncher.home.WeatherView
 import dev.vulcanlauncher.home.WidgetFlow
 import dev.vulcanlauncher.home.WidgetHostView
 import dev.vulcanlauncher.home.Workspace
@@ -67,6 +69,7 @@ import dev.vulcanlauncher.home.markWelcome
 import dev.vulcanlauncher.home.nowCards
 import dev.vulcanlauncher.home.open
 import dev.vulcanlauncher.home.openFolder
+import dev.vulcanlauncher.home.playWeather
 import dev.vulcanlauncher.home.prefetchWifi
 import dev.vulcanlauncher.home.pullNow
 import dev.vulcanlauncher.home.pullWifi
@@ -76,9 +79,11 @@ import dev.vulcanlauncher.home.reopenNow
 import dev.vulcanlauncher.home.searchBar
 import dev.vulcanlauncher.home.showUndo
 import dev.vulcanlauncher.home.showWelcome
+import dev.vulcanlauncher.home.stopWeather
 import dev.vulcanlauncher.home.takeCloseContract
 import dev.vulcanlauncher.home.wallpaperOffset
 import dev.vulcanlauncher.home.wallpaperStep
+import dev.vulcanlauncher.home.weatherView
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
 import dev.vulcanlauncher.home.welcoming
@@ -305,7 +310,7 @@ class MainActivity : VulcanActivity() {
         val d = Drawer(this)
         _drawer = d
         if (hasRoot && ::content.isInitialized) {
-            val idx = root.indexOfChild(content).let { if (it >= 0) it + 1 else root.childCount }
+            val idx = root.indexOfChild(weatherView() ?: content).let { if (it >= 0) it + 1 else root.childCount }
             root.addView(d.root, idx.coerceAtMost(root.childCount))
             lastDrawerInsets?.let { ins -> d.applyInsets(ins[0], ins[1], ins[2], ins[3], ins[4]) }
         }
@@ -1290,6 +1295,8 @@ class MainActivity : VulcanActivity() {
             }
             shade.forEach { (v, g) -> addView(v, FrameLayout.LayoutParams(-1, 0, g)) }
             addView(content)
+            // Over home's icons, under the drawer, folders and panels.
+            addView(WeatherView(context).apply { tag = WEATHER_TAG }, FrameLayout.LayoutParams(-1, -1))
             solid.forEach { (v, g) -> addView(v, FrameLayout.LayoutParams(-1, 0, g)) }
             addView(drag.dropBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
             setOnApplyWindowInsetsListener { _, ins ->
@@ -1575,6 +1582,7 @@ class MainActivity : VulcanActivity() {
         // Every resume, not only the first: a restyle or memory pressure may have emptied the cache since. Last, so a
         // rebuild above can't drop it with the views it replaced.
         afterLayout(root) { repo.warm { resumed } }
+        playWeather()
         // Settings asked for from outside: App info, Vulcan's icon shortcut or a backup opened from another app.
         EntryActivity.take()?.let { showSettings(it.page, opened = it.name, openedFile = it.file) }
     }
@@ -1609,6 +1617,7 @@ class MainActivity : VulcanActivity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        stopWeather()
         setClockHidden(false)
         depth.watchWallpaper(false)
         cutTouch()

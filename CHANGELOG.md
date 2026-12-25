@@ -4,6 +4,7 @@
 
 ## 2026-12-25
 
+- Weather effects on home (rain, drops, snow, sun, clouds, fog, storm, night) with the FlipClock app: intensity, show time with a fade, economy mode.
 - Resizing a widget is smooth: the frame follows the finger and the widget glides to each new size, its content fading into the new layout.
 - App drawer: a tap outside the search bar puts the keyboard away.
 - Smart folders: your own categories, and merging two categories.

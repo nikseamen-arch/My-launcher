@@ -34,6 +34,8 @@
     <queries>
         <!-- The news page reads Premium News's feed and opens its stories. -->
         <package android:name="com.premiumnews.reader" />
+        <!-- Weather effects on home read the current weather from the user's clock app. -->
+        <package android:name="app.flipclock" />
         <!-- The Wi-Fi page reads WiFi Traffic's numbers, from the release app or a test build of it. -->
         <package android:name="app.steklo.traffic" />
         <package android:name="app.steklo.traffic.test" />

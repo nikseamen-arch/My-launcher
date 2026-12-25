@@ -1,0 +1,462 @@
+package dev.vulcanlauncher.home
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.os.SystemClock
+import android.view.View
+import dev.vulcanlauncher.model.Fx
+import dev.vulcanlauncher.model.fxAlpha
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+private class P(var x: Float, var y: Float, var z: Float, var phase: Float, var kind: Int = 0, var v: Float = 0f)
+
+private const val TAU = (2 * PI).toFloat()
+
+/** The weather drawn over home. It takes no touches and draws nothing while stopped. */
+class WeatherView(context: Context) : View(context) {
+    private val dp = resources.displayMetrics.density
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val matrix = Matrix()
+    private val path = Path()
+    private var fx = emptySet<Fx>()
+    private var amount = 1f
+    private var eco = false
+    private var show = 0L
+    private var started = 0L
+    private var last = 0L
+    private var t = 0f
+    private var built = false
+    private var flash = 0f
+    private var bolt = FloatArray(0)
+
+    private val rain = ArrayList<P>()
+    private val drops = ArrayList<P>()
+    private val snow = ArrayList<P>()
+    private val stars = ArrayList<P>()
+    private val puffs = ArrayList<P>()
+    private val fog = ArrayList<P>()
+    private var flakes = emptyList<Bitmap>()
+    private var soft: Bitmap? = null
+    private var glow: Bitmap? = null
+    private var rays: List<Bitmap> = emptyList()
+    private var cloud: Bitmap? = null
+
+    init {
+        visibility = GONE
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    override fun hasOverlappingRendering() = false
+
+    fun play(effects: Set<Fx>, prefs: WeatherPrefs) =
+        play(effects, prefs.intensity, if (prefs.eco) min(prefs.seconds.takeIf { it > 0 } ?: 8, 8) else prefs.seconds, prefs.eco)
+
+    fun play(effects: Set<Fx>, intensity: Int, seconds: Int, saving: Boolean) {
+        if (effects.isEmpty()) return stop()
+        fx = effects
+        amount = floatArrayOf(0.45f, 1f, 1.7f)[intensity.coerceIn(0, 2)] * if (saving) 0.55f else 1f
+        eco = saving
+        show = seconds * 1000L
+        started = SystemClock.uptimeMillis()
+        last = started
+        built = false
+        flash = 0f
+        alpha = 0f
+        visibility = VISIBLE
+        invalidate()
+    }
+
+    fun stop() {
+        visibility = GONE
+        fx = emptySet()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        built = false
+    }
+
+    private fun r(from: Float, to: Float) = from + Random.nextFloat() * (to - from)
+
+    private fun build() {
+        built = true
+        val w = width.toFloat()
+        val h = height.toFloat()
+        // Particles in proportion to the area, so the unfolded screen isn't thinner.
+        val area = (w * h / (dp * dp) / 320_000f).coerceIn(0.3f, 2.5f) * amount
+        fun fill(list: ArrayList<P>, n: Int, make: () -> P) {
+            list.clear()
+            repeat((n * area).toInt()) { list.add(make()) }
+        }
+        fill(rain, if (Fx.RAIN in fx) 170 else 0) { P(r(0f, w * 1.2f), r(-h, h), r(0.35f, 1f), 0f) }
+        fill(drops, if (Fx.DROPS in fx) 60 else 0) { drop(r(0f, h)) }
+        fill(snow, if (Fx.SNOW in fx) 150 else 0) { P(r(0f, w), r(0f, h), r(0.2f, 1f), r(0f, TAU), Random.nextInt(4)) }
+        fill(stars, if (Fx.NIGHT in fx) 110 else 0) { P(r(0f, w), r(0f, h * 0.65f), r(0.4f, 1.5f), r(0f, TAU)) }
+        fill(puffs, if (Fx.CLOUDS in fx) 4 else 0) { P(r(0f, w), r(0f, h * 0.22f), r(0.6f, 1.2f), 0f, v = r(5f, 14f) * dp) }
+        fill(fog, if (Fx.FOG in fx) 14 else 0) { P(r(0f, w), r(h * 0.1f, h), r(0.25f, 0.6f), 0f, v = r(6f, 20f) * dp) }
+        if (snow.isNotEmpty() && flakes.isEmpty()) flakes = List(4, ::flake)
+        if (soft == null) soft = blot(64, 0xFFFFFFFF.toInt())
+        if (Fx.SUN in fx && glow == null) {
+            glow = sunGlow()
+            rays = listOf(sunRays(1), sunRays(2))
+        }
+        if (puffs.isNotEmpty() && cloud == null) cloud = cloudBitmap()
+    }
+
+    private fun drop(y: Float) =
+        P(r(0f, width.toFloat()), y, if (Random.nextFloat() < 0.12f) r(7f, 12f) * dp else r(2f, 5f) * dp, 0f)
+
+    private fun blot(size: Int, color: Int): Bitmap =
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+            val c = size / 2f
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.shader = RadialGradient(c, c, c, color, color and 0xFFFFFF, Shader.TileMode.CLAMP)
+            Canvas(it).drawCircle(c, c, c, p)
+        }
+
+    /** A six-armed crystal with side branches, each [kind] shaped its own way, over a faint halo. */
+    private fun flake(kind: Int): Bitmap {
+        val size = (26 * dp).toInt()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val c = size / 2f
+        val arm = c * 0.9f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = RadialGradient(c, c, c, 0x44FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+        canvas.drawCircle(c, c, c, p)
+        p.shader = null
+        p.color = Color.WHITE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = 1.1f * dp
+        val branches = listOf(floatArrayOf(0.45f, 0.3f, 0.72f, 0.2f), floatArrayOf(0.55f, 0.36f), floatArrayOf(0.3f, 0.2f, 0.55f, 0.3f, 0.78f, 0.18f), floatArrayOf(0.68f, 0.3f))[kind]
+        repeat(6) {
+            canvas.save()
+            canvas.rotate(60f * it, c, c)
+            canvas.drawLine(c, c, c, c - arm, p)
+            for (i in branches.indices step 2) {
+                val y = c - arm * branches[i]
+                val len = arm * branches[i + 1]
+                canvas.drawLine(c, y, c - len * 0.8f, y - len * 0.6f, p)
+                canvas.drawLine(c, y, c + len * 0.8f, y - len * 0.6f, p)
+            }
+            canvas.restore()
+        }
+        if (kind % 2 == 1) canvas.drawCircle(c, c, arm * 0.16f, p)
+        return bitmap
+    }
+
+    /** A white-hot core melting into a warm corona. */
+    private fun sunGlow(): Bitmap {
+        val size = 512
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = size / 2f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader =
+            RadialGradient(
+                c,
+                c,
+                c,
+                intArrayOf(-1, 0xFFFFFDF2.toInt(), 0xE6FFEDB0.toInt(), 0x80FFC864.toInt(), 0x33FFAA46, 0x00FF9632),
+                floatArrayOf(0f, 0.09f, 0.14f, 0.24f, 0.5f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        Canvas(bitmap).drawCircle(c, c, c, p)
+        return bitmap
+    }
+
+    /** Many thin rays of uneven length and strength; drawn small, so scaling up softens their edges. */
+    private fun sunRays(seed: Int): Bitmap {
+        val size = 256
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val c = size / 2f
+        val random = Random(seed)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val wedge = Path()
+        repeat(46) {
+            val a = random.nextFloat() * TAU
+            val len = c * (0.35f + 0.65f * random.nextFloat() * random.nextFloat())
+            val half = 0.006f + 0.022f * random.nextFloat()
+            val strength = (40 + random.nextInt(80)) shl 24
+            p.shader = RadialGradient(c, c, len, strength or 0xFFE6AA, 0x00FFD28C, Shader.TileMode.CLAMP)
+            wedge.reset()
+            wedge.moveTo(c, c)
+            wedge.lineTo(c + cos(a - half) * len, c + sin(a - half) * len)
+            wedge.lineTo(c + cos(a + half) * len, c + sin(a + half) * len)
+            wedge.close()
+            canvas.drawPath(wedge, p)
+        }
+        return bitmap
+    }
+
+    private fun cloudBitmap(): Bitmap {
+        val bitmap = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val puff = blot(128, 0xCCF0F4FA.toInt())
+        val random = Random(7)
+        val to = RectF()
+        repeat(28) {
+            val x = 40 + random.nextFloat() * 320
+            val middle = 1f - abs(x - 200f) / 220f
+            val rad = 24 + 44 * middle * (0.6f + random.nextFloat() * 0.6f)
+            val y = 130 - random.nextFloat() * 60 * middle
+            to.set(x - rad, y - rad * 0.75f, x + rad, y + rad * 0.75f)
+            canvas.drawBitmap(puff, null, to, paint)
+        }
+        return bitmap
+    }
+
+    private val box = RectF()
+
+    private fun stamp(canvas: Canvas, bitmap: Bitmap?, x: Float, y: Float, rx: Float, ry: Float, opacity: Float) {
+        bitmap ?: return
+        paint.alpha = (255 * opacity.coerceIn(0f, 1f)).toInt()
+        box.set(x - rx, y - ry, x + rx, y + ry)
+        canvas.drawBitmap(bitmap, null, box, paint)
+    }
+
+    private fun fill(color: Int) {
+        paint.shader = null
+        paint.style = Paint.Style.FILL
+        paint.color = color
+    }
+
+    private fun white(opacity: Float, rgb: Int = 0xFFFFFF) = ((255 * opacity.coerceIn(0f, 1f)).toInt() shl 24) or rgb
+
+    override fun onDraw(canvas: Canvas) {
+        if (fx.isEmpty() || width == 0) return
+        val now = SystemClock.uptimeMillis()
+        if (show > 0 && now - started >= show) {
+            stop()
+            return
+        }
+        if (!built) build()
+        val dt = min(0.05f, (now - last) / 1000f)
+        last = now
+        t += dt
+        alpha = fxAlpha(now - started, show)
+        if (Fx.NIGHT in fx) night(canvas)
+        if (Fx.SUN in fx) sun(canvas)
+        if (Fx.CLOUDS in fx) clouds(canvas, dt)
+        if (Fx.FOG in fx) fog(canvas, dt)
+        if (Fx.RAIN in fx) rain(canvas, dt)
+        if (Fx.STORM in fx) storm(canvas, dt)
+        if (Fx.DROPS in fx) drops(canvas, dt)
+        if (Fx.SNOW in fx) snow(canvas, dt)
+        if (eco) postInvalidateDelayed(42) else postInvalidateOnAnimation()
+    }
+
+    private fun rain(canvas: Canvas, dt: Float) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        for (p in rain) {
+            val v = (900 * p.z + 300) * dp
+            p.y += v * dt
+            p.x -= v * dt * 0.14f
+            if (p.y > height) {
+                p.y = r(-80f, 0f) * dp
+                p.x = r(0f, width * 1.2f)
+            }
+            paint.color = white(0.15f + 0.45f * p.z, 0xB9D7FF)
+            paint.strokeWidth = p.z * 1.6f * dp
+            canvas.drawLine(p.x, p.y, p.x + 3.6f * p.z * dp, p.y - 26 * p.z * dp, paint)
+        }
+    }
+
+    private fun storm(canvas: Canvas, dt: Float) {
+        val w = width.toFloat()
+        if (flash <= 0 && Random.nextFloat() < dt * 0.35f * amount) {
+            flash = 1f
+            val points = ArrayList<Float>()
+            var x = r(w * 0.15f, w * 0.85f)
+            var y = 0f
+            val end = height * r(0.4f, 0.65f)
+            while (y < end) {
+                val nx = x + r(-22f, 22f) * dp
+                val ny = y + r(14f, 34f) * dp
+                points.add(x)
+                points.add(y)
+                points.add(nx)
+                points.add(ny)
+                x = nx
+                y = ny
+            }
+            bolt = points.toFloatArray()
+        }
+        if (flash <= 0) return
+        fill(white(flash * flash * 0.4f, 0xC8D7FF))
+        canvas.drawRect(0f, 0f, w, height.toFloat(), paint)
+        paint.style = Paint.Style.STROKE
+        paint.color = white(flash * 0.35f, 0x9FB8FF)
+        paint.strokeWidth = 7 * dp
+        canvas.drawLines(bolt, paint)
+        paint.color = white(flash, 0xEBF2FF)
+        paint.strokeWidth = 2 * dp
+        canvas.drawLines(bolt, paint)
+        flash -= dt * 3
+    }
+
+    /** Drops resting on the glass; the big ones now and then run down and leave small ones behind. */
+    private fun drops(canvas: Canvas, dt: Float) {
+        var trail: ArrayList<P>? = null
+        val it = drops.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            if (p.v == 0f && p.z > 6 * dp && Random.nextFloat() < dt * 0.25f) p.v = r(30f, 90f) * dp
+            if (p.v > 0) {
+                p.v += 60 * dp * dt
+                p.y += p.v * dt
+                p.x += sin(p.y / dp * 0.05f) * 12 * dp * dt
+                p.phase += p.v * dt
+                if (p.phase > 18 * dp) {
+                    p.phase = 0f
+                    val list = trail ?: ArrayList<P>().also { l -> trail = l }
+                    list.add(P(p.x + r(-1f, 1f) * dp, p.y - p.z * 1.6f, r(1f, 2.4f) * dp, 0f, kind = 1))
+                }
+                if (p.y > height + p.z * 2) {
+                    val fresh = drop(r(-20f, height * 0.4f))
+                    p.x = fresh.x
+                    p.y = fresh.y
+                    p.z = fresh.z
+                    p.v = 0f
+                }
+            }
+            if (p.kind == 1) p.z -= dt * 0.4f * dp
+            if (p.z < 0.6f * dp) it.remove() else glass(canvas, p)
+        }
+        trail?.let(drops::addAll)
+    }
+
+    private fun glass(canvas: Canvas, p: P) {
+        val x = p.x
+        val y = p.y
+        val r = p.z
+        fill(0x30000000)
+        canvas.drawOval(x - r, y - r * 1.02f, x + r, y + r * 1.22f, paint)
+        fill(0x26DCEBFF)
+        canvas.drawOval(x - r, y - r * 1.12f, x + r, y + r * 1.12f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = r * 0.14f
+        paint.color = 0x99D7E8FF.toInt()
+        canvas.drawArc(x - r * 0.8f, y - r * 0.9f, x + r * 0.8f, y + r * 0.9f, 20f, 130f, false, paint)
+        fill(0xDDFFFFFF.toInt())
+        canvas.drawCircle(x - r * 0.32f, y - r * 0.42f, r * 0.17f, paint)
+    }
+
+    private fun snow(canvas: Canvas, dt: Float) {
+        for (p in snow) {
+            p.y += (16 + 60 * p.z) * dp * dt
+            p.x += sin(t * 0.8f + p.phase) * 18 * p.z * dp * dt
+            if (p.y > height + 16 * dp) {
+                p.y = -16 * dp
+                p.x = r(0f, width.toFloat())
+            }
+            // Far ones are soft dots, near ones turning crystals.
+            if (p.z < 0.55f) {
+                val size = (1.5f + 4 * p.z) * dp
+                stamp(canvas, soft, p.x, p.y, size, size, 0.45f + p.z)
+            } else {
+                val bitmap = flakes.getOrNull(p.kind) ?: continue
+                val scale = 0.25f + 0.75f * p.z * p.z
+                matrix.reset()
+                matrix.postTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
+                matrix.postScale(scale, scale)
+                matrix.postRotate((t * 30 * (if (p.kind % 2 == 0) 1 else -1) + p.phase * 57) % 360)
+                matrix.postTranslate(p.x, p.y)
+                paint.alpha = (255 * (0.5f + 0.5f * p.z)).toInt()
+                canvas.drawBitmap(bitmap, matrix, paint)
+            }
+        }
+    }
+
+    private fun sun(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val x = w * 0.83f
+        val y = h * 0.09f
+        val unit = min(w, h)
+        val strength = (0.55f + 0.3f * amount).coerceAtMost(1f)
+        rays.forEachIndexed { i, bitmap ->
+            val size = unit * (1.15f + 0.05f * sin(t * 0.7f + i * 2))
+            canvas.save()
+            canvas.rotate(t * (if (i == 0) 2.2f else -1.4f), x, y)
+            stamp(canvas, bitmap, x, y, size, size, strength * (0.8f + 0.2f * sin(t * 1.3f + i * 3)))
+            canvas.restore()
+        }
+        val core = unit * 0.5f * (1 + 0.025f * sin(t * 1.6f))
+        stamp(canvas, glow, x, y, core, core, 1f)
+        // The lens flare: coloured spots on the line from the sun through the middle of the screen.
+        val cx = w / 2 + sin(t * 0.25f) * 14 * dp
+        val cy = h * 0.42f
+        val spots = floatArrayOf(0.55f, 14f, 1f, 24f, 1.35f, 9f, 1.8f, 46f)
+        for (i in spots.indices step 2) {
+            val px = x + (cx - x) * spots[i]
+            val py = y + (cy - y) * spots[i]
+            val size = spots[i + 1] * dp
+            val rgb = if (i % 4 == 0) 0xFFD296 else 0x96D2FF
+            fill(white(0.07f + 0.03f * sin(t + i), rgb))
+            canvas.drawCircle(px, py, size, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp
+            paint.color = white(0.14f, rgb)
+            canvas.drawCircle(px, py, size, paint)
+        }
+    }
+
+    private fun clouds(canvas: Canvas, dt: Float) {
+        val wide = min(width, height) * 0.5f
+        for (p in puffs) {
+            p.x += p.v * dt
+            val rx = wide * p.z
+            if (p.x - rx > width) p.x = -rx
+            stamp(canvas, cloud, p.x, p.y + height * 0.03f, rx, rx / 2, 0.42f)
+        }
+    }
+
+    private fun fog(canvas: Canvas, dt: Float) {
+        for (p in fog) {
+            p.x += p.v * dt
+            val rx = width * p.z
+            if (p.x - rx > width) p.x = -rx
+            stamp(canvas, soft, p.x, p.y, rx, rx * 0.45f, 0.3f)
+        }
+    }
+
+    private fun night(canvas: Canvas) {
+        for (p in stars) {
+            fill(white(0.3f + 0.6f * abs(sin(t * 0.7f * p.z + p.phase))))
+            canvas.drawCircle(p.x, p.y, p.z * dp * 0.9f, paint)
+        }
+        val x = width * 0.8f
+        val y = height * 0.11f
+        stamp(canvas, soft, x, y, 80 * dp, 80 * dp, 0.55f)
+        fill(0xFFEEF2FF.toInt())
+        canvas.drawCircle(x, y, 22 * dp, paint)
+        fill(0x5996A5C8)
+        canvas.drawCircle(x - 7 * dp, y - 4 * dp, 5.5f * dp, paint)
+        canvas.drawCircle(x + 6 * dp, y + 7 * dp, 3.5f * dp, paint)
+        canvas.drawCircle(x + 4 * dp, y - 9 * dp, 3 * dp, paint)
+        // A shooting star every few seconds.
+        val s = (t % 6) / 0.7f
+        if (s < 1) {
+            val mx = width * (0.1f + s * 0.5f)
+            val my = height * (0.08f + s * 0.18f)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.6f * dp
+            paint.color = white(1 - s)
+            canvas.drawLine(mx - 50 * dp, my - 18 * dp, mx, my, paint)
+        }
+    }
+}
