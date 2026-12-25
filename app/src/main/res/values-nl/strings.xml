@@ -989,8 +989,6 @@
     <string name="folder_keep_in_drawer_info">Toon de app in de map en in de hoofdlijst</string>
     <string name="folder_apps_only_folder">%1$s · Alleen in map</string>
     <string name="suggest_folders">Stel mappen voor</string>
-    <string name="suggest_title">Voorgestelde mappen</string>
-    <string name="suggest_info">Gegroepeerd op wat elke app zegt dat het is. Apps die al in een map staan, blijven staan.</string>
     <string name="create">Creëren</string>
     <string name="create_n">Maak %d aan</string>
     <string name="done">Klaar</string>

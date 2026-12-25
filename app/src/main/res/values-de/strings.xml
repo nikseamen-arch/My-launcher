@@ -759,8 +759,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="set_tabBar">Tab-Leiste</string>
     <string name="shortcut_requires_home">Lege My Launcher als Standard-Launcher fest, um App-Verknüpfungen hinzuzufügen.</string>
     <string name="suggest_folders">Ordner vorschlagen</string>
-    <string name="suggest_info">Die Gruppierung richtet sich nach der von jeder App angegebenen Kategorie. Apps, die bereits in einem Ordner sind, bleiben dort.</string>
-    <string name="suggest_title">Vorgeschlagene Ordner</string>
     <string name="tab_bar_scroll">Scrollen</string>
     <string name="tab_bar_wrap">Umbruch</string>
     <string name="tab_hidden">Ausgeblendet</string>

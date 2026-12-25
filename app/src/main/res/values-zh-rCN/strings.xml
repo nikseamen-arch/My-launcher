@@ -799,8 +799,6 @@
     <string name="folder_keep_in_drawer_info">在主应用列表中也保留这些应用</string>
     <string name="folder_apps_only_folder">%1$s · 仅在文件夹中</string>
     <string name="suggest_folders">推荐文件夹</string>
-    <string name="suggest_title">推荐的文件夹</string>
-    <string name="suggest_info">按应用声明的类别分组。已在文件夹中的应用保持原位。</string>
     <string name="create">创建</string>
     <string name="create_n">创建 %d 个</string>
     <string name="done">完成</string>

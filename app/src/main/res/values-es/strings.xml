@@ -761,8 +761,6 @@
     <string name="folders_empty">Aún no hay carpetas. Una carpeta reúne aplicaciones bajo un mismo icono en el cajón.</string>
     <string name="folders_hint">Arrastra una carpeta para moverla. Desliza una hacia la izquierda para eliminarla; sus aplicaciones vuelven al cajón.</string>
     <string name="suggest_folders">Sugerir carpetas</string>
-    <string name="suggest_title">Carpetas sugeridas</string>
-    <string name="suggest_info">Agrupadas según la categoría que indica cada aplicación. Las que ya están en una carpeta se quedan donde están.</string>
     <string name="create">Crear</string>
     <string name="create_n">Crear %d</string>
     <string name="done">Hecho</string>

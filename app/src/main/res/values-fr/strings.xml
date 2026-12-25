@@ -819,8 +819,6 @@
     <string name="folder_keep_in_drawer_info">Les garder aussi dans la liste principale</string>
     <string name="folder_apps_only_folder">%1$s · Uniquement dans le dossier</string>
     <string name="suggest_folders">Suggérer des dossiers</string>
-    <string name="suggest_title">Dossiers suggérés</string>
-    <string name="suggest_info">Regroupés selon la catégorie déclarée par chaque appli. Les applis déjà dans un dossier restent en place.</string>
     <string name="create">Créer</string>
     <string name="create_n">Créer %d</string>
     <string name="done">Terminé</string>

@@ -37,6 +37,8 @@ import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
+import dev.vulcanlauncher.model.SMART_FOLDERS
+import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.model.FOCUS_TARGET
 import dev.vulcanlauncher.model.FOLDERS
 import dev.vulcanlauncher.model.GESTURES
@@ -457,6 +459,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         PERMISSIONS -> permissionsPage(list)
         TABS_GROUP -> tabsPage(list)
         DRAWER_FOLDERS -> foldersPage(list)
+        SMART_FOLDERS -> smartFoldersPage(list)
         CONTRIBUTORS_PAGE -> contributorsPage(list)
         else -> settingsCategory(page, list)
     }
@@ -489,6 +492,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                         BACKUP -> R.string.backup_restore
                         PERMISSIONS -> R.string.permissions
                         CONTRIBUTORS_PAGE -> R.string.contributors
+                        SMART_FOLDERS -> R.string.smart_title
                         else -> GROUP_TITLES.getValue(page)
                     },
                 ),
@@ -707,7 +711,20 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
             )
             columns[0] to columns[1]
         }
-    panel(first, getString(R.string.panel_screens), listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS, NOW).map(::category))
+    val smart =
+        listItem(
+            symbol("sparkle", m3.onPrimaryContainer),
+            getString(R.string.smart_title),
+            getString(R.string.smart_info),
+            tonalIcon = true,
+        ) {
+            showPage(SMART_FOLDERS)
+        }
+    panel(
+        first,
+        getString(R.string.panel_screens),
+        listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS).map(::category) + smart + category(NOW),
+    )
     panel(first, getString(R.string.panel_controls), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
     panel(
         second,

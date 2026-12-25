@@ -807,8 +807,6 @@
     <string name="folder_keep_in_drawer_info">Mantienile anche nell’elenco principale delle app.</string>
     <string name="folder_apps_only_folder">%1$s · Solo nella cartella</string>
     <string name="suggest_folders">Suggerisci cartelle</string>
-    <string name="suggest_title">Cartelle suggerite</string>
-    <string name="suggest_info">Raggruppate in base alla categoria indicata da ogni app. Le app già presenti in una cartella restano al loro posto.</string>
     <string name="create">Crea</string>
     <string name="create_n">Crea %d</string>
     <string name="done">Fine</string>

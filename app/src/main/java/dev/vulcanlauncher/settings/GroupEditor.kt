@@ -40,6 +40,7 @@ import dev.vulcanlauncher.model.CAT_SHOPPING
 import dev.vulcanlauncher.model.CAT_TOOLS
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.DrawerSort
 import dev.vulcanlauncher.model.DrawerStyle
 import dev.vulcanlauncher.model.FolderPlace
@@ -1165,7 +1166,7 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
                     gravity = Gravity.CENTER_VERTICAL
                 },
             )
-            addView(add("sparkle", R.string.suggest_folders) { suggestFolders() }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(add("sparkle", R.string.suggest_folders) { showPage(SMART_FOLDERS) }, LinearLayout.LayoutParams(0, -2, 1f))
         }
     panel(list, getString(R.string.your_folders), rows + adds)
     list.addView(
@@ -1709,170 +1710,3 @@ fun VulcanActivity.addToGroup(key: String) {
         .show()
 }
 
-/**
- * Suggested folders, one per app category: each ticked to start, with the apps it would take. Create makes the ticked
- * ones.
- */
-private fun SettingsActivity.suggestFolders() {
-    val byName = smartCategories()
-    val groups = store.groups()
-    val foldered = groups.filter { it.type == GroupType.FOLDER }.flatMap { it.apps }.toSet()
-    // Only what Create would change: a new folder of two or more, or apps for a folder of that name.
-    val ideas =
-        byName
-            .filter { (n, keys) -> smartGroups(groups, mapOf(n to keys)).let { it.second + it.third > 0 } }
-            .entries
-            .sortedByDescending { (_, keys) -> keys.count { it !in foldered } }
-    if (ideas.isEmpty()) {
-        toast(getString(R.string.no_new_categories))
-        return
-    }
-    val on = ideas.map { it.key }.toMutableSet()
-    var keepInDrawer = false
-    lateinit var d: android.app.AlertDialog
-    fun cta() =
-        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.apply {
-            text = if (on.isEmpty()) getString(R.string.create) else getString(R.string.create_n, on.size)
-            isEnabled = on.isNotEmpty()
-        }
-    val box =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0)
-            addView(
-                text(getString(R.string.suggest_info), 14f, m3.onSurfaceVariant).apply {
-                    setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), (8 * dp).toInt())
-                },
-            )
-            for ((n, keys) in ideas) {
-                val fresh = keys.filter { it !in foldered }
-                val check =
-                    android.widget.CheckBox(context).apply {
-                        isChecked = true
-                        isClickable = false
-                        isFocusable = false
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        buttonTintList =
-                            android.content.res.ColorStateList(
-                                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                                intArrayOf(m3.on, m3.onSurfaceVariant),
-                            )
-                    }
-                addView(
-                    listItem(
-                            groupIcon(fresh),
-                            n,
-                            appNames(fresh, 4),
-                            trailing = check,
-                            appIcon = true,
-                            summaryLines = 1,
-                        ) {
-                            check.isChecked = !check.isChecked
-                            if (check.isChecked) on += n else on -= n
-                            cta()
-                        }
-                        .apply {
-                            accessibilityDelegate =
-                                object : View.AccessibilityDelegate() {
-                                    override fun onInitializeAccessibilityNodeInfo(
-                                        v: View,
-                                        info: android.view.accessibility.AccessibilityNodeInfo,
-                                    ) {
-                                        super.onInitializeAccessibilityNodeInfo(v, info)
-                                        info.className = android.widget.CheckBox::class.java.name
-                                        info.isCheckable = true
-                                        info.isChecked = check.isChecked
-                                    }
-                                }
-                        },
-                )
-            }
-            if (ideas.any { (n, _) -> groups.none { it.name == n && it.type == GroupType.FOLDER } })
-                addView(
-                    checkRow(getString(R.string.folder_keep_in_drawer), false) { keepInDrawer = it }
-                        .apply {
-                            setPaddingRelative((8 * dp).toInt(), (4 * dp).toInt(), (16 * dp).toInt(), 0)
-                        },
-                )
-        }
-    d =
-        sheet()
-            .setTitle(R.string.suggest_title)
-            .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(R.string.create) { _, _ ->
-                val (out, count, added) = smartGroups(store.groups(), byName.filterKeys { it in on }, keepInDrawer)
-                if (count > 0) toast(resources.getQuantityString(R.plurals.created_folders, count, count))
-                else if (added > 0) toast(resources.getQuantityString(R.plurals.added_to_folders, added, added))
-                saveGroups(out)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    cta()
-}
-
-/** Each app category's folder name and its apps' keys (see [smartCategory]), A to Z. */
-private fun SettingsActivity.smartCategories(): Map<String, List<String>> {
-    // Apps whose intent filters say what they are, for those that declare no category.
-    fun role(cat: Int, vararg intents: Intent) =
-        intents.flatMap { packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName to cat }
-    fun main(c: String) = Intent(Intent.ACTION_MAIN).addCategory(c)
-    val roles =
-        (role(CAT_TOOLS, main(Intent.CATEGORY_APP_CALCULATOR), main(Intent.CATEGORY_APP_FILES)) +
-                role(ApplicationInfo.CATEGORY_NEWS, main(Intent.CATEGORY_APP_WEATHER)) +
-                role(
-                    ApplicationInfo.CATEGORY_PRODUCTIVITY,
-                    main(Intent.CATEGORY_APP_CALENDAR),
-                    main(Intent.CATEGORY_APP_EMAIL),
-                    Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:")),
-                ) +
-                role(
-                    ApplicationInfo.CATEGORY_SOCIAL,
-                    main(Intent.CATEGORY_APP_MESSAGING),
-                    main(Intent.CATEGORY_APP_CONTACTS),
-                    Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")),
-                    Intent(Intent.ACTION_DIAL),
-                ) +
-                role(ApplicationInfo.CATEGORY_MAPS, main(Intent.CATEGORY_APP_MAPS)) +
-                role(ApplicationInfo.CATEGORY_AUDIO, main(Intent.CATEGORY_APP_MUSIC)) +
-                role(CAT_HEALTH, main(Intent.CATEGORY_APP_FITNESS)) +
-                role(
-                    ApplicationInfo.CATEGORY_IMAGE,
-                    main(Intent.CATEGORY_APP_GALLERY),
-                    Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),
-                ))
-            .reversed()
-            .toMap() // the first role listed wins
-    val names =
-        mapOf(
-            CAT_FINANCE to R.string.cat_finance,
-            CAT_SHOPPING to R.string.cat_shopping,
-            CAT_HEALTH to R.string.cat_health,
-            CAT_TOOLS to R.string.cat_tools,
-        )
-    // Hidden and Private Space apps stay out of suggested folders, as they do out of All apps.
-    val hidden = home.repo.spaces.hidden
-    @Suppress("DEPRECATION")
-    val byName =
-        home.repo.apps.values
-            .filter { home.repo.spaces.shows(it, Surface.SUGGEST, hidden) }
-            .mapNotNull { a ->
-                val ai = a.info.applicationInfo
-                val cat =
-                    smartCategory(
-                        ai.category,
-                        ai.flags and ApplicationInfo.FLAG_IS_GAME != 0,
-                        roles[a.pkg],
-                        a.pkg,
-                        a.title,
-                        ai.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-                    ) ?: return@mapNotNull null
-                val name =
-                    names[cat]?.let(::getString)
-                        ?: ApplicationInfo.getCategoryTitle(this, cat)?.toString()
-                        ?: return@mapNotNull null
-                name to a
-            }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { (_, l) -> l.sortedBy { it.title.lowercase() }.map { it.key } }
-    return byName.toSortedMap()
-}

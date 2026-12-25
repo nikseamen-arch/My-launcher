@@ -990,8 +990,6 @@
     <string name="folder_keep_in_drawer_info">Mantê-los também na lista principal de aplicativos</string>
     <string name="folder_apps_only_folder">%1$s · Apenas na pasta</string>
     <string name="suggest_folders">Sugerir pastas</string>
-    <string name="suggest_title">Pastas sugeridas</string>
-    <string name="suggest_info">Agrupados pela categoria de cada aplicativo. Aplicativos que já estão em uma pasta permanecem onde estão.</string>
     <string name="create">Criar</string>
     <string name="create_n">Criar %d</string>
     <string name="done">Concluído</string>

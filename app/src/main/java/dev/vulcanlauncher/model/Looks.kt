@@ -321,6 +321,7 @@ const val SEARCH_GROUP = "Search"
  */
 const val TABS_GROUP = "Drawer tabs"
 const val DRAWER_FOLDERS = "Drawer folders"
+const val SMART_FOLDERS = "Smart folders"
 /** Settings groups are identified by their English names (kept in saved state and backups); these are their titles. */
 val GROUP_TITLES =
     mapOf(
