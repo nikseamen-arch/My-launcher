@@ -51,6 +51,7 @@ import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.PageMove
 import dev.vulcanlauncher.home.ThemeFade
 import dev.vulcanlauncher.home.WEATHER_TAG
+import dev.vulcanlauncher.home.WeatherPrefs
 import dev.vulcanlauncher.home.WeatherView
 import dev.vulcanlauncher.home.WidgetFlow
 import dev.vulcanlauncher.home.WidgetHostView
@@ -2399,7 +2400,11 @@ class MainActivity : VulcanActivity() {
             wallpaperPages = n
         }
         val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        wm.setWallpaperOffsets(token, wallpaperOffset(pos, n, looks.str("wallpaperScroll"), rtl), 0.5f)
+        // Weather on the picture needs it centred, where the outline was drawn.
+        val x =
+            if (WeatherPrefs(this).picture > 0) 0.5f
+            else wallpaperOffset(pos, n, looks.str("wallpaperScroll"), rtl)
+        wm.setWallpaperOffsets(token, x, 0.5f)
     }
 
     /**

@@ -2,13 +2,17 @@ package dev.vulcanlauncher.home
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
@@ -54,6 +58,62 @@ class WeatherView(context: Context) : View(context) {
     private var rays: List<Bitmap> = emptyList()
     private var cloud: Bitmap? = null
 
+    /** Our wallpaper for drops to bend and light to catch; set before [play]. */
+    var picture: WeatherPicture? = null
+        set(v) {
+            field = v
+            built = false
+        }
+
+    /** Settings' preview draws the picture too; on home the system wallpaper does. */
+    var paintPicture = false
+    private var shader: BitmapShader? = null
+    private val lens = Matrix()
+    private val place = Matrix()
+    private val outlinePath = Path()
+    private val outlineRegion = Region()
+    private val objectBounds = Rect()
+    private val runners = ArrayList<P>()
+    private val splashes = ArrayList<P>()
+
+    /** The picture as the wallpaper shows it: centred and cropped to the screen. */
+    private fun placePicture() {
+        val pic = picture
+        shader = null
+        outlinePath.reset()
+        outlineRegion.setEmpty()
+        runners.clear()
+        splashes.clear()
+        if (pic == null) return
+        val bw = pic.bitmap.width
+        val bh = pic.bitmap.height
+        val scale = maxOf(width / bw.toFloat(), height / bh.toFloat())
+        place.reset()
+        place.postScale(scale, scale)
+        place.postTranslate((width - bw * scale) / 2, (height - bh * scale) / 2)
+        shader = BitmapShader(pic.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val o = pic.outline ?: return
+        for (i in o.indices step 2) {
+            val at = floatArrayOf(o[i] * bw, o[i + 1] * bh)
+            place.mapPoints(at)
+            if (i == 0) outlinePath.moveTo(at[0], at[1]) else outlinePath.lineTo(at[0], at[1])
+        }
+        outlinePath.close()
+        outlineRegion.setPath(outlinePath, Region(0, 0, width, height))
+        outlineRegion.getBounds(objectBounds)
+    }
+
+    /** A point on the object's top edge in view pixels, or null where the picked column has none. */
+    private fun onTop(): FloatArray? {
+        val pic = picture ?: return null
+        val top = pic.top ?: return null
+        val i = Random.nextInt(top.size)
+        if (top[i].isNaN()) return null
+        val at = floatArrayOf((i + Random.nextFloat()) / top.size * pic.bitmap.width, top[i] * pic.bitmap.height)
+        place.mapPoints(at)
+        return at
+    }
+
     init {
         visibility = GONE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -94,6 +154,7 @@ class WeatherView(context: Context) : View(context) {
         built = true
         val w = width.toFloat()
         val h = height.toFloat()
+        placePicture()
         // Particles in proportion to the area, so the unfolded screen isn't thinner.
         val area = (w * h / (dp * dp) / 320_000f).coerceIn(0.3f, 2.5f) * amount
         fun fill(list: ArrayList<P>, n: Int, make: () -> P) {
@@ -115,8 +176,18 @@ class WeatherView(context: Context) : View(context) {
         if (puffs.isNotEmpty() && cloud == null) cloud = cloudBitmap()
     }
 
-    private fun drop(y: Float) =
-        P(r(0f, width.toFloat()), y, if (Random.nextFloat() < 0.12f) r(7f, 12f) * dp else r(2f, 5f) * dp, 0f)
+    private fun drop(y: Float): P {
+        val p = P(r(0f, width.toFloat()), y, if (Random.nextFloat() < 0.12f) r(7f, 12f) * dp else r(2f, 5f) * dp, 0f)
+        if (!outlineRegion.isEmpty) {
+            // Drops rest on the object only.
+            for (tries in 0 until 20) {
+                p.x = r(objectBounds.left.toFloat(), objectBounds.right.toFloat())
+                p.y = r(objectBounds.top.toFloat(), objectBounds.bottom.toFloat())
+                if (outlineRegion.contains(p.x.toInt(), p.y.toInt())) break
+            }
+        }
+        return p
+    }
 
     private fun blot(size: Int, color: Int): Bitmap =
         Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
@@ -247,6 +318,7 @@ class WeatherView(context: Context) : View(context) {
         last = now
         t += dt
         alpha = fxAlpha(now - started, show)
+        if (paintPicture) picture?.let { paint.alpha = 255; canvas.drawBitmap(it.bitmap, place, paint) }
         if (Fx.NIGHT in fx) night(canvas)
         if (Fx.SUN in fx) sun(canvas)
         if (Fx.CLOUDS in fx) clouds(canvas, dt)
@@ -255,6 +327,9 @@ class WeatherView(context: Context) : View(context) {
         if (Fx.STORM in fx) storm(canvas, dt)
         if (Fx.DROPS in fx) drops(canvas, dt)
         if (Fx.SNOW in fx) snow(canvas, dt)
+        if (Fx.RAIN in fx) runOff(canvas, dt)
+        if (Fx.SUN in fx) catchLight(canvas)
+        if (Fx.SNOW in fx) settleSnow(canvas)
         if (eco) postInvalidateDelayed(42) else postInvalidateOnAnimation()
     }
 
@@ -325,7 +400,8 @@ class WeatherView(context: Context) : View(context) {
                     val list = trail ?: ArrayList<P>().also { l -> trail = l }
                     list.add(P(p.x + r(-1f, 1f) * dp, p.y - p.z * 1.6f, r(1f, 2.4f) * dp, 0f, kind = 1))
                 }
-                if (p.y > height + p.z * 2) {
+                val gone = !outlineRegion.isEmpty && !outlineRegion.contains(p.x.toInt(), p.y.toInt())
+                if (p.y > height + p.z * 2 || gone) {
                     val fresh = drop(r(-20f, height * 0.4f))
                     p.x = fresh.x
                     p.y = fresh.y
@@ -345,7 +421,17 @@ class WeatherView(context: Context) : View(context) {
         val r = p.z
         fill(0x30000000)
         canvas.drawOval(x - r, y - r * 1.02f, x + r, y + r * 1.22f, paint)
-        fill(0x26DCEBFF)
+        val s = shader
+        if (s != null) {
+            // The drop is a small lens: what is behind it, turned over and drawn smaller.
+            lens.set(place)
+            lens.postScale(0.45f, -0.45f, x, y)
+            s.setLocalMatrix(lens)
+            paint.shader = s
+            paint.alpha = 255
+            canvas.drawOval(x - r, y - r * 1.12f, x + r, y + r * 1.12f, paint)
+        }
+        fill(if (s != null) 0x1EDCEBFF else 0x26DCEBFF)
         canvas.drawOval(x - r, y - r * 1.12f, x + r, y + r * 1.12f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = r * 0.14f
@@ -353,6 +439,98 @@ class WeatherView(context: Context) : View(context) {
         canvas.drawArc(x - r * 0.8f, y - r * 0.9f, x + r * 0.8f, y + r * 0.9f, 20f, 130f, false, paint)
         fill(0xDDFFFFFF.toInt())
         canvas.drawCircle(x - r * 0.32f, y - r * 0.42f, r * 0.17f, paint)
+    }
+
+    /** Rain on the object: it splashes on the top edge and streams run down inside the outline. */
+    private fun runOff(canvas: Canvas, dt: Float) {
+        if (outlineRegion.isEmpty) return
+        if (splashes.size < 60 && Random.nextFloat() < 1f) {
+            repeat(if (eco) 1 else 3) { onTop()?.let { splashes.add(P(it[0], it[1], 1f, r(2f, 5f) * dp)) } }
+        }
+        if (runners.size < 26 * amount && Random.nextFloat() < dt * 14) {
+            onTop()?.let { runners.add(P(it[0], it[1] + 2 * dp, r(1.6f, 3.4f) * dp, 0f, v = r(25f, 70f) * dp)) }
+        }
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        val s = splashes.iterator()
+        while (s.hasNext()) {
+            val p = s.next()
+            p.z -= dt * 5
+            if (p.z <= 0) {
+                s.remove()
+                continue
+            }
+            val out = p.phase * (2 - p.z)
+            paint.strokeWidth = dp
+            paint.color = white(p.z * 0.8f, 0xE1EFFF)
+            canvas.drawArc(p.x - out, p.y - out * 0.6f, p.x + out, p.y + out * 0.6f, 190f, 160f, false, paint)
+        }
+        val it = runners.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            p.v += 45 * dp * dt
+            p.y += p.v * dt
+            p.x += sin(p.y / dp * 0.08f + p.z) * 9 * dp * dt
+            if (!outlineRegion.contains(p.x.toInt(), p.y.toInt())) {
+                it.remove()
+                continue
+            }
+            paint.strokeWidth = p.z * 0.7f
+            paint.color = white(0.22f, 0xD7E8FF)
+            canvas.drawLine(p.x, p.y - min(26 * dp, p.v * 0.35f), p.x, p.y, paint)
+            glass(canvas, p)
+            paint.style = Paint.Style.STROKE
+        }
+    }
+
+    /** The sun on the picture: bright rims twinkle, and on the object a band of light slides across now and then. */
+    private fun catchLight(canvas: Canvas) {
+        val pic = picture ?: return
+        val g = pic.glints
+        for (i in g.indices step 2) {
+            val pulse = sin(t * 1.7f + i * 2.3f)
+            if (pulse <= 0.15f) continue
+            val at = floatArrayOf(g[i] * pic.bitmap.width, g[i + 1] * pic.bitmap.height)
+            place.mapPoints(at)
+            val size = (5 + 9 * pulse) * dp
+            stamp(canvas, soft, at[0], at[1], size * 0.6f, size * 0.6f, pulse)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp
+            paint.color = white(pulse * 0.85f, 0xFFF4D6)
+            canvas.drawLine(at[0] - size, at[1], at[0] + size, at[1], paint)
+            canvas.drawLine(at[0], at[1] - size, at[0], at[1] + size, paint)
+        }
+        if (outlineRegion.isEmpty) return
+        val span = objectBounds.width() + objectBounds.height()
+        val x = objectBounds.right + objectBounds.height() - (t % 5f) / 5f * (span * 1.6f)
+        val wide = objectBounds.width() * 0.22f
+        canvas.save()
+        canvas.clipPath(outlinePath)
+        // Slanted as the sun's rays fall, from the upper right.
+        canvas.skew(-0.5f, 0f)
+        val shift = x + 0.5f * objectBounds.centerY()
+        paint.style = Paint.Style.FILL
+        paint.alpha = 255
+        paint.shader =
+            LinearGradient(shift - wide, 0f, shift + wide, 0f, intArrayOf(0x00FFF0C8, 0x55FFF0C8, 0x00FFF0C8), null, Shader.TileMode.CLAMP)
+        canvas.drawRect(shift - wide, objectBounds.top.toFloat(), shift + wide, objectBounds.bottom.toFloat(), paint)
+        paint.shader = null
+        canvas.restore()
+    }
+
+    /** Snow lies on the object's top edge, building up while it shows. */
+    private fun settleSnow(canvas: Canvas) {
+        val pic = picture ?: return
+        val top = pic.top ?: return
+        val depth = min(1f, (SystemClock.uptimeMillis() - started) / 9000f) * 5 * dp
+        val at = FloatArray(2)
+        for (i in top.indices) {
+            if (top[i].isNaN()) continue
+            at[0] = (i + 0.5f) / top.size * pic.bitmap.width
+            at[1] = top[i] * pic.bitmap.height
+            place.mapPoints(at)
+            stamp(canvas, soft, at[0], at[1], depth * 1.6f, depth * (0.8f + 0.3f * sin(i * 1.9f)), 0.95f)
+        }
     }
 
     private fun snow(canvas: Canvas, dt: Float) {

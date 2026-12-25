@@ -1,20 +1,36 @@
 package dev.vulcanlauncher.settings
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
+import android.view.MotionEvent
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.home.WeatherPrefs
 import dev.vulcanlauncher.home.WeatherView
+import dev.vulcanlauncher.home.pictureBitmap
 import dev.vulcanlauncher.home.readWeather
+import dev.vulcanlauncher.home.weatherPicture
 import dev.vulcanlauncher.model.Fx
+import dev.vulcanlauncher.model.boxOutline
+import dev.vulcanlauncher.model.cutOut
 import dev.vulcanlauncher.model.fxFor
+import dev.vulcanlauncher.model.pickBox
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.readAsSwitch
 import dev.vulcanlauncher.ui.text
+import java.io.ByteArrayOutputStream
+import kotlin.math.hypot
 
 private val SECONDS = listOf(5, 15, 30, 60, 0)
 
@@ -82,11 +98,19 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
         }
     list.addView(
         stage,
-        LinearLayout.LayoutParams(-1, (260 * dp).toInt()).apply {
+        LinearLayout.LayoutParams(-1, ((if (prefs.picture > 0 && ownWallpaper()) 480 else 260) * dp).toInt()).apply {
             setMargins((16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt(), 0)
         },
     )
-    stage.post { show() }
+    preview.paintPicture = true
+    Thread {
+            val picture = applicationContext.weatherPicture()
+            runOnUiThread {
+                preview.picture = picture
+                show()
+            }
+        }
+        .start()
     panel(
         list,
         null,
@@ -128,4 +152,170 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
             },
         ),
     )
+    picturePanel(list, prefs)
+}
+
+/** Weather falling on our own wallpaper: all of it, or an object outlined by hand or found by AI. */
+private fun SettingsActivity.picturePanel(list: LinearLayout, prefs: WeatherPrefs) {
+    val rows = ArrayList<View>()
+    rows.add(
+        wrappingChipsRow(
+            getString(R.string.weather_picture),
+            listOf(R.string.weather_pic_off, R.string.weather_pic_all, R.string.weather_pic_object).map(::getString),
+            prefs.picture,
+        ) {
+            prefs.picture = it
+            refresh()
+        },
+    )
+    if (!ownWallpaper())
+        rows.add(
+            listItem(null, getString(R.string.weather_set_wallpaper), getString(R.string.weather_set_wallpaper_info)) {
+                chooseWallpaper()
+            },
+        )
+    else if (prefs.picture == 2) {
+        rows.add(
+            listItem(
+                null,
+                getString(R.string.weather_draw),
+                getString(if (prefs.outline == null) R.string.weather_no_outline else R.string.weather_has_outline),
+            ) {
+                drawOutline(prefs)
+            },
+        )
+        rows.add(
+            listItem(null, getString(R.string.weather_find), findState ?: getString(R.string.weather_find_info)) {
+                findObject(prefs)
+            },
+        )
+    }
+    panel(list, null, rows)
+}
+
+private var findState: String? = null
+private var finding = false
+
+/** Sends a small copy of the picture to the detector, cuts the object out of its box and shows it to be checked. */
+private fun SettingsActivity.findObject(prefs: WeatherPrefs) {
+    if (finding) return
+    val ai = AiPrefs(this)
+    when (aiBlock(this, ai, 120_000)) {
+        AiBlock.OFFLINE -> return say(getString(R.string.weather_ai_offline))
+        AiBlock.SETUP -> return say(getString(R.string.weather_ai_setup))
+        AiBlock.NO_NETWORK,
+        AiBlock.METERED,
+        AiBlock.LIMIT -> return say(getString(R.string.weather_ai_blocked))
+        null -> {}
+    }
+    finding = true
+    say(getString(R.string.weather_finding))
+    Thread {
+            val result = runCatching {
+                val full = applicationContext.pictureBitmap(1280)!!
+                val scale = minOf(1f, 640f / maxOf(full.width, full.height))
+                val small =
+                    Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true)
+                val jpeg = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                val box = pickBox(aiDetect(ai, jpeg.toByteArray())) ?: return@runCatching null
+                val pixels = IntArray(small.width * small.height)
+                small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+                cutOut(pixels, small.width, small.height, box) ?: boxOutline(box, small.width, small.height)
+            }
+            runOnUiThread {
+                finding = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val outline = result.getOrNull()
+                when {
+                    result.isFailure ->
+                        say(getString(R.string.weather_ai_error, result.exceptionOrNull()?.message.orEmpty()))
+                    outline == null -> say(getString(R.string.weather_nothing))
+                    else -> {
+                        say(null)
+                        drawOutline(prefs, outline)
+                    }
+                }
+            }
+        }
+        .start()
+}
+
+private fun SettingsActivity.say(text: String?) {
+    findState = text
+    refresh()
+}
+
+/** The picture with the outline on it: a finger going round draws a new one. [found]: the AI's, to accept or redo. */
+private fun SettingsActivity.drawOutline(prefs: WeatherPrefs, found: FloatArray? = null) {
+    val picture = pictureBitmap(1280) ?: return
+    val view = OutlineView(this, picture, found ?: prefs.outline)
+    sheet()
+        .setTitle(R.string.weather_draw)
+        .setMessage(R.string.weather_draw_info)
+        .setView(view)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.save) { _, _ ->
+            view.outline()?.let {
+                prefs.outline = it
+                prefs.picture = 2
+                refresh()
+            }
+        }
+        .show()
+}
+
+private class OutlineView(context: Context, private val picture: Bitmap, first: FloatArray?) : View(context) {
+    private val dp = resources.displayMetrics.density
+    private val points = ArrayList<Float>().apply { first?.forEach { add(it) } }
+    private val box = RectF()
+    private val path = Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    fun outline() = points.takeIf { it.size >= 6 }?.toFloatArray()
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), (420 * dp).toInt())
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val scale = minOf(width / picture.width.toFloat(), height / picture.height.toFloat())
+        box.set(0f, 0f, picture.width * scale, picture.height * scale)
+        box.offset((width - box.width()) / 2, (height - box.height()) / 2)
+        paint.style = Paint.Style.FILL
+        paint.color = -1
+        canvas.drawBitmap(picture, null, box, paint)
+        if (points.size < 4) return
+        path.reset()
+        for (i in points.indices step 2) {
+            val x = box.left + points[i] * box.width()
+            val y = box.top + points[i + 1] * box.height()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        paint.color = 0x403D7BFF
+        canvas.drawPath(path, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.5f * dp
+        paint.color = 0xFF5B93FF.toInt()
+        canvas.drawPath(path, paint)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (box.isEmpty) return true
+        // The sheet must not take the finger for a swipe away.
+        parent.requestDisallowInterceptTouchEvent(true)
+        val x = ((e.x - box.left) / box.width()).coerceIn(0f, 1f)
+        val y = ((e.y - box.top) / box.height()).coerceIn(0f, 1f)
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) points.clear()
+        if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE) {
+            val n = points.size
+            if (n == 0 || hypot((x - points[n - 2]) * box.width(), (y - points[n - 1]) * box.height()) > 6 * dp) {
+                points.add(x)
+                points.add(y)
+            }
+        }
+        invalidate()
+        return true
+    }
 }

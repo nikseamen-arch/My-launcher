@@ -8,12 +8,14 @@ import dev.vulcanlauncher.model.aiBearer
 import dev.vulcanlauncher.model.aiFits
 import dev.vulcanlauncher.model.aiHeaderOk
 import dev.vulcanlauncher.model.aiTarget
+import dev.vulcanlauncher.model.detectTarget
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
 
-// The launcher's only network code: one HTTPS POST to the Cloudflare address the owner entered, on a tap.
+// The launcher's only network code: one HTTPS POST to the Cloudflare address the owner entered, on a tap. Smart
+// folders send app names; weather on the wallpaper sends a small copy of the picture to find the object on it.
 
 /**
  * The AI connection. Kept in its own preferences file, so the token is never in a launcher backup or export.
@@ -85,10 +87,15 @@ fun aiBlock(context: Context, prefs: AiPrefs, sent: Int = 0): AiBlock? {
 }
 
 /** Sends [body] and returns the answer's text; throws with a short reason. Call off the main thread. */
-fun aiPost(prefs: AiPrefs, body: String): String {
-    val url = aiTarget(prefs.endpoint) ?: error("URL")
+fun aiPost(prefs: AiPrefs, body: String): String =
+    send(prefs, aiTarget(prefs.endpoint) ?: error("URL"), body.toByteArray(), "application/json")
+
+/** The objects on [jpeg], as the detector's JSON. */
+fun aiDetect(prefs: AiPrefs, jpeg: ByteArray): String =
+    send(prefs, detectTarget(prefs.endpoint) ?: error("URL"), jpeg, "application/octet-stream")
+
+private fun send(prefs: AiPrefs, url: String, bytes: ByteArray, type: String): String {
     check(aiHeaderOk(prefs.header, prefs.value) && prefs.token.all { it.code in 32..126 }) { "header/token" }
-    val bytes = body.toByteArray()
     val c = URL(url).openConnection() as HttpURLConnection
     try {
         c.instanceFollowRedirects = false
@@ -97,7 +104,7 @@ fun aiPost(prefs: AiPrefs, body: String): String {
         c.requestMethod = "POST"
         c.doOutput = true
         c.setRequestProperty("Authorization", aiBearer(prefs.token))
-        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Content-Type", type)
         if (prefs.header.isNotEmpty())
             c.setRequestProperty(
                 prefs.header,

@@ -2,7 +2,7 @@
 
 Read the [privacy policy](privacy.html), also available offline in Settings → About → Privacy policy. Google Play preparation and submission steps are in [docs/play-store/RELEASE.md](play-store/RELEASE.md).
 
-The internet is used only by Smart folders' AI step, on your tap, to the Cloudflare address you entered; Offline switches it off. There are no ads, analytics or crash reports. Anyone can check the permission list of the APK.
+The internet is used only by AI steps, on your tap, to the Cloudflare address you entered: Smart folders (app names) and Weather on home's Find with AI (a small copy of your wallpaper). Offline switches both off. There are no ads, analytics or crash reports. Anyone can check the permission list of the APK.
 
 Most permissions below stay **off until you turn on the feature that needs them**, and Vulcan says why when it asks.
 

@@ -1686,4 +1686,22 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_city">Погода: %1$s</string>
     <string name="weather_old_app">Обновите «Часы и погоду» до версии 3.78.</string>
     <string name="weather_no_data">Свежей погоды пока нет. Откройте «Часы и погоду», чтобы обновить.</string>
+    <string name="weather_picture">Погода на ваших обоях</string>
+    <string name="weather_pic_off">Выкл</string>
+    <string name="weather_pic_all">Вся картинка</string>
+    <string name="weather_pic_object">Только объект</string>
+    <string name="weather_set_wallpaper">Поставить обои здесь</string>
+    <string name="weather_set_wallpaper_info">Работает только с обоями, поставленными через лаунчер. Если ставили до этого обновления, поставьте ещё раз.</string>
+    <string name="weather_draw">Обвести пальцем</string>
+    <string name="weather_draw_info">Обведите объект одним движением. Чтобы переделать, обведите заново.</string>
+    <string name="weather_no_outline">Объект ещё не обведён</string>
+    <string name="weather_has_outline">Контур сохранён, нажмите чтобы изменить</string>
+    <string name="weather_find">Найти с помощью AI</string>
+    <string name="weather_find_info">Уменьшенная копия картинки уйдёт в ваш Cloudflare</string>
+    <string name="weather_finding">Ищу…</string>
+    <string name="weather_nothing">Объект не найден. Обведите пальцем.</string>
+    <string name="weather_ai_offline">В «Умных папках» включён офлайн</string>
+    <string name="weather_ai_setup">Сначала настройте подключение AI в «Умных папках»</string>
+    <string name="weather_ai_blocked">Нет сети или исчерпан дневной лимит AI</string>
+    <string name="weather_ai_error">AI не ответил: %1$s</string>
 </resources>

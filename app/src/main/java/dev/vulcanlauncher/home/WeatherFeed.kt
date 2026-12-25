@@ -40,6 +40,17 @@ class WeatherPrefs(context: Context) {
     var eco
         get() = p.getBoolean("eco", false)
         set(v) = p.edit().putBoolean("eco", v).apply()
+
+    /** What weather does to our own wallpaper: nothing (0), the whole picture (1), the outlined object (2). */
+    var picture
+        get() = p.getInt("picture", 0)
+        set(v) = p.edit().putInt("picture", v).apply()
+
+    var outline: FloatArray?
+        get() =
+            p.getString("outline", null)?.split(',')?.mapNotNull(String::toFloatOrNull)?.takeIf { it.size >= 6 }
+                ?.toFloatArray()
+        set(v) = p.edit().putString("outline", v?.joinToString(",")).apply()
 }
 
 /** Home came to the front: ask for the weather and play it. */
@@ -50,8 +61,10 @@ fun MainActivity.playWeather() {
     val life = lifetime.token()
     Thread {
             val now = applicationContext.readWeather()
+            val picture = applicationContext.weatherPicture()
             runOnUiThread {
                 if (!life() || !resumed || now == null || !now.known) return@runOnUiThread
+                weatherView()?.picture = picture
                 weatherView()?.play(dev.vulcanlauncher.model.fxFor(now.code, now.day), prefs)
             }
         }

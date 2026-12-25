@@ -1625,4 +1625,22 @@
     <string name="weather_city">Weather: %1$s</string>
     <string name="weather_old_app">Update the clock app to 3.78 or later.</string>
     <string name="weather_no_data">No fresh weather yet. Open the clock app to update it.</string>
+    <string name="weather_picture">Weather on your wallpaper</string>
+    <string name="weather_pic_off">Off</string>
+    <string name="weather_pic_all">Whole picture</string>
+    <string name="weather_pic_object">Object only</string>
+    <string name="weather_set_wallpaper">Set the wallpaper here</string>
+    <string name="weather_set_wallpaper_info">Works only with a wallpaper set through the launcher. Set it once more if it was set before this update.</string>
+    <string name="weather_draw">Outline by finger</string>
+    <string name="weather_draw_info">Go round the object in one movement. Draw again to replace.</string>
+    <string name="weather_no_outline">No object outlined yet</string>
+    <string name="weather_has_outline">Outline saved, tap to change</string>
+    <string name="weather_find">Find with AI</string>
+    <string name="weather_find_info">Sends a small copy of the picture to your Cloudflare</string>
+    <string name="weather_finding">Looking…</string>
+    <string name="weather_nothing">No object found. Outline it by finger.</string>
+    <string name="weather_ai_offline">Offline is on in Smart folders</string>
+    <string name="weather_ai_setup">Set up the AI connection in Smart folders first</string>
+    <string name="weather_ai_blocked">No network or the daily AI limit is reached</string>
+    <string name="weather_ai_error">AI did not answer: %1$s</string>
 </resources>

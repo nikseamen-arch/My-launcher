@@ -22,12 +22,27 @@ import java.io.File
 private const val MAX_SIDE = 3000
 private const val MAX_SATURATION = 150
 private const val STEP = 5
+/** A picture picked and not yet set: its outline is not drawn yet. */
+private var newPicture = false
 private const val SATURATION = "saturation"
+private const val SET_ID = "setId"
 
 /** The picked picture as it came, so its saturation can change later without picking it again. */
-private fun SettingsActivity.source() = File(filesDir, "wallpaper_source.jpg")
+private fun Context.source() = wallpaperSource()
 
-private fun SettingsActivity.wallpaperPrefs() = getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
+/** The picture last picked for the wallpaper. */
+fun Context.wallpaperSource() = File(filesDir, "wallpaper_source.jpg")
+
+/** True while the home screen still shows the picture set from here: only then can weather fall on it. */
+fun Context.ownWallpaper(): Boolean {
+    val id = getSharedPreferences("wallpaper", Context.MODE_PRIVATE).getInt(SET_ID, -1)
+    return wallpaperSource().exists() &&
+        id == WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+}
+
+fun Context.wallpaperSaturation() = getSharedPreferences("wallpaper", Context.MODE_PRIVATE).getInt(SATURATION, 100)
+
+private fun Context.wallpaperPrefs() = getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
 
 /** The wallpaper sheet, or the picture picker first when there is no picture yet. */
 fun SettingsActivity.chooseWallpaper() {
@@ -46,9 +61,12 @@ fun SettingsActivity.wallpaperPicked(uri: Uri) {
             val saved = runCatching {
                 val bitmap = decode(uri)
                 source().outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+                // Until it is set, this picture is not the one on the home screen.
+                wallpaperPrefs().edit().remove(SET_ID).apply()
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                newPicture = newPicture || saved.isSuccess
                 if (saved.isSuccess) showWallpaperSheet() else toast(R.string.wallpaper_failed)
             }
         }
@@ -127,6 +145,12 @@ private fun SettingsActivity.setSaturated(saturation: Int, alsoLock: Boolean) {
                 val which =
                     WallpaperManager.FLAG_SYSTEM or (if (alsoLock) WallpaperManager.FLAG_LOCK else 0)
                 manager.setBitmap(out, null, true, which)
+                context.wallpaperPrefs()
+                    .edit()
+                    .putInt(SET_ID, manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
+                    .apply()
+                if (newPicture) context.getSharedPreferences("weather", Context.MODE_PRIVATE).edit().remove("outline").apply()
+                newPicture = false
             }
             android.os.Handler(context.mainLooper).post {
                 android.widget.Toast.makeText(
