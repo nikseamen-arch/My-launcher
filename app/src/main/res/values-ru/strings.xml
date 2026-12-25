@@ -1663,7 +1663,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_title">Погода на рабочем столе</string>
     <string name="weather_info">Дождь, снег, солнце и другое по данным «Часов и погоды»</string>
     <string name="weather_on">Показывать эффекты погоды</string>
-    <string name="weather_on_info">Проигрываются при каждом выходе на рабочий стол</string>
+    <string name="weather_on_info">По погоде из «Часов и погоды»</string>
     <string name="weather_intensity">Интенсивность</string>
     <string name="weather_low">Слабая</string>
     <string name="weather_medium">Средняя</string>
@@ -1704,4 +1704,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_ai_setup">Сначала настройте подключение AI в «Умных папках»</string>
     <string name="weather_ai_blocked">Нет сети или исчерпан дневной лимит AI</string>
     <string name="weather_ai_error">AI не ответил: %1$s</string>
+    <string name="weather_when">Когда показывать</string>
+    <string name="weather_when_unlock">После разблокировки</string>
+    <string name="weather_when_every">При каждом выходе на стол</string>
 </resources>

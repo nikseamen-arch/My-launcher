@@ -1602,7 +1602,7 @@
     <string name="weather_title">Weather on home</string>
     <string name="weather_info">Rain, snow, sun and more, from your clock app</string>
     <string name="weather_on">Show weather effects</string>
-    <string name="weather_on_info">Plays each time you come to the home screen</string>
+    <string name="weather_on_info">Weather from your clock app</string>
     <string name="weather_intensity">Intensity</string>
     <string name="weather_low">Light</string>
     <string name="weather_medium">Medium</string>
@@ -1643,4 +1643,7 @@
     <string name="weather_ai_setup">Set up the AI connection in Smart folders first</string>
     <string name="weather_ai_blocked">No network or the daily AI limit is reached</string>
     <string name="weather_ai_error">AI did not answer: %1$s</string>
+    <string name="weather_when">When to show</string>
+    <string name="weather_when_unlock">After unlocking</string>
+    <string name="weather_when_every">Every return home</string>
 </resources>

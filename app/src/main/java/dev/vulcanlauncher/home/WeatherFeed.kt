@@ -1,9 +1,15 @@
 package dev.vulcanlauncher.home
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.PowerManager
+import android.os.SystemClock
 import dev.vulcanlauncher.MainActivity
+import java.lang.ref.WeakReference
 
 private const val CLOCK = "app.flipclock"
 private const val FRESH = 12 * 3_600_000L
@@ -37,6 +43,11 @@ class WeatherPrefs(context: Context) {
         get() = p.getInt("seconds", 15)
         set(v) = p.edit().putInt("seconds", v).apply()
 
+    /** Play on every return to home, not only after unlocking. */
+    var everyReturn
+        get() = p.getBoolean("every", false)
+        set(v) = p.edit().putBoolean("every", v).apply()
+
     var eco
         get() = p.getBoolean("eco", false)
         set(v) = p.edit().putBoolean("eco", v).apply()
@@ -53,8 +64,57 @@ class WeatherPrefs(context: Context) {
         set(v) = p.edit().putString("outline", v?.joinToString(",")).apply()
 }
 
-/** Home came to the front: ask for the weather and play it. */
+/** An unlock still waiting for its show: home may come up a moment before or after the lock screen goes. */
+private object Unlock : BroadcastReceiver() {
+    private const val WINDOW = 5_000L
+    private var pending = false
+    private var at = 0L
+    private var home = WeakReference<MainActivity>(null)
+
+    fun watch(activity: MainActivity) {
+        if (home.get() == null && at == 0L) {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+            filter.addAction(Intent.ACTION_SCREEN_ON)
+            filter.addAction(Intent.ACTION_USER_PRESENT)
+            activity.applicationContext.registerReceiver(this, filter)
+            // A fresh process: home after a restart counts as an unlock.
+            pending = true
+            at = SystemClock.elapsedRealtime()
+        }
+        home = WeakReference(activity)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_SCREEN_OFF) {
+            pending = true
+            home.get()?.stopWeather()
+            return
+        }
+        at = SystemClock.elapsedRealtime()
+        val activity = home.get() ?: return
+        if (activity.resumed) activity.unlockWeather()
+    }
+
+    /** True once per unlock, when home is what the unlock showed. */
+    fun take(context: Context): Boolean {
+        if (!pending || context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) return false
+        pending = false
+        return SystemClock.elapsedRealtime() - at < WINDOW
+    }
+}
+
+/** Home came to the front: play the weather if this is a moment for it. */
 fun MainActivity.playWeather() {
+    Unlock.watch(this)
+    if (WeatherPrefs(this).everyReturn) showWeather() else unlockWeather()
+}
+
+/** Plays if an unlock is waiting; also asked when the window regains focus as the lock screen leaves. */
+fun MainActivity.unlockWeather() {
+    if (!WeatherPrefs(this).everyReturn && Unlock.take(this)) showWeather()
+}
+
+private fun MainActivity.showWeather() {
     val prefs = WeatherPrefs(this)
     val saving = getSystemService(PowerManager::class.java).isPowerSaveMode
     if (!prefs.on || saving || !weatherInstalled()) return stopWeather()

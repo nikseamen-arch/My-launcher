@@ -131,6 +131,14 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
         listOf(
             toggle(R.string.weather_on, R.string.weather_on_info, prefs.on) { prefs.on = it },
             wrappingChipsRow(
+                getString(R.string.weather_when),
+                listOf(R.string.weather_when_unlock, R.string.weather_when_every).map(::getString),
+                if (prefs.everyReturn) 1 else 0,
+            ) {
+                prefs.everyReturn = it == 1
+                refresh()
+            },
+            wrappingChipsRow(
                 getString(R.string.weather_intensity),
                 listOf(R.string.weather_low, R.string.weather_medium, R.string.weather_high).map(::getString),
                 prefs.intensity,

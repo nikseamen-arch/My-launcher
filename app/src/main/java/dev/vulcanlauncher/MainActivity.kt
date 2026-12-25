@@ -82,6 +82,7 @@ import dev.vulcanlauncher.home.showUndo
 import dev.vulcanlauncher.home.showWelcome
 import dev.vulcanlauncher.home.stopWeather
 import dev.vulcanlauncher.home.takeCloseContract
+import dev.vulcanlauncher.home.unlockWeather
 import dev.vulcanlauncher.home.wallpaperOffset
 import dev.vulcanlauncher.home.wallpaperStep
 import dev.vulcanlauncher.home.weatherView
@@ -1635,6 +1636,7 @@ class MainActivity : VulcanActivity() {
             // home that never scrolls (one page) sent none until something rebuilt it: the wallpaper sat wherever it
             // was left (#253). Here rather than on attach: Android passes on only what a window on screen sends.
             wallpaperScroll(workspace.current.toFloat())
+            if (resumed) unlockWeather()
         }
     }
 
