@@ -1,5 +1,7 @@
 # My Launcher
 
+Страница Wi-Fi: home/WifiPage.kt, окна приложения и заблокированных — home/WifiWindows.kt; данные отдаёт WiFi Traffic 1.18.0 (методы app и blocked).
+
 Основа: Vulcan Launcher v0.37.1 (MIT, © Krishnanunni R), https://github.com/krishnanunnir/vulcan-launcher
 Лицензия в LICENSE сохраняется.
 
