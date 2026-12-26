@@ -4,7 +4,16 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** One application's line on the Wi-Fi page. */
-data class WifiApp(val name: String, val pkg: String, val bytes: Long, val uid: Int = NO_UID, val fw: String = "")
+data class WifiApp(
+    val name: String,
+    val pkg: String,
+    val bytes: Long,
+    val uid: Int = NO_UID,
+    val fw: String = "",
+    /** Bytes a second right now, -1 when WiFi Traffic doesn't measure it. */
+    val rate: Long = -1,
+    val connections: Int = 0,
+)
 
 /** WiFi Traffic's per-app blocking: whether it is in force and how many apps are listed. */
 data class WifiFirewall(val state: String = "NONE", val count: Int = 0)
@@ -26,6 +35,8 @@ data class WifiData(
     /** Start of each of the last days and what went over Wi-Fi in it, oldest first. */
     val days: List<Pair<Long, Long>>?,
     val firewall: WifiFirewall = WifiFirewall(),
+    /** "Right now" comes with speeds and connections: WiFi Traffic has Shizuku. */
+    val live: Boolean = false,
 )
 
 /** WiFi Traffic's answer; null if it can't be read. */
@@ -51,6 +62,8 @@ fun parseWifi(json: String?): WifiData? = runCatching {
                     row.getLong("bytes"),
                     row.optInt("uid", NO_UID),
                     row.optString("fw"),
+                    row.optLong("rate", -1),
+                    row.optInt("conns"),
                 )
             }
         },
@@ -59,6 +72,7 @@ fun parseWifi(json: String?): WifiData? = runCatching {
         days = days?.let { d ->
             (0 until d.length()).map { d.getJSONObject(it).getLong("at") to d.getJSONObject(it).getLong("bytes") }
         },
+        live = o.optBoolean("live"),
         firewall =
             o.optJSONObject("fw")?.let { WifiFirewall(it.getString("state"), it.optInt("count")) } ?: WifiFirewall(),
     )

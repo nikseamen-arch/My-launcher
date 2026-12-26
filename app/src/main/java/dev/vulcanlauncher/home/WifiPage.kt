@@ -52,6 +52,8 @@ internal val WIFI_BLOCKS = listOf("limit", "apps", "week")
 
 /** Speed and the limit are asked for often; the applications and days only this often. */
 private const val QUICK_MS = 3_000L
+/** Below this an application counts as merely connected, as in WiFi Traffic. */
+private const val BUSY_BYTES = 2048L
 /** Over Android's 15 seconds: asked oftener, its counters stop refreshing. */
 private const val FULL_MS = 16_500L
 private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF.toInt(), 0xFFFFB020.toInt())
@@ -319,7 +321,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
 
     fun openApp(app: WifiApp) {
         val pkg = trafficPackage() ?: return
-        val period = savedPeriod().takeUnless { it == "now" } ?: "TODAY"
+        val period = savedPeriod().takeUnless { it == "now" && latest?.live != true } ?: "TODAY"
         val intent =
             Intent("usage")
                 .setComponent(ComponentName(pkg, TRAFFIC_ACTIVITY))
@@ -450,11 +452,12 @@ fun MainActivity.buildWifiPage(): NowPanel {
                     latest?.firewall?.let(::blockStatus)?.let { addView(it) }
                 },
             )
-            if (now) addView(text(getString(R.string.wifi_now_info), 13f, quiet))
+            val live = now && latest?.live == true
+            if (now) addView(text(getString(if (live) R.string.wifi_live_info else R.string.wifi_now_info), 13f, quiet))
             val rows = apps
             val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             when {
-                waiting -> items.addView(text(getString(R.string.wifi_waiting), 15f, ink).apply { setPadding(0, pad / 2, 0, 0) })
+                waiting && !live -> items.addView(text(getString(R.string.wifi_waiting), 15f, ink).apply { setPadding(0, pad / 2, 0, 0) })
                 rows == null -> items.addView(text(getString(R.string.news_loading), 15f, quiet))
                 rows.isEmpty() ->
                     items.addView(
@@ -462,10 +465,16 @@ fun MainActivity.buildWifiPage(): NowPanel {
                             .apply { setPadding(0, pad / 2, 0, 0) },
                     )
                 else -> {
-                    val top = maxOf(1L, rows.first().bytes)
+                    val top = maxOf(1L, if (live) rows.maxOf { it.rate } else rows.first().bytes)
                     val buttons = rows.any { it.fw.isNotEmpty() }
                     rows.forEachIndexed { i, app ->
                         val off = app.fw == "blocked" || app.fw == "waiting"
+                        // The list comes busiest first: a heading before the ones that are only connected.
+                        if (live && app.rate < BUSY_BYTES && (i == 0 || rows[i - 1].rate >= BUSY_BYTES))
+                            items.addView(
+                                text(getString(R.string.wifi_idle), 13f, quiet, medium = true)
+                                    .apply { setPadding(0, pad * 3 / 4, 0, 0) },
+                            )
                         val mark = if (app.fw == "blocked") BLOCK_RED else BLOCK_AMBER
                         items.addView(
                             LinearLayout(context).apply {
@@ -501,13 +510,30 @@ fun MainActivity.buildWifiPage(): NowPanel {
                                                     when (app.fw) {
                                                         "blocked" -> getString(R.string.wifi_row_blocked, size(app.bytes))
                                                         "waiting" -> getString(R.string.wifi_row_waiting, size(app.bytes))
-                                                        else -> size(app.bytes)
+                                                        else ->
+                                                            if (!live) size(app.bytes)
+                                                            else if (waiting) "…"
+                                                            else getString(R.string.wifi_per_second, size(app.rate.coerceAtLeast(0)))
                                                     }
                                                 addView(text(amount, 14f, if (off) mark else quiet))
                                             },
                                         )
+                                        if (live)
+                                            addView(
+                                                text(
+                                                    if (app.connections == 0) getString(R.string.wifi_no_connections)
+                                                    else
+                                                        resources.getQuantityString(
+                                                            R.plurals.wifi_connections,
+                                                            app.connections,
+                                                            app.connections,
+                                                        ),
+                                                    12f,
+                                                    quiet,
+                                                ),
+                                            )
                                         addView(
-                                            bar(app.bytes.toFloat() / top, if (app.fw == "blocked") faint else BARS[i % BARS.size]),
+                                            bar((if (live) app.rate else app.bytes).toFloat() / top, if (app.fw == "blocked") faint else BARS[i % BARS.size]),
                                             LinearLayout.LayoutParams(-1, (5 * dp).toInt()).apply {
                                                 topMargin = (4 * dp).toInt()
                                             },
@@ -624,7 +650,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
             limit?.let { addView(limitCard(it)) }
         }
         val list = usable != null && usable.access && "apps" !in off
-        slot("apps", if (list) listOf(period(), apps, waiting, latest?.firewall) else null) {
+        slot("apps", if (list) listOf(period(), apps, waiting, latest?.firewall, latest?.live) else null) {
             if (!list) {
                 listScroll = null
                 return@slot
@@ -696,8 +722,10 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
         if (asking) return
         asking = true
-        val blocks = if (full) (WIFI_BLOCKS - hidden().toSet()).joinToString(",") else ""
         val chosen = period()
+        val live = chosen == "now" && latest?.live == true && "apps" !in hidden()
+        val withApps = full || live
+        val blocks = if (full) (WIFI_BLOCKS - hidden().toSet()).joinToString(",") else if (live) "apps" else ""
         if (full) lastFull = android.os.SystemClock.elapsedRealtime()
         wifiIo.execute {
             val data = askTraffic(pkg, blocks, chosen)
@@ -709,8 +737,9 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 if (data != null) {
                     WifiCache.keep(data, chosen)
                     latest = data
-                    if (full && chosen == period()) {
+                    if (withApps && chosen == period()) {
                         apps = data.apps
+                        // With speeds the list is there from the first answer; only its numbers wait.
                         waiting = data.waiting
                     }
                     data.days?.let { days = it }

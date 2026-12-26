@@ -1687,4 +1687,12 @@
     <string name="wifi_allow">Allow internet</string>
     <string name="wifi_blocked_done">%1$s: internet blocked</string>
     <string name="wifi_block_failed">Could not change the access</string>
+    <string name="wifi_live_info">Speed and open connections, updated every few seconds</string>
+    <string name="wifi_idle">Connected, but almost idle</string>
+    <string name="wifi_per_second">%1$s/s</string>
+    <string name="wifi_no_connections">no connections</string>
+    <plurals name="wifi_connections">
+        <item quantity="one">%1$d connection</item>
+        <item quantity="other">%1$d connections</item>
+    </plurals>
 </resources>

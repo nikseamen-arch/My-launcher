@@ -4,6 +4,7 @@
 
 ## 2026-12-26
 
+- Wi-Fi page, "Right now": speed per app and open connections when WiFi Traffic (1.17.0) has Shizuku access; as before without it. Not checked on a device.
 - Wi-Fi page: a button to block or allow each app's internet and a label saying whether blocking works (needs WiFi Traffic 1.16.0 and Shizuku). Not checked on a device.
 - Smart folders: "Smart sorting" in home More and in the app list menu; reset of hand-made category choices.
 - The AI token and header value are sealed with Android Keystore.

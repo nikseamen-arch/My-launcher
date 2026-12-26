@@ -31,6 +31,17 @@ class WifiFeedTest {
     }
 
     @Test
+    fun readsSpeedsAndConnections() {
+        val data =
+            parseWifi(
+                """{"access":true,"live":true,"limit":{"total":1,"used":0,"known":true},"speed":{"rx":0,"tx":0},
+                "apps":[{"name":"Claude","pkg":"a","bytes":9,"rate":2100,"conns":3}]}""",
+            )!!
+        assertEquals(true, data.live)
+        assertEquals(2100L to 3, data.apps!!.single().let { it.rate to it.connections })
+    }
+
+    @Test
     fun unreadableIsNothing() {
         assertNull(parseWifi(null))
         assertNull(parseWifi("{}"))
