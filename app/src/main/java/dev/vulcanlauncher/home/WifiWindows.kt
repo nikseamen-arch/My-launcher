@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -74,6 +73,16 @@ private class WifiWindow(val a: MainActivity, closed: () -> Unit) {
             setPadding(pad, a.insets.top + pad / 2, pad, a.insets.bottom + pad)
         }
 
+    private val scroll = ScrollView(a).apply { addView(column) }
+
+    /** Buttons that stay under the list; hidden until a window puts some there. */
+    val bar =
+        LinearLayout(a).apply {
+            gravity = Gravity.END
+            visibility = View.GONE
+            setPadding(pad, pad / 2, pad, a.insets.bottom + pad)
+        }
+
     fun card() =
         LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
@@ -101,7 +110,11 @@ private class WifiWindow(val a: MainActivity, closed: () -> Unit) {
 
     init {
         dialog.setContentView(
-            FrameLayout(a).apply { addView(ScrollView(context).apply { addView(column) }, -1, -1) },
+            LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(bar, -1, -2)
+            },
         )
         a.styleFullscreenDialog(dialog)
         dialog.window?.apply {
@@ -326,21 +339,25 @@ fun MainActivity.showWifiBlocked(closed: () -> Unit) {
                 setPadding(0, pad / 2, 0, pad)
             }
         w.swipeDown(header)
-        w.column.addView(
-            LinearLayout(this).apply {
-                addView(header, LinearLayout.LayoutParams(0, -2, 1f))
-                addView(
-                    text("✕", 22f, w.ink).apply {
-                        gravity = Gravity.CENTER
-                        contentDescription = getString(R.string.news_back)
-                        background = w.a.pressable(null, 24 * dp, w.ink)
-                        setOnClickListener { w.dialog.dismiss() }
-                    },
-                    (48 * dp).toInt(),
-                    (48 * dp).toInt(),
-                )
-            },
-        )
+        w.column.addView(header)
+        // Close is on the right, under a right thumb.
+        w.column.setPadding(pad, insets.top + pad / 2, pad, pad)
+        w.bar.visibility = View.VISIBLE
+        w.bar.removeAllViews()
+        fun half(label: String, gap: Int, action: () -> Unit) =
+            w.bar.addView(
+                w.button(label, action),
+                LinearLayout.LayoutParams(0, (52 * dp).toInt(), 1f).apply { marginStart = gap },
+            )
+        if (undo == null && apps != null && apps.size > 1)
+            half(getString(R.string.wifi_allow_all), 0) {
+                sheet()
+                    .setMessage(R.string.wifi_allow_all_ask)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.wifi_allow) { _, _ -> change(apps, false, null) }
+                    .show()
+            }
+        half("✕  " + getString(R.string.wifi_close), if (w.bar.childCount > 0) pad / 2 else 0) { w.dialog.dismiss() }
         if (apps == null) {
             w.column.addView(text(getString(R.string.wifi_old), 15f, w.ink))
             return
@@ -381,17 +398,6 @@ fun MainActivity.showWifiBlocked(closed: () -> Unit) {
                     )
                 },
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 },
-            )
-        else if (apps.size > 1)
-            w.column.addView(
-                w.button(getString(R.string.wifi_allow_all)) {
-                    sheet()
-                        .setMessage(R.string.wifi_allow_all_ask)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.wifi_allow) { _, _ -> change(apps, false, null) }
-                        .show()
-                },
-                LinearLayout.LayoutParams(-1, (48 * dp).toInt()).apply { topMargin = pad / 2 },
             )
     }
 

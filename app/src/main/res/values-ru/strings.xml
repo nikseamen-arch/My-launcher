@@ -1782,4 +1782,5 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wifi_port_names">адреса сайтов (DNS)</string>
     <string name="wifi_port_time">время</string>
     <string name="wifi_open_in">Открыть в WiFi Traffic</string>
+    <string name="wifi_close">Закрыть</string>
 </resources>
