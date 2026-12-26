@@ -133,6 +133,7 @@ import dev.vulcanlauncher.settings.popupItemsRow
 import dev.vulcanlauncher.settings.popupStyleRow
 import dev.vulcanlauncher.settings.searchEngineRow
 import dev.vulcanlauncher.settings.sheetToggle
+import dev.vulcanlauncher.settings.analyzeSmart
 import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
@@ -201,6 +202,7 @@ fun MainActivity.showSettings(
     opened: String? = null,
     openedFile: String? = null,
     wallpaper: Boolean = false,
+    sort: Boolean = false,
 ) {
     // Its own task, as in Nova and Lawnchair: in home's task the Home gesture animated home away with it (#100).
     // Cleared each time so it opens on [page], not where it was left.
@@ -208,6 +210,7 @@ fun MainActivity.showSettings(
         Intent(this, SettingsActivity::class.java)
             .putExtra("page", page)
             .putExtra("wallpaper", wallpaper)
+            .putExtra("sort", sort)
             .putExtra("focus", focus)
             .putExtra("opened", opened)
             .putExtra("openedFile", openedFile)
@@ -260,6 +263,7 @@ class SettingsActivity : VulcanActivity() {
         val openedFile = if (state == null) intent.getStringExtra("openedFile") else state.getString("openedFile")
         if (openedName != null && openedFile != null) openBackup(openedName, openedFile)
         if (state == null && intent.getBooleanExtra("wallpaper", false)) chooseWallpaper()
+        if (state == null && intent.getBooleanExtra("sort", false)) analyzeSmart()
     }
 
     /**

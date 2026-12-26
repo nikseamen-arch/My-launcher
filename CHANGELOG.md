@@ -2,6 +2,12 @@
 
 Основа: Vulcan Launcher 0.37.1.
 
+## 2026-12-26
+
+- Smart folders: "Smart sorting" in home More and in the app list menu; reset of hand-made category choices.
+- The AI token and header value are sealed with Android Keystore.
+- Weather: each effect can be turned off; optional weather colour over the screen; optional softer effects in the dark (light sensor).
+
 ## 2026-12-25
 
 - Weather on your own wallpaper: drops bend the picture and sun catches bright edges; outline an object by finger or with AI and rain, snow and light fall on it.

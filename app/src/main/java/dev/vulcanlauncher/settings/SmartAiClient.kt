@@ -20,6 +20,8 @@ import java.time.LocalDate
 /**
  * The AI connection. Kept in its own preferences file, so the token is never in a launcher backup or export.
  */
+private const val SEALED = "Sealed"
+
 class AiPrefs(context: Context) {
     val p = context.getSharedPreferences("ai", Context.MODE_PRIVATE)
 
@@ -27,14 +29,14 @@ class AiPrefs(context: Context) {
         get() = p.getString("endpoint", "")!!
         set(v) = p.edit().putString("endpoint", v.trim()).apply()
     var token: String
-        get() = p.getString("token", "")!!
-        set(v) = p.edit().putString("token", v.trim()).apply()
+        get() = secret("token")
+        set(v) = keep("token", v.trim())
     var header: String
         get() = p.getString("header", "")!!
         set(v) = p.edit().putString("header", v.trim()).apply()
     var value: String
-        get() = p.getString("value", "")!!
-        set(v) = p.edit().putString("value", v.trim()).apply()
+        get() = secret("value")
+        set(v) = keep("value", v.trim())
     var model: String
         get() = p.getString("model", AI_MODEL_LLAMA)!!
         set(v) = p.edit().putString("model", v.trim()).apply()
@@ -47,6 +49,27 @@ class AiPrefs(context: Context) {
     var limitKb: Int
         get() = p.getInt("limitKb", 256)
         set(v) = p.edit().putInt("limitKb", v).apply()
+
+    private val opened = HashMap<String, String>()
+
+    /** A secret kept sealed; one an earlier build left in the clear is sealed the first time it is read. */
+    private fun secret(name: String): String =
+        opened.getOrPut(name) {
+            val plain = p.getString(name, null)
+            if (plain != null) {
+                keep(name, plain)
+                plain
+            } else p.getString(name + SEALED, null)?.let(::unseal).orEmpty()
+        }
+
+    private fun keep(name: String, v: String) {
+        val sealed = if (v.isEmpty()) null else seal(v)
+        val edit = p.edit().remove(name).remove(name + SEALED)
+        // ponytail: a phone whose keystore fails keeps it as before, in the app's private preferences.
+        if (sealed != null) edit.putString(name + SEALED, sealed) else if (v.isNotEmpty()) edit.putString(name, v)
+        edit.apply()
+        opened[name] = v
+    }
 
     val ready
         get() = aiTarget(endpoint) != null && token.isNotEmpty()

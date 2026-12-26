@@ -112,3 +112,39 @@ fun fxAlpha(elapsed: Long, show: Long): Float {
     val left = ((show - elapsed) / minOf(FADE_OUT, show / 2f)).coerceIn(0f, 1f)
     return rise * left * left * (3 - 2 * left)
 }
+
+/** The effects the user can turn off one by one. */
+val SWITCHABLE = listOf(Fx.RAIN, Fx.DROPS, Fx.SUN, Fx.SNOW, Fx.CLOUDS, Fx.FOG, Fx.STORM, Fx.NIGHT)
+
+/** [drawn] without what is turned [off], along with what only came with it. */
+fun without(drawn: Set<Fx>, off: Set<Fx>): Set<Fx> =
+    drawn.filterTo(HashSet()) {
+        val owner =
+            when (it) {
+                Fx.DEW -> Fx.DROPS
+                Fx.MIST -> Fx.FOG
+                Fx.RAYS,
+                Fx.DUST,
+                Fx.GLOW,
+                Fx.GLINT -> Fx.SUN
+                Fx.MOON -> Fx.NIGHT
+                else -> it
+            }
+        owner !in off
+    }
+
+/** The colour laid over the screen for this [weather], ARGB; 0: none. The worst of it decides. */
+fun gradeFor(weather: Set<Fx>): Int =
+    when {
+        Fx.STORM in weather -> 0x38101830
+        Fx.RAIN in weather || Fx.DROPS in weather -> 0x261E3A60
+        Fx.SNOW in weather -> 0x22B8CCEA
+        Fx.FOG in weather -> 0x2AAAB2BC
+        Fx.SUN in weather -> 0x1AFFB347
+        Fx.CLOUDS in weather -> 0x205B6778
+        Fx.NIGHT in weather -> 0x2A0A1440
+        else -> 0
+    }
+
+/** How strong the effects are under [lux] of light around the phone: softer in the dark, full in a lit room. */
+fun lightGain(lux: Float): Float = 0.45f + 0.55f * ((lux - 5f) / 195f).coerceIn(0f, 1f)

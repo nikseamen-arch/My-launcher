@@ -14,15 +14,22 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
 import android.graphics.Shader
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.SystemClock
 import android.view.View
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.fxAlpha
+import dev.vulcanlauncher.model.gradeFor
+import dev.vulcanlauncher.model.lightGain
 import dev.vulcanlauncher.model.scene
 import dev.vulcanlauncher.model.windSlant
 import dev.vulcanlauncher.model.windStrength
+import dev.vulcanlauncher.model.without
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -36,7 +43,56 @@ private class P(var x: Float, var y: Float, var z: Float, var phase: Float, var 
 private const val TAU = (2 * PI).toFloat()
 
 /** The weather drawn over home. It takes no touches and draws nothing while stopped. */
-class WeatherView(context: Context) : View(context) {
+class WeatherView(context: Context) : View(context), SensorEventListener {
+    /** Effects the user turned off, and whether the screen takes the weather's colour; set before [play]. */
+    var hidden = emptySet<Fx>()
+    var graded = false
+    private var adapts = false
+    private var grade = 0
+    private var sensing = false
+    private var gain = 1f
+    private var target = 1f
+
+    /** The light sensor runs only while something is on screen to adapt. */
+    private fun sense() {
+        val want = adapts && visibility == VISIBLE && windowVisibility == VISIBLE && isAttachedToWindow
+        if (want == sensing) return
+        val manager = context.getSystemService(SensorManager::class.java) ?: return
+        sensing =
+            if (want) {
+                val sensor = manager.getDefaultSensor(Sensor.TYPE_LIGHT)
+                sensor != null && manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            } else {
+                manager.unregisterListener(this)
+                false
+            }
+        if (!sensing) {
+            gain = 1f
+            target = 1f
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        target = lightGain(event.values[0])
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        sense()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        sense()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        sense()
+    }
+
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val matrix = Matrix()
@@ -159,13 +215,18 @@ class WeatherView(context: Context) : View(context) {
     fun play(weather: Set<Fx>, prefs: WeatherPrefs) {
         val seconds = if (prefs.eco) min(prefs.seconds.takeIf { it > 0 } ?: 8, 8) else prefs.seconds
         reacts = prefs.swipe && !prefs.eco
+        hidden = prefs.off
+        graded = prefs.grade
+        adapts = prefs.light
         play(weather, prefs.intensity, seconds, prefs.eco, prefs.mode, phaseNow())
     }
 
     fun play(weather: Set<Fx>, intensity: Int, seconds: Int, saving: Boolean, mode: Mode, phase: Phase) {
         // Nothing to add to unknown weather; a known one keeps its light even with no particles.
         if (weather.isEmpty()) return stop()
-        fx = scene(weather, phase, mode)
+        fx = without(scene(weather, phase, mode), hidden)
+        grade = if (graded) gradeFor(weather) else 0
+        if (grade == 0 && weather.all { it in hidden }) return stop()
         this.mode = mode
         this.phase = phase
         push = 0f
@@ -184,6 +245,7 @@ class WeatherView(context: Context) : View(context) {
         flash = 0f
         alpha = 0f
         visibility = VISIBLE
+        sense()
         invalidate()
     }
 
@@ -199,6 +261,8 @@ class WeatherView(context: Context) : View(context) {
     fun stop() {
         visibility = GONE
         fx = emptySet()
+        grade = 0
+        sense()
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
@@ -447,7 +511,7 @@ class WeatherView(context: Context) : View(context) {
     private fun white(opacity: Float, rgb: Int = 0xFFFFFF) = ((255 * opacity.coerceIn(0f, 1f)).toInt() shl 24) or rgb
 
     override fun onDraw(canvas: Canvas) {
-        if (fx.isEmpty() || width == 0) return
+        if ((fx.isEmpty() && grade == 0) || width == 0) return
         val now = SystemClock.uptimeMillis()
         if (show > 0 && now - started >= show) {
             stop()
@@ -458,11 +522,16 @@ class WeatherView(context: Context) : View(context) {
         last = now
         t += dt
         gust = 1f + 0.35f * strength * sin(t * 0.7f) * sin(t * 1.9f)
-        alpha = fxAlpha(now - started, show)
+        gain += (target - gain) * min(1f, dt * 2)
+        alpha = fxAlpha(now - started, show) * gain
         push *= exp(-4 * dt)
         glide += push * dt * 0.12f
         glide *= exp(-2 * dt)
         if (paintPicture) picture?.let { paint.alpha = 255; canvas.drawBitmap(it.bitmap, place, paint) }
+        if (grade != 0) {
+            fill(grade)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
         wash(canvas, tint)
         wash(canvas, vignette)
         // Fog and mist take some contrast out of what is behind.

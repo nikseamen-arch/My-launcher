@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.view.ViewGroup
 import dev.vulcanlauncher.MainActivity
+import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.phaseOf
 import java.lang.ref.WeakReference
@@ -76,6 +77,21 @@ class WeatherPrefs(context: Context) {
     var swipe
         get() = p.getBoolean("swipe", true)
         set(v) = p.edit().putBoolean("swipe", v).apply()
+
+    /** Effects the user turned off. */
+    var off: Set<Fx>
+        get() = p.getStringSet("off", null).orEmpty().mapNotNull { n -> Fx.entries.find { it.name == n } }.toSet()
+        set(v) = p.edit().putStringSet("off", v.map { it.name }.toSet()).apply()
+
+    /** A colour over the screen to match the weather. */
+    var grade
+        get() = p.getBoolean("grade", false)
+        set(v) = p.edit().putBoolean("grade", v).apply()
+
+    /** Softer effects in the dark, by the light sensor. */
+    var light
+        get() = p.getBoolean("light", false)
+        set(v) = p.edit().putBoolean("light", v).apply()
 
     var eco
         get() = p.getBoolean("eco", false)

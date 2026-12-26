@@ -1726,4 +1726,15 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_night">Ночь</string>
     <string name="news_back">Назад</string>
     <string name="news_open_app">Открыть в RSS</string>
+    <string name="smart_sort">Умная сортировка</string>
+    <string name="smart_sort_short">Сортировка</string>
+    <string name="smart_reset">Сбросить ручные назначения</string>
+    <string name="smart_reset_info">Приложения, которым вы сами выбрали категорию или исключили, снова определяются автоматически. Папки на экране не меняются.</string>
+    <string name="smart_reset_yes">Сбросить</string>
+    <string name="weather_effects">Какие эффекты показывать</string>
+    <string name="weather_effects_none">Ни одного</string>
+    <string name="weather_grade">Цвет под погоду</string>
+    <string name="weather_grade_info">Лёгкий оттенок на экране: холоднее в дождь, теплее на солнце</string>
+    <string name="weather_light">Подстраиваться под освещение</string>
+    <string name="weather_light_info">В темноте эффекты мягче, по датчику освещённости</string>
 </resources>

@@ -1,5 +1,8 @@
 package dev.vulcanlauncher
 
+import dev.vulcanlauncher.model.lightGain
+import dev.vulcanlauncher.model.gradeFor
+import dev.vulcanlauncher.model.without
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.Phase
@@ -49,5 +52,24 @@ class WeatherEffectsTest {
         assertEquals(emptySet<Fx>(), scene(setOf(Fx.CLOUDS), Phase.DAY, Mode.MINIMAL))
         assertEquals(Phase.EVENING, phaseOf(17))
         assertEquals(Phase.NIGHT, phaseOf(4))
+    }
+
+    @Test
+    fun turnedOffEffectsTakeTheirCompanions() {
+        val drawn = setOf(Fx.SUN, Fx.RAYS, Fx.DUST, Fx.CLOUDS, Fx.DEW)
+        assertEquals(setOf(Fx.CLOUDS), without(drawn, setOf(Fx.SUN, Fx.DROPS)))
+        assertEquals(drawn, without(drawn, emptySet()))
+    }
+
+    @Test
+    fun theWorstWeatherSetsTheColour() {
+        assertEquals(gradeFor(setOf(Fx.STORM)), gradeFor(setOf(Fx.STORM, Fx.RAIN)))
+        assertEquals(0, gradeFor(emptySet()))
+    }
+
+    @Test
+    fun effectsSoftenInTheDark() {
+        assertEquals(0.45f, lightGain(0f), 0.001f)
+        assertEquals(1f, lightGain(500f), 0.001f)
     }
 }

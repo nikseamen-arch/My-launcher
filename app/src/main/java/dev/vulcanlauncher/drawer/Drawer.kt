@@ -39,6 +39,7 @@ import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.ShapePlaceholderDrawable
 import dev.vulcanlauncher.icons.accessibleActions
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.ALL_HIDDEN
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.DRAWER
@@ -2510,6 +2511,10 @@ class Drawer(private val a: MainActivity) {
                 a.newGroup(GroupType.FOLDER, into) { refresh() }
             }
             row("folder", a.getString(R.string.group_drawer_folders)) { settings(DRAWER_FOLDERS) }
+            row("sort", a.getString(R.string.smart_sort)) {
+                a.showSettings(SMART_FOLDERS, sort = true)
+                closeOnStop = true
+            }
             row("hide", a.getString(R.string.choose_hidden_apps)) { a.hideAppsMenu() }
             row("apps", a.getString(R.string.sheet_drawer_grid)) { settings(DRAWER) }
             row("palette", a.getString(R.string.group_look)) { settings(LOOK) }

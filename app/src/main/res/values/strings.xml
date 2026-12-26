@@ -1665,4 +1665,15 @@
     <string name="weather_night">Night</string>
     <string name="news_back">Back</string>
     <string name="news_open_app">Open in RSS</string>
+    <string name="smart_sort">Smart sorting</string>
+    <string name="smart_sort_short">Sorting</string>
+    <string name="smart_reset">Reset my choices</string>
+    <string name="smart_reset_info">Apps you moved to a category by hand, or excluded, are sorted automatically again. Folders on screen do not change.</string>
+    <string name="smart_reset_yes">Reset</string>
+    <string name="weather_effects">Effects shown</string>
+    <string name="weather_effects_none">None</string>
+    <string name="weather_grade">Weather colour</string>
+    <string name="weather_grade_info">A light tint over the screen: cooler in rain, warmer in sun</string>
+    <string name="weather_light">Adapt to light</string>
+    <string name="weather_light_info">Softer effects in the dark, using the light sensor</string>
 </resources>

@@ -29,6 +29,7 @@ import dev.vulcanlauncher.activityName
 import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.menuX
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
@@ -817,6 +818,14 @@ class HomeMenus(private val a: MainActivity) {
                         perform("locklayout")
                     },
                 )
+                if (!a.locked) {
+                    add(
+                        Triple("tabs", a.getString(R.string.smart_sort_short)) {
+                            closeMenu()
+                            a.showSettings(SMART_FOLDERS, sort = true)
+                        },
+                    )
+                }
                 // Android's own Settings: it changes nothing on home, so a locked layout shows it too.
                 add(
                     Triple("settings", a.getString(R.string.system_settings)) {

@@ -24,6 +24,7 @@ import dev.vulcanlauncher.home.weatherPicture
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.Phase
+import dev.vulcanlauncher.model.SWITCHABLE
 import dev.vulcanlauncher.model.boxOutline
 import dev.vulcanlauncher.model.cutOut
 import dev.vulcanlauncher.model.fxFor
@@ -53,6 +54,24 @@ private val SAMPLES =
         R.string.weather_fx_storm to setOf(Fx.STORM, Fx.RAIN),
         R.string.weather_fx_night to setOf(Fx.NIGHT),
     )
+
+/** Where each of [SWITCHABLE] has its name in [SAMPLES]. */
+private val SAMPLE_OF = SWITCHABLE.map { fx -> SAMPLES.indexOfFirst { it.second.first() == fx } }
+
+private fun SettingsActivity.chooseEffects(prefs: WeatherPrefs) {
+    val on = BooleanArray(SWITCHABLE.size) { SWITCHABLE[it] !in prefs.off }
+    dialog()
+        .setTitle(R.string.weather_effects)
+        .setMultiChoiceItems(SAMPLE_OF.map { getString(SAMPLES[it].first) }.toTypedArray(), on) { _, i, checked ->
+            on[i] = checked
+        }
+        .setPositiveButton(R.string.ok) { _, _ ->
+            prefs.off = SWITCHABLE.filterIndexed { i, _ -> !on[i] }.toSet()
+            refresh()
+        }
+        .setNegativeButton(R.string.cancel, null)
+        .show()
+}
 
 /** The preview's wind, m/s; null: as it is outside. */
 private val WINDS = listOf(null, 0f, 7f, 14f)
@@ -95,6 +114,9 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                     var fx = if (sample != null) SAMPLES[sample].second else now?.let { fxFor(it.code, day) }
                     // The sun sample at night is a clear night.
                     if (fx != null && Fx.SUN in fx && phase == Phase.NIGHT) fx = fx - Fx.SUN + Fx.NIGHT
+                    // A chosen sample shows even when it is turned off.
+                    preview.hidden = if (sample == null) prefs.off else emptySet()
+                    preview.graded = prefs.grade
                     if (fx != null) preview.play(fx, prefs.intensity, 0, prefs.eco, prefs.mode, phase)
                 }
             }
@@ -215,6 +237,20 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                 prefs.seconds = SECONDS[it]
                 refresh()
             },
+            listItem(
+                null,
+                getString(R.string.weather_effects),
+                SWITCHABLE.indices.filter { SWITCHABLE[it] !in prefs.off }
+                    .joinToString { getString(SAMPLES[SAMPLE_OF[it]].first) }
+                    .ifEmpty { getString(R.string.weather_effects_none) },
+            ) {
+                chooseEffects(prefs)
+            },
+            toggle(R.string.weather_grade, R.string.weather_grade_info, prefs.grade) {
+                prefs.grade = it
+                show()
+            },
+            toggle(R.string.weather_light, R.string.weather_light_info, prefs.light) { prefs.light = it },
             toggle(R.string.weather_eco, R.string.weather_eco_info, prefs.eco) {
                 prefs.eco = it
                 show()

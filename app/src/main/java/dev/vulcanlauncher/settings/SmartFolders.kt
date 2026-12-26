@@ -215,13 +215,16 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
             },
         )
     aiSection(list)
+    if (json(MANUAL).length() > 0)
+        panel(
+            list,
+            null,
+            listOf(
+                listItem(null, getString(R.string.smart_reset), getString(R.string.smart_reset_info)) { resetManual() },
+            ),
+        )
     if (!previewing) {
-        button(R.string.smart_analyze) {
-            previewing = true
-            aiError = null
-            askAi(classified())
-            refresh()
-        }
+        button(R.string.smart_analyze) { analyzeSmart() }
         if (store.data.contains(UNDO)) button(R.string.smart_undo) { undoSmart() }
         return
     }
@@ -291,6 +294,27 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
         refresh()
     }
 }
+
+/** Works out the proposal and shows it; also what "Smart sorting" on home and in the drawer starts with. */
+fun SettingsActivity.analyzeSmart() {
+    previewing = true
+    aiError = null
+    askAi(classified())
+    refresh()
+}
+
+/** Forgets every category the user chose for an app, after asking; the categories themselves stay. */
+private fun SettingsActivity.resetManual() =
+    dialog()
+        .setTitle(R.string.smart_reset)
+        .setMessage(R.string.smart_reset_info)
+        .setPositiveButton(R.string.smart_reset_yes) { _, _ ->
+            store.data.edit().remove(MANUAL).apply()
+            toast(R.string.smart_cleared)
+            refresh()
+        }
+        .setNegativeButton(R.string.cancel, null)
+        .show()
 
 /** The apps of one proposed folder: tap one to move it elsewhere; the category itself can be changed. */
 private fun SettingsActivity.editProposal(title: String, apps: List<App>, cat: String?) {
