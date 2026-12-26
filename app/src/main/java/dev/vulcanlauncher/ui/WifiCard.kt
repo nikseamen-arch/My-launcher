@@ -5,6 +5,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import dev.vulcanlauncher.VulcanActivity
 
 /** A button of the card: its words and what it does. */
@@ -76,3 +77,10 @@ fun VulcanActivity.wifiCheck(name: String, value: String): CheckBox {
         minHeight = (44 * dp).toInt()
     }
 }
+
+/** The card in a scroll: with large text or a low window its buttons must still be reachable. */
+fun VulcanActivity.scrolled(card: View) =
+    ScrollView(this).apply {
+        isVerticalScrollBarEnabled = false
+        addView(card)
+    }

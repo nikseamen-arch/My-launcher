@@ -4,7 +4,7 @@
 
 ## 2026-12-26
 
-- WiFi Traffic warnings (heavy background use, forgotten Starlink session) and its question before connecting show as cards in the theme of home (needs WiFi Traffic 1.20.0). Not checked on a device.
+- WiFi Traffic warnings (heavy background use, forgotten Starlink session) and its question before connecting show as cards in the theme of home (needs WiFi Traffic 1.20.1); a card goes away when its warning is over. Not checked on a device.
 - Wi-Fi page: a tap on "Blocking works" lists only the blocked apps; a tap on an app opens its own window with speeds and connections (needs WiFi Traffic 1.18.0 with access). Not checked on a device.
 - Wi-Fi page, "Right now": speed per app and open connections when WiFi Traffic (1.17.0) has Shizuku access; as before without it. Not checked on a device.
 - Wi-Fi page: a button to block or allow each app's internet and a label saying whether blocking works (needs WiFi Traffic 1.16.0 and Shizuku). Not checked on a device.

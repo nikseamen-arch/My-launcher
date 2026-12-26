@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.widget.FrameLayout
 import dev.vulcanlauncher.home.TRAFFIC
 import dev.vulcanlauncher.ui.CardButton
+import dev.vulcanlauncher.ui.scrolled
 import dev.vulcanlauncher.ui.wifiCard
 import dev.vulcanlauncher.ui.wifiCheck
 
@@ -57,7 +58,7 @@ class WifiAskActivity : VulcanActivity() {
                 setBackgroundColor(0x66000000)
                 fitsSystemWindows = true
                 addView(
-                    card,
+                    scrolled(card),
                     FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(pad, pad, pad, pad) },
                 )
             }

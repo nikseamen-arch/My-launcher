@@ -155,6 +155,7 @@
         <!-- WiFi Traffic's question before it connects Starlink, in home's theme; it checks the caller. -->
         <activity
             android:name=".WifiAskActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
