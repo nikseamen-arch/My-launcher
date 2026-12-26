@@ -1,0 +1,78 @@
+package dev.vulcanlauncher.ui
+
+import android.content.res.ColorStateList
+import android.view.Gravity
+import android.view.View
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import dev.vulcanlauncher.VulcanActivity
+
+/** A button of the card: its words and what it does. */
+class CardButton(val label: String, val run: () -> Unit)
+
+/**
+ * The card of a warning or a question from WiFi Traffic, in the theme of the Wi-Fi page. The words come from WiFi
+ * Traffic. [main] is on the right, under the thumb; [quiet] is a line of text under the two.
+ */
+fun VulcanActivity.wifiCard(
+    title: String,
+    lines: List<String>,
+    rows: List<View> = emptyList(),
+    other: CardButton,
+    main: CardButton?,
+    quiet: CardButton? = null,
+): LinearLayout {
+    val glass = home.glassFor("news")
+    val paint = surfacePalette("now")
+    val ink = glass?.ink ?: paint.onSurface
+    val soft = glass?.inkQuiet ?: paint.onSurfaceVariant
+    val radius = (glass?.radius ?: 22) * dp
+    val pad = (18 * dp).toInt()
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        // Without blur behind it the glass is nearly opaque, so the words read over any wallpaper.
+        background = glass?.let { home.glassPane(it, radius, it.tint(false)) } ?: rounded(paint.surfaceContainer, radius)
+        setPadding(pad, pad, pad, pad)
+        isClickable = true
+        addView(text(title, 18f, ink, medium = true))
+        for (line in lines) addView(text(line, 14f, soft), LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 4 })
+        for (row in rows) addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 4 })
+        addView(
+            LinearLayout(context).apply {
+                addView(tonalButton(other.label, paint, other.run), LinearLayout.LayoutParams(0, -2, 1f))
+                main?.let {
+                    addView(
+                        tonalButton(it.label, paint, it.run),
+                        LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = pad / 2 },
+                    )
+                }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad },
+        )
+        quiet?.let {
+            addView(
+                text(it.label, 14f, glass?.inkAccent ?: paint.primary, medium = true).apply {
+                    gravity = Gravity.CENTER
+                    minHeight = (44 * dp).toInt()
+                    background = pressable(null, 20 * dp, ink)
+                    setOnClickListener { _ -> it.run() }
+                },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 },
+            )
+        }
+    }
+}
+
+/** A ticked line of the question: an application and what it spends. */
+fun VulcanActivity.wifiCheck(name: String, value: String): CheckBox {
+    val glass = home.glassFor("news")
+    val paint = surfacePalette("now")
+    return CheckBox(this).apply {
+        text = "$name · $value"
+        textSize = 15f
+        setTextColor(glass?.ink ?: paint.onSurface)
+        buttonTintList = ColorStateList.valueOf(glass?.inkAccent ?: paint.primary)
+        isChecked = true
+        minHeight = (44 * dp).toInt()
+    }
+}

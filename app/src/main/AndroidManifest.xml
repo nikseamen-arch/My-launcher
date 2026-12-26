@@ -152,6 +152,18 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- WiFi Traffic's question before it connects Starlink, in home's theme; it checks the caller. -->
+        <activity
+            android:name=".WifiAskActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.premiumnews.launcher.WIFI_ASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Receives "add to home screen" requests from apps (pinned shortcuts and widgets). -->
         <activity
             android:name=".PinActivity"

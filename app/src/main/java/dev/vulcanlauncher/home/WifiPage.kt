@@ -43,7 +43,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /** WiFi Traffic and its test builds, whichever is installed first in this order. */
-private val TRAFFIC = listOf("app.steklo.traffic", "app.steklo.traffic.test", "app.steklo.traffic.debug")
+internal val TRAFFIC = listOf("app.steklo.traffic", "app.steklo.traffic.test", "app.steklo.traffic.debug")
 private const val PAGE_KEY = "wifiPage"
 private const val HIDDEN_KEY = "wifiHidden"
 private const val PERIOD_KEY = "wifiPeriod"

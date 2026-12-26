@@ -90,6 +90,7 @@ import dev.vulcanlauncher.home.weatherView
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
 import dev.vulcanlauncher.home.welcoming
+import dev.vulcanlauncher.home.WifiWarnings
 import dev.vulcanlauncher.home.wifiPageOn
 import dev.vulcanlauncher.home.withoutFolderChild
 import dev.vulcanlauncher.icons.BadgeStyle
@@ -406,6 +407,7 @@ class MainActivity : VulcanActivity() {
     val chrome = HomeChrome(this)
     val nowAhead = NowAhead(this)
     val glance = Glance(this)
+    private val wifiWarnings = WifiWarnings(this)
     val badges = Badges(this)
     /** Notifications come in bursts (a busy chat): the glance line and the Now page follow once the burst settles. */
     private var notifyQueued = false
@@ -1562,6 +1564,7 @@ class MainActivity : VulcanActivity() {
         resumed = true
         chrome.backHome()
         prefetchWifi()
+        wifiWarnings.start()
         endCircle()
         // A copy opened from another launcher before Vulcan became the default one.
         if (handOffToHome()) return
@@ -1626,6 +1629,7 @@ class MainActivity : VulcanActivity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        wifiWarnings.stop()
         stopWeather()
         setClockHidden(false)
         depth.watchWallpaper(false)
