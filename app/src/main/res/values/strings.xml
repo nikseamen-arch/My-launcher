@@ -1678,4 +1678,13 @@
     <string name="weather_light_info">Softer effects in the dark, using the light sensor</string>
     <string name="smart_offer_pick">Put %1$s in a folder?</string>
     <string name="smart_offer_none">No</string>
+    <string name="wifi_fw_on">Blocking works · %1$d</string>
+    <string name="wifi_fw_off">Shizuku is off · open ›</string>
+    <string name="wifi_fw_permission">No Shizuku access ›</string>
+    <string name="wifi_row_blocked">blocked · %1$s</string>
+    <string name="wifi_row_waiting">inactive · %1$s</string>
+    <string name="wifi_block">Block internet</string>
+    <string name="wifi_allow">Allow internet</string>
+    <string name="wifi_blocked_done">%1$s: internet blocked</string>
+    <string name="wifi_block_failed">Could not change the access</string>
 </resources>

@@ -4,6 +4,7 @@
 
 ## 2026-12-26
 
+- Wi-Fi page: a button to block or allow each app's internet and a label saying whether blocking works (needs WiFi Traffic 1.16.0 and Shizuku). Not checked on a device.
 - Smart folders: "Smart sorting" in home More and in the app list menu; reset of hand-made category choices.
 - The AI token and header value are sealed with Android Keystore.
 - Weather: each effect can be turned off; optional weather colour over the screen; optional softer effects in the dark (light sensor).

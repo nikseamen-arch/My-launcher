@@ -20,6 +20,17 @@ class WifiFeedTest {
     }
 
     @Test
+    fun readsTheBlockState() {
+        val data =
+            parseWifi(
+                """{"access":true,"limit":{"total":1,"used":0,"known":true},"speed":{"rx":0,"tx":0},
+                "apps":[{"name":"Drive","pkg":"a.drive","bytes":1,"fw":"blocked"}],"fw":{"state":"ON","count":1}}""",
+            )!!
+        assertEquals("blocked", data.apps!!.single().fw)
+        assertEquals(WifiFirewall("ON", 1), data.firewall)
+    }
+
+    @Test
     fun unreadableIsNothing() {
         assertNull(parseWifi(null))
         assertNull(parseWifi("{}"))

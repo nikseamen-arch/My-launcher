@@ -57,6 +57,10 @@ private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF
 
 private val wifiIo = Executors.newSingleThreadExecutor()
 
+private const val SHIZUKU = "moe.shizuku.privileged.api"
+private val BLOCK_RED = 0xFFFF5C64.toInt()
+private val BLOCK_AMBER = 0xFFFFC53D.toInt()
+private val BLOCK_GREEN = 0xFF2EE66B.toInt()
 private const val TRAFFIC_ACTIVITY = "app.steklo.traffic.ui.MainActivity"
 /** How old the kept answer may be before home asks again. */
 private const val PREFETCH_MS = 30_000L
@@ -89,6 +93,44 @@ private fun MainActivity.askTraffic(pkg: String, blocks: String, period: String)
         }
         .getOrNull()
         .let(::parseWifi)
+}
+
+/** Asks WiFi Traffic to cut an app off or let it back; null if it can't answer. */
+private fun MainActivity.askBlock(pkg: String, app: String, on: Boolean): String? {
+    val extras = Bundle().apply {
+        putString("pkg", app)
+        putBoolean("on", on)
+    }
+    return runCatching {
+            contentResolver.call(Uri.parse("content://$pkg.launcher"), "block", null, extras)?.getString("result")
+        }
+        .getOrNull()
+}
+
+/** A globe; crossed out and filled when the app is cut off, amber while that is not in force. */
+private class BlockButton(c: Context, private val fw: String, private val idle: Int, private val d: Float) : View(c) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        val c = width / 2f
+        val r = 15 * d
+        val blocked = fw == "blocked"
+        val waiting = fw == "waiting"
+        paint.style = Paint.Style.FILL
+        paint.color = if (blocked) 0xFFD7323E.toInt() else if (waiting) 0x22FFC53D else 0x12808080
+        canvas.drawCircle(c, c, r, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = d
+        paint.color = if (blocked) BLOCK_RED else if (waiting) BLOCK_AMBER else idle
+        canvas.drawCircle(c, c, r, paint)
+        paint.strokeWidth = 1.5f * d
+        paint.color = if (blocked) 0xFFFFFFFF.toInt() else if (waiting) BLOCK_AMBER else idle
+        val g = 7.5f * d
+        canvas.drawCircle(c, c, g, paint)
+        canvas.drawOval(c - g * .45f, c - g, c + g * .45f, c + g, paint)
+        canvas.drawLine(c - g, c, c + g, c, paint)
+        if (blocked || waiting) canvas.drawLine(c - g, c - g, c + g, c + g, paint)
+    }
 }
 
 /** Asks ahead while home is up, which also has WiFi Traffic running by the time the page is pulled in. */
@@ -309,6 +351,56 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
     }
 
+    fun openShizuku() {
+        val intent = packageManager.getLaunchIntentForPackage(SHIZUKU) ?: return
+        runCatching { startActivity(intent) }
+    }
+
+    var refresh: () -> Unit = {}
+
+    fun toggle(app: WifiApp, block: Boolean, undoable: Boolean = true) {
+        val pkg = trafficPackage() ?: return
+        wifiIo.execute {
+            val result = askBlock(pkg, app.pkg, block)
+            runOnUiThread {
+                if (!alive()) return@runOnUiThread
+                when (result) {
+                    "OK" -> {
+                        refresh()
+                        if (block && undoable)
+                            snackbar(getString(R.string.wifi_blocked_done, app.name)) {
+                                toggle(app, false, undoable = false)
+                            }
+                    }
+                    "NO_SHIZUKU" -> openShizuku()
+                    // Shizuku asks for WiFi Traffic's access inside WiFi Traffic.
+                    "NO_PERMISSION" -> openTraffic()
+                    else -> android.widget.Toast.makeText(this, R.string.wifi_block_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    /** The label that says whether blocking works; a tap leads to what is missing. */
+    fun blockStatus(fw: WifiFirewall): View? {
+        val (label, color) =
+            when (fw.state) {
+                "ON" -> getString(R.string.wifi_fw_on, fw.count) to BLOCK_GREEN
+                "STOPPED" -> getString(R.string.wifi_fw_off) to BLOCK_AMBER
+                "PERMISSION" -> getString(R.string.wifi_fw_permission) to BLOCK_AMBER
+                else -> return null
+            }
+        // Darker on a light theme, where the bright colours can't be read.
+        val light = android.graphics.Color.luminance(ink) < 0.4f
+        val shade = if (!light) color else if (color == BLOCK_GREEN) 0xFF117A37.toInt() else 0xFF8A5B00.toInt()
+        return text("● $label", 12f, shade, medium = true).apply {
+            background = rounded(shade and 0xFFFFFF or 0x22000000, 14 * dp)
+            setPadding(pad * 5 / 8, pad / 4, pad * 5 / 8, pad / 4)
+            if (fw.state == "STOPPED") setOnClickListener { openShizuku() }
+            if (fw.state == "PERMISSION") setOnClickListener { openTraffic() }
+        }
+    }
+
     fun limitCard(d: WifiData) =
         card().apply {
             val left = if (d.known) size((d.limit - d.used).coerceAtLeast(0)) else "—"
@@ -347,7 +439,16 @@ fun MainActivity.buildWifiPage(): NowPanel {
     fun appsCard() =
         card().apply {
             val now = period() == "now"
-            addView(text(getString(R.string.wifi_apps), 15f, accent, medium = true))
+            addView(
+                LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(
+                        text(getString(R.string.wifi_apps), 15f, accent, medium = true),
+                        LinearLayout.LayoutParams(0, -2, 1f),
+                    )
+                    latest?.firewall?.let(::blockStatus)?.let { addView(it) }
+                },
+            )
             if (now) addView(text(getString(R.string.wifi_now_info), 13f, quiet))
             val rows = apps
             val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -361,7 +462,10 @@ fun MainActivity.buildWifiPage(): NowPanel {
                     )
                 else -> {
                     val top = maxOf(1L, rows.first().bytes)
+                    val buttons = rows.any { it.fw.isNotEmpty() }
                     rows.forEachIndexed { i, app ->
+                        val off = app.fw == "blocked" || app.fw == "waiting"
+                        val mark = if (app.fw == "blocked") BLOCK_RED else BLOCK_AMBER
                         items.addView(
                             LinearLayout(context).apply {
                                 gravity = Gravity.CENTER_VERTICAL
@@ -373,6 +477,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
                                 addView(
                                     ImageView(context).apply {
                                         appIcon(this, app.pkg)
+                                        if (off) alpha = 0.45f
                                         // As in WiFi Traffic: the icon opens Android's page of the application.
                                         if (app.pkg.isNotEmpty()) setOnClickListener { appInfo(app.pkg) }
                                     },
@@ -385,17 +490,23 @@ fun MainActivity.buildWifiPage(): NowPanel {
                                         addView(
                                             LinearLayout(context).apply {
                                                 addView(
-                                                    text(app.name, 15f, ink).apply {
+                                                    text(app.name, 15f, if (off) quiet else ink).apply {
                                                         maxLines = 1
                                                         ellipsize = TextUtils.TruncateAt.END
                                                     },
                                                     LinearLayout.LayoutParams(0, -2, 1f),
                                                 )
-                                                addView(text(size(app.bytes), 14f, quiet))
+                                                val amount =
+                                                    when (app.fw) {
+                                                        "blocked" -> getString(R.string.wifi_row_blocked, size(app.bytes))
+                                                        "waiting" -> getString(R.string.wifi_row_waiting, size(app.bytes))
+                                                        else -> size(app.bytes)
+                                                    }
+                                                addView(text(amount, 14f, if (off) mark else quiet))
                                             },
                                         )
                                         addView(
-                                            bar(app.bytes.toFloat() / top, BARS[i % BARS.size]),
+                                            bar(app.bytes.toFloat() / top, if (app.fw == "blocked") faint else BARS[i % BARS.size]),
                                             LinearLayout.LayoutParams(-1, (5 * dp).toInt()).apply {
                                                 topMargin = (4 * dp).toInt()
                                             },
@@ -403,6 +514,23 @@ fun MainActivity.buildWifiPage(): NowPanel {
                                     },
                                     LinearLayout.LayoutParams(0, -2, 1f),
                                 )
+                                // The space is kept in every row, so the bars end in one line.
+                                if (buttons) {
+                                    val button =
+                                        if (app.fw.isEmpty()) View(context)
+                                        else
+                                            BlockButton(context, app.fw, quiet, dp).apply {
+                                                contentDescription =
+                                                    getString(if (off) R.string.wifi_allow else R.string.wifi_block)
+                                                setOnClickListener { toggle(app, !off) }
+                                            }
+                                    addView(
+                                        button,
+                                        LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()).apply {
+                                            marginStart = pad / 2
+                                        },
+                                    )
+                                }
                             },
                         )
                     }
@@ -495,7 +623,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
             limit?.let { addView(limitCard(it)) }
         }
         val list = usable != null && usable.access && "apps" !in off
-        slot("apps", if (list) listOf(period(), apps, waiting) else null) {
+        slot("apps", if (list) listOf(period(), apps, waiting, latest?.firewall) else null) {
             if (!list) {
                 listScroll = null
                 return@slot
@@ -595,6 +723,11 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
     }
     reload = { load(true) }
+    refresh = {
+        // If an answer is on its way already, the next tick asks in full.
+        lastFull = 0L
+        load(true)
+    }
 
     fun configure() {
         val names =

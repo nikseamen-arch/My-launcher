@@ -40,6 +40,8 @@
         <package android:name="app.steklo.traffic" />
         <package android:name="app.steklo.traffic.test" />
         <package android:name="app.steklo.traffic.debug" />
+        <!-- The Wi-Fi page opens Shizuku when blocking needs it. -->
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

@@ -4,7 +4,10 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** One application's line on the Wi-Fi page. */
-data class WifiApp(val name: String, val pkg: String, val bytes: Long, val uid: Int = NO_UID)
+data class WifiApp(val name: String, val pkg: String, val bytes: Long, val uid: Int = NO_UID, val fw: String = "")
+
+/** WiFi Traffic's per-app blocking: whether it is in force and how many apps are listed. */
+data class WifiFirewall(val state: String = "NONE", val count: Int = 0)
 
 const val NO_UID = -1_000_000
 
@@ -22,6 +25,7 @@ data class WifiData(
     val waiting: Boolean,
     /** Start of each of the last days and what went over Wi-Fi in it, oldest first. */
     val days: List<Pair<Long, Long>>?,
+    val firewall: WifiFirewall = WifiFirewall(),
 )
 
 /** WiFi Traffic's answer; null if it can't be read. */
@@ -41,7 +45,13 @@ fun parseWifi(json: String?): WifiData? = runCatching {
         apps = apps?.let { a ->
             (0 until a.length()).map {
                 val row = a.getJSONObject(it)
-                WifiApp(row.getString("name"), row.optString("pkg"), row.getLong("bytes"), row.optInt("uid", NO_UID))
+                WifiApp(
+                    row.getString("name"),
+                    row.optString("pkg"),
+                    row.getLong("bytes"),
+                    row.optInt("uid", NO_UID),
+                    row.optString("fw"),
+                )
             }
         },
         appsTotal = o.optLong("appsTotal"),
@@ -49,6 +59,8 @@ fun parseWifi(json: String?): WifiData? = runCatching {
         days = days?.let { d ->
             (0 until d.length()).map { d.getJSONObject(it).getLong("at") to d.getJSONObject(it).getLong("bytes") }
         },
+        firewall =
+            o.optJSONObject("fw")?.let { WifiFirewall(it.getString("state"), it.optInt("count")) } ?: WifiFirewall(),
     )
 }
     .getOrNull()

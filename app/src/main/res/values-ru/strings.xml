@@ -1739,4 +1739,13 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_light_info">В темноте эффекты мягче, по датчику освещённости</string>
     <string name="smart_offer_pick">В какую папку поместить %1$s?</string>
     <string name="smart_offer_none">Никуда</string>
+    <string name="wifi_fw_on">Блокировка работает · %1$d</string>
+    <string name="wifi_fw_off">Shizuku выключен · открыть ›</string>
+    <string name="wifi_fw_permission">Нет доступа к Shizuku ›</string>
+    <string name="wifi_row_blocked">запрещён · %1$s</string>
+    <string name="wifi_row_waiting">не действует · %1$s</string>
+    <string name="wifi_block">Запретить интернет</string>
+    <string name="wifi_allow">Вернуть интернет</string>
+    <string name="wifi_blocked_done">%1$s: интернет запрещён</string>
+    <string name="wifi_block_failed">Не получилось изменить доступ</string>
 </resources>
