@@ -77,6 +77,11 @@ class WifiWarnings(private val a: MainActivity) {
         val overlay = Overlay(OverlayKind.MENU, card(p, event), coversTop = false)
         open = overlay to event.id
         a.showOverlay(overlay)
+        // The same words in the shade are not needed now; an older WiFi Traffic just keeps them there.
+        val extras = Bundle().apply { putString("id", event.id) }
+        wifiIo.execute {
+            runCatching { a.contentResolver.call(Uri.parse("content://$p.launcher"), "eventShown", null, extras) }
+        }
     }
 
     private fun answer(p: String, id: String, yes: Boolean) {
