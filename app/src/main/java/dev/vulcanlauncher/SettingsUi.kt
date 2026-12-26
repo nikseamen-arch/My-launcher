@@ -71,6 +71,7 @@ import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
 import dev.vulcanlauncher.model.groupsToJson
 import dev.vulcanlauncher.model.importedLayout
+import dev.vulcanlauncher.model.innerScreen
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.isSchedule
 import dev.vulcanlauncher.model.mergedGroups
@@ -286,6 +287,8 @@ class SettingsActivity : VulcanActivity() {
             finish()
             return
         }
+        // A fold while settings were up: show and change the settings of the screen now in use.
+        h.looks.inner = innerScreen(this, h.looks)
         // Back from the Android page that grants one: show its new state. (Not on the first resume: it was just built.)
         val searching = panel?.findViewWithTag<EditText>("settingsSearch")?.visibility == View.VISIBLE
         if ((page == PERMISSIONS || page == BADGES || (page == "" && !searching)) && panel?.isAttachedToWindow == true)

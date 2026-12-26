@@ -1270,22 +1270,26 @@ class Looks(context: Context) {
         e.apply()
     }
 
-    operator fun get(c: Choice): String = prefs.getString(c.key, c.default)!!
+    private fun at(key: String) = screenKey(inner, key)
 
-    operator fun set(c: Choice, value: String) = prefs.edit().putString(c.key, value).apply()
+    private fun stored(key: String) = prefs.getString(at(key), null)
 
-    operator fun set(key: String, value: String) = prefs.edit().putString(key, value).apply()
+    operator fun get(c: Choice): String = stored(c.key) ?: c.default
+
+    operator fun set(c: Choice, value: String) = set(c.key, value)
+
+    operator fun set(key: String, value: String) = prefs.edit().putString(at(key), value).apply()
 
     fun applyStyle(settings: Map<String, String>) =
-        prefs.edit().apply { settings.forEach { (k, v) -> putString(k, v) } }.apply()
+        prefs.edit().apply { settings.forEach { (k, v) -> putString(at(k), v) } }.apply()
 
     /** Every stored value, to tell whether any changed. */
     fun all(): Map<String, *> = prefs.all
 
     /** A stored value that isn't a [Choice] (cached location), or null. */
-    fun raw(key: String): String? = prefs.getString(key, null)
+    fun raw(key: String): String? = stored(key)
 
-    fun remove(keys: List<String>) = prefs.edit().apply { keys.forEach(::remove) }.apply()
+    fun remove(keys: List<String>) = prefs.edit().apply { keys.forEach { remove(at(it)) } }.apply()
 
     /** The user's colours ([COLOR_ROLES], [SURFACE_ROLES]) set for the light look, or the dark one ([dark]). */
     fun colors(dark: Boolean) =
@@ -1297,9 +1301,9 @@ class Looks(context: Context) {
             }
             .toMap()
 
-    fun str(key: String) = prefs.getString(key, null) ?: LOOKS_BY_KEY.getValue(key).default
+    fun str(key: String) = stored(key) ?: LOOKS_BY_KEY.getValue(key).default
 
-    fun int(key: String) = LOOKS_BY_KEY.getValue(key).intOf(prefs.getString(key, null))
+    fun int(key: String) = LOOKS_BY_KEY.getValue(key).intOf(stored(key))
 
     /** A night schedule time ([Choice.isSchedule]) in minutes after midnight; its default when unset or unreadable. */
     fun minutes(key: String) =
@@ -1311,7 +1315,7 @@ class Looks(context: Context) {
     fun iconDp(key: String) = str(key).toIntOrNull()?.coerceIn(32, 96) ?: int("iconSize")
 
     /** A label size setting in sp; "home" (or a missing key) is the home screen's. */
-    fun labelSize(key: String) = prefs.getString(key, null)?.toFloatOrNull() ?: int("labelSize").toFloat()
+    fun labelSize(key: String) = stored(key)?.toFloatOrNull() ?: int("labelSize").toFloat()
 
     fun color(key: String) = runCatching {
         android.graphics.Color.parseColor(str(key))
@@ -1322,8 +1326,20 @@ class Looks(context: Context) {
     val drawerColsHere
         get() = int("drawerCols").let { if (inner) maxOf(it, INNER_DRAWER_COLS) else it }
 
-    /** Set with [Store.useInner]: the grid is then the unfolded screen's. */
+    /** Set with [Store.useInner]: the grid and the [PER_SCREEN] settings are then the unfolded screen's. */
     var inner = false
+        set(v) {
+            if (v) adoptInner()
+            field = v
+        }
+
+    /** The first time, the unfolded screen's settings start as a copy of the usual ones. */
+    private fun adoptInner() {
+        if (prefs.contains("innerLooks")) return
+        val e = prefs.edit().putString("innerLooks", "on")
+        for (key in PER_SCREEN) prefs.getString(key, null)?.let { e.putString(screenKey(true, key), it) }
+        e.commit()
+    }
 
     val cols
         get() = int("cols").let { if (inner) innerCols(it) else it }

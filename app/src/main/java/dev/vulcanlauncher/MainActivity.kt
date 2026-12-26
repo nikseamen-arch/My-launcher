@@ -869,7 +869,12 @@ class MainActivity : VulcanActivity() {
      * screen calls for the other layout.
      */
     private fun checkScreen() {
-        if (isDestroyed || isFinishing || innerScreen(this, looks) == store.inner) return
+        if (isDestroyed || isFinishing) return
+        if (innerScreen(this, looks) == store.inner) {
+            // Settings may have left the other screen's values picked, folded and unfolded again meanwhile.
+            looks.inner = store.inner
+            return
+        }
         cutTouch()
         recreate()
     }

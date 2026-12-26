@@ -5,6 +5,7 @@
 ## 2026-12-25
 
 - Weather on your own wallpaper: drops bend the picture and sun catches bright edges; outline an object by finger or with AI and rain, snow and light fall on it.
+- The unfolded screen keeps its own grid, size, label and dock settings.
 - Rain, snow, clouds and fog follow the wind (needs clock app 3.79).
 - Weather plays after unlocking by default; every return home is a choice.
 - Weather effects on home (rain, drops, snow, sun, clouds, fog, storm, night) with the FlipClock app: intensity, show time with a fade, economy mode.

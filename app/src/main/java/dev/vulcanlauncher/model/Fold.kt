@@ -39,6 +39,19 @@ fun packDock(items: List<Item>): List<Item> {
     return items.map { i -> at[i]?.takeIf { it != i.x }?.let { i.copy(x = it) } ?: i }
 }
 
+/** Settings the unfolded screen keeps for itself: the grid, sizes, labels and the dock. The style stays shared. */
+val PER_SCREEN =
+    setOf(
+        "cols", "rows", "pageMargin", "iconSize", "labels", "labelSize", "labelColor", "labelFont", "labelLines",
+        "labelShadow", "searchBar", "indicator", "widgetRadius", "widgetPadding", "dock", "dockCols", "dockPages",
+        "dockIconSize", "dockLabels", "dockPadding", "dockBg", "dockColor", "dockAlpha", "dockShadow", "dockRadius",
+        "dockBlur", "dockHeight", "dockBehindNav", "swipeIndicator", "dockOverlay", "drawerCols", "drawerRows",
+        "drawerIconSize", "drawerLabels", "drawerLabelSize", "folderIconSize", "folderLabelSize",
+    )
+
+/** Where [key] is stored for this screen. */
+fun screenKey(inner: Boolean, key: String) = if (inner && key in PER_SCREEN) "inner.$key" else key
+
 private fun innerKey(key: String) = "inner" + key.replaceFirstChar { it.uppercase() }
 
 private val LAYOUT_KEYS = listOf("items", "version", "sub", "pages", "defaultPage")
