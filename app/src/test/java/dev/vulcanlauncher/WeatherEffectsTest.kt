@@ -1,8 +1,12 @@
 package dev.vulcanlauncher
 
 import dev.vulcanlauncher.model.Fx
+import dev.vulcanlauncher.model.Mode
+import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.fxAlpha
 import dev.vulcanlauncher.model.fxFor
+import dev.vulcanlauncher.model.phaseOf
+import dev.vulcanlauncher.model.scene
 import dev.vulcanlauncher.model.windSlant
 import dev.vulcanlauncher.model.windStrength
 import org.junit.Assert.assertEquals
@@ -35,5 +39,15 @@ class WeatherEffectsTest {
         assertTrue(windSlant(12f, 270) > windSlant(2f, 270))
         assertEquals(1f, windStrength(30f), 0f)
     }
-}
 
+    @Test
+    fun modesAndTimeOfDayShapeTheScene() {
+        val sun = setOf(Fx.SUN)
+        assertTrue(Fx.DEW in scene(sun, Phase.MORNING, Mode.REALISTIC))
+        assertTrue(Fx.RAYS in scene(sun, Phase.DAY, Mode.CINEMATIC))
+        assertEquals(setOf(Fx.DROPS), scene(setOf(Fx.RAIN, Fx.DROPS), Phase.DAY, Mode.MINIMAL))
+        assertEquals(emptySet<Fx>(), scene(setOf(Fx.CLOUDS), Phase.DAY, Mode.MINIMAL))
+        assertEquals(Phase.EVENING, phaseOf(17))
+        assertEquals(Phase.NIGHT, phaseOf(4))
+    }
+}

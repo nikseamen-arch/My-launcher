@@ -1651,4 +1651,16 @@
     <string name="weather_windy">Windy</string>
     <string name="weather_strong">Strong</string>
     <string name="weather_wind_now">wind %1$d m/s</string>
+    <string name="weather_no_clock">Install the Clock and Weather app</string>
+    <string name="weather_mode">Style</string>
+    <string name="weather_realistic">Realistic</string>
+    <string name="weather_cinematic">Cinematic</string>
+    <string name="weather_minimal">Minimal</string>
+    <string name="weather_swipe">React to swipes</string>
+    <string name="weather_swipe_info">Drops and snow move as you turn pages</string>
+    <string name="weather_phase">Time of day in preview</string>
+    <string name="weather_morning">Morning</string>
+    <string name="weather_day">Day</string>
+    <string name="weather_evening">Evening</string>
+    <string name="weather_night">Night</string>
 </resources>

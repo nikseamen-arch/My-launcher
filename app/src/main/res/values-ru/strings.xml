@@ -1712,4 +1712,16 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_windy">Ветрено</string>
     <string name="weather_strong">Сильный</string>
     <string name="weather_wind_now">ветер %1$d м/с</string>
+    <string name="weather_no_clock">Установите «Часы и погоду»</string>
+    <string name="weather_mode">Режим эффектов</string>
+    <string name="weather_realistic">Реалистичный</string>
+    <string name="weather_cinematic">Кинематографичный</string>
+    <string name="weather_minimal">Минимальный</string>
+    <string name="weather_swipe">Реакция на свайп</string>
+    <string name="weather_swipe_info">Капли и снег смещаются при перелистывании</string>
+    <string name="weather_phase">Время суток в просмотре</string>
+    <string name="weather_morning">Утро</string>
+    <string name="weather_day">День</string>
+    <string name="weather_evening">Вечер</string>
+    <string name="weather_night">Ночь</string>
 </resources>

@@ -85,6 +85,7 @@ import dev.vulcanlauncher.home.takeCloseContract
 import dev.vulcanlauncher.home.unlockWeather
 import dev.vulcanlauncher.home.wallpaperOffset
 import dev.vulcanlauncher.home.wallpaperStep
+import dev.vulcanlauncher.home.weatherScrolled
 import dev.vulcanlauncher.home.weatherView
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
@@ -760,6 +761,7 @@ class MainActivity : VulcanActivity() {
                         indicator.position = it
                         wallpaperScroll(it)
                         clockPage(it)
+                        weatherScrolled(it)
                     }
                 }
                 snapTo(startPage, animate = false)

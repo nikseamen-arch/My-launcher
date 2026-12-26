@@ -8,8 +8,12 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.PowerManager
 import android.os.SystemClock
+import android.view.ViewGroup
 import dev.vulcanlauncher.MainActivity
+import dev.vulcanlauncher.model.Mode
+import dev.vulcanlauncher.model.phaseOf
 import java.lang.ref.WeakReference
+import java.util.Calendar
 
 private const val CLOCK = "app.flipclock"
 private const val FRESH = 12 * 3_600_000L
@@ -63,6 +67,15 @@ class WeatherPrefs(context: Context) {
     var everyReturn
         get() = p.getBoolean("every", false)
         set(v) = p.edit().putBoolean("every", v).apply()
+
+    var mode
+        get() = Mode.entries.getOrElse(p.getInt("mode", 0)) { Mode.REALISTIC }
+        set(v) = p.edit().putInt("mode", v.ordinal).apply()
+
+    /** Drops and snow answer to turning the pages. */
+    var swipe
+        get() = p.getBoolean("swipe", true)
+        set(v) = p.edit().putBoolean("swipe", v).apply()
 
     var eco
         get() = p.getBoolean("eco", false)
@@ -150,6 +163,14 @@ private fun MainActivity.showWeather() {
 
 fun MainActivity.stopWeather() {
     weatherView()?.stop()
+}
+
+fun phaseNow() = phaseOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+
+/** Home's pages moved to [position]; the weather layer is a direct child of the root. */
+fun MainActivity.weatherScrolled(position: Float) {
+    val parent = root as? ViewGroup ?: return
+    for (i in parent.childCount - 1 downTo 0) (parent.getChildAt(i) as? WeatherView)?.let { return it.scrolled(position) }
 }
 
 const val WEATHER_TAG = "weather"

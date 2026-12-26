@@ -9,6 +9,68 @@ enum class Fx {
     FOG,
     STORM,
     NIGHT,
+    /** Added by the time of day and the mode, not by the weather. */
+    DEW,
+    MIST,
+    RAYS,
+    DUST,
+    GLOW,
+    MOON,
+    GLINT,
+}
+
+enum class Mode {
+    REALISTIC,
+    CINEMATIC,
+    MINIMAL,
+}
+
+enum class Phase {
+    MORNING,
+    DAY,
+    EVENING,
+    NIGHT,
+}
+
+fun phaseOf(hour: Int) =
+    when (hour) {
+        in 5..9 -> Phase.MORNING
+        in 10..16 -> Phase.DAY
+        in 17..20 -> Phase.EVENING
+        else -> Phase.NIGHT
+    }
+
+/** What is drawn for the [weather] at this time of day in this mode. */
+fun scene(weather: Set<Fx>, phase: Phase, mode: Mode): Set<Fx> {
+    if (weather.isEmpty()) return weather
+    val clear = weather.none { it == Fx.RAIN || it == Fx.DROPS || it == Fx.SNOW || it == Fx.FOG || it == Fx.STORM }
+    val out = HashSet<Fx>()
+    if (mode == Mode.MINIMAL) {
+        if (Fx.RAIN in weather || Fx.DROPS in weather) out.add(Fx.DROPS)
+        out.addAll(weather.filter { it == Fx.SNOW || it == Fx.FOG || it == Fx.STORM })
+        if (Fx.SUN in weather && phase == Phase.DAY) out.add(Fx.GLINT)
+        // A storm's rain stays thin drops.
+        if (Fx.STORM in weather) out.add(Fx.DROPS)
+        return out
+    }
+    out.addAll(weather)
+    if (phase == Phase.MORNING && clear) {
+        out.add(Fx.MIST)
+        out.add(Fx.DEW)
+    }
+    if (Fx.NIGHT in weather) out.add(Fx.MOON)
+    if (mode == Mode.CINEMATIC) {
+        if (phase == Phase.DAY && Fx.SUN in weather) {
+            out.add(Fx.RAYS)
+            out.add(Fx.DUST)
+        }
+        if (phase == Phase.EVENING) out.add(Fx.GLOW)
+        if (phase == Phase.NIGHT && clear) {
+            out.add(Fx.NIGHT)
+            out.add(Fx.MOON)
+        }
+    }
+    return out
 }
 
 /** The effects for a WMO weather [code], by day or night. */
@@ -40,7 +102,7 @@ fun windSlant(ms: Float, fromDeg: Int): Float {
     return side * (0.05f + 0.55f * windStrength(ms))
 }
 
-private const val FADE_IN = 700f
+private const val FADE_IN = 1500f
 private const val FADE_OUT = 3500f
 
 /** Opacity [elapsed] ms into a show of [show] ms (0: no end): in quickly, out slowly and smoothly. */

@@ -17,12 +17,16 @@ import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
 import dev.vulcanlauncher.model.Fx
+import dev.vulcanlauncher.model.Mode
+import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.fxAlpha
+import dev.vulcanlauncher.model.scene
 import dev.vulcanlauncher.model.windSlant
 import dev.vulcanlauncher.model.windStrength
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
@@ -139,13 +143,39 @@ class WeatherView(context: Context) : View(context) {
 
     override fun hasOverlappingRendering() = false
 
-    fun play(effects: Set<Fx>, prefs: WeatherPrefs) =
-        play(effects, prefs.intensity, if (prefs.eco) min(prefs.seconds.takeIf { it > 0 } ?: 8, 8) else prefs.seconds, prefs.eco)
+    private var mode = Mode.REALISTIC
+    private var phase = Phase.DAY
+    private var reacts = false
+    private var push = 0f
+    private var glide = 0f
+    private var page = Float.NaN
+    private val dust = ArrayList<P>()
+    private var tint: Shader? = null
+    private var vignette: Shader? = null
+    private var moonlight: Shader? = null
+    private var glowLight: Shader? = null
+    private var beam: Shader? = null
 
-    fun play(effects: Set<Fx>, intensity: Int, seconds: Int, saving: Boolean) {
-        if (effects.isEmpty()) return stop()
-        fx = effects
-        amount = floatArrayOf(0.45f, 1f, 1.7f)[intensity.coerceIn(0, 2)] * if (saving) 0.55f else 1f
+    fun play(weather: Set<Fx>, prefs: WeatherPrefs) {
+        val seconds = if (prefs.eco) min(prefs.seconds.takeIf { it > 0 } ?: 8, 8) else prefs.seconds
+        reacts = prefs.swipe && !prefs.eco
+        play(weather, prefs.intensity, seconds, prefs.eco, prefs.mode, phaseNow())
+    }
+
+    fun play(weather: Set<Fx>, intensity: Int, seconds: Int, saving: Boolean, mode: Mode, phase: Phase) {
+        // Nothing to add to unknown weather; a known one keeps its light even with no particles.
+        if (weather.isEmpty()) return stop()
+        fx = scene(weather, phase, mode)
+        this.mode = mode
+        this.phase = phase
+        push = 0f
+        glide = 0f
+        val style = when (mode) {
+            Mode.REALISTIC -> 1f
+            Mode.CINEMATIC -> 1.3f
+            Mode.MINIMAL -> 0.35f
+        }
+        amount = floatArrayOf(0.45f, 1f, 1.7f)[intensity.coerceIn(0, 2)] * style * if (saving) 0.55f else 1f
         eco = saving
         show = seconds * 1000L
         started = SystemClock.uptimeMillis()
@@ -155,6 +185,15 @@ class WeatherView(context: Context) : View(context) {
         alpha = 0f
         visibility = VISIBLE
         invalidate()
+    }
+
+    /** The pages are at [position]: particles are carried the way the screen is swiped. */
+    fun scrolled(position: Float) {
+        val moved = position - page
+        page = position
+        // Not a number at first; a long jump is a page set, not a swipe.
+        if (!reacts || visibility != VISIBLE || !(abs(moved) < 0.5f)) return
+        push = (push - moved * width * 7).coerceIn(-1100 * dp, 1100 * dp)
     }
 
     fun stop() {
@@ -180,11 +219,14 @@ class WeatherView(context: Context) : View(context) {
             repeat((n * area).toInt()) { list.add(make()) }
         }
         fill(rain, if (Fx.RAIN in fx) 170 else 0) { P(r(0f, w), r(-h, h), r(0.35f, 1f), 0f) }
-        fill(drops, if (Fx.DROPS in fx) 60 else 0) { drop(r(0f, h)) }
-        fill(snow, if (Fx.SNOW in fx) 150 else 0) { P(r(0f, w), r(0f, h), r(0.2f, 1f), r(0f, TAU), Random.nextInt(4)) }
+        fill(drops, if (Fx.DROPS in fx) 60 else 0) {
+            drop(r(0f, h)).also { if (mode == Mode.CINEMATIC) it.z *= 1.3f }
+        }
+        if (Fx.DEW in fx) repeat((55 * area).toInt()) { drops.add(drop(r(0f, h)).also { it.z = r(1.2f, 3f) * dp }) }
+        fill(snow, if (Fx.SNOW in fx) if (mode == Mode.MINIMAL) 70 else 150 else 0) { P(r(0f, w), r(0f, h), r(0.2f, 1f), r(0f, TAU), Random.nextInt(4)) }
         fill(stars, if (Fx.NIGHT in fx) 110 else 0) { P(r(0f, w), r(0f, h * 0.65f), r(0.4f, 1.5f), r(0f, TAU)) }
-        fill(puffs, if (Fx.CLOUDS in fx) 4 else 0) { P(r(0f, w), r(0f, h * 0.22f), r(0.6f, 1.2f), 0f, v = r(5f, 14f) * dp) }
-        fill(fog, if (Fx.FOG in fx) 14 else 0) { P(r(0f, w), r(h * 0.1f, h), r(0.25f, 0.6f), 0f, v = r(6f, 20f) * dp) }
+        fill(puffs, if (Fx.CLOUDS in fx) if (mode == Mode.CINEMATIC) 5 else 4 else 0) { P(r(0f, w), r(0f, h * 0.22f), r(0.6f, 1.2f), 0f, v = r(5f, 14f) * dp) }
+        fill(fog, if (Fx.FOG in fx) 14 else if (Fx.MIST in fx) 7 else 0) { P(r(0f, w), r(h * 0.1f, h), r(0.25f, 0.6f), 0f, v = r(6f, 20f) * dp) }
         if (snow.isNotEmpty() && flakes.isEmpty()) flakes = List(4, ::flake)
         if (soft == null) soft = blot(64, 0xFFFFFFFF.toInt())
         if (Fx.SUN in fx && glow == null) {
@@ -192,6 +234,86 @@ class WeatherView(context: Context) : View(context) {
             rays = listOf(sunRays(1), sunRays(2))
         }
         if (puffs.isNotEmpty() && cloud == null) cloud = cloudBitmap()
+        fill(dust, if (Fx.DUST in fx) 45 else 0) { P(r(0f, w), r(0f, h), r(0.6f, 1.8f), r(0f, TAU)) }
+        lights(w, h)
+    }
+
+    /** The gradients of the time of day. */
+    private fun lights(w: Float, h: Float) {
+        val color =
+            when (phase) {
+                Phase.MORNING -> 0xFFD28A
+                Phase.DAY -> 0xFFF4DC
+                Phase.EVENING -> 0xFF8A3C
+                Phase.NIGHT -> 0x22408C
+            }
+        val base =
+            when (mode) {
+                Mode.REALISTIC -> 0.08f
+                Mode.CINEMATIC -> 0.16f
+                Mode.MINIMAL -> 0.03f
+            } * if (phase == Phase.DAY) 0.3f else 1f
+        tint = LinearGradient(0f, 0f, 0f, h, white(base, color), white(base * 0.5f, color), Shader.TileMode.CLAMP)
+        val reach = maxOf(w, h)
+        vignette =
+            if (mode != Mode.CINEMATIC) null
+            else
+                RadialGradient(w / 2, h / 2, reach * 0.66f, intArrayOf(0, 0, 0x66000000), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        moonlight = RadialGradient(w * 0.8f, h * 0.11f, reach * 0.8f, white(0.2f, 0xB4CDFF), 0x00B4CDFF, Shader.TileMode.CLAMP)
+        glowLight = RadialGradient(w, h * 0.2f, reach * 0.85f, white(0.34f, 0xFF962D), 0x00FF962D, Shader.TileMode.CLAMP)
+        beam = RadialGradient(w * 0.9f, 0f, reach, white(0.2f, 0xFFE6AA), 0x00FFE6AA, Shader.TileMode.CLAMP)
+    }
+
+    private fun wash(canvas: Canvas, shader: Shader?, opacity: Float = 1f) {
+        shader ?: return
+        paint.style = Paint.Style.FILL
+        paint.color = white(opacity)
+        paint.shader = shader
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+
+    /** Cinematic day: broad shafts of light slowly swaying from the upper right. */
+    private fun beams(canvas: Canvas) {
+        val x = width * 0.9f
+        val long = maxOf(width, height) * 1.3f
+        paint.style = Paint.Style.FILL
+        for (i in 0 until 5) {
+            val a = 1.75f + i * 0.27f + 0.04f * sin(t * 0.4f + i * 2)
+            val half = 0.035f + 0.02f * (i % 2)
+            path.reset()
+            path.moveTo(x, -20 * dp)
+            path.lineTo(x + cos(a - half) * long, sin(a - half) * long)
+            path.lineTo(x + cos(a + half) * long, sin(a + half) * long)
+            path.close()
+            paint.color = white(0.65f + 0.35f * sin(t * 0.8f + i * 1.7f))
+            paint.shader = beam
+            canvas.drawPath(path, paint)
+        }
+        paint.shader = null
+    }
+
+    private fun dust(canvas: Canvas, dt: Float) {
+        for (p in dust) {
+            p.y -= 7 * p.z * dp * dt
+            p.x += (sin(t * 0.6f + p.phase) * 10 * dp + push * 0.4f) * dt
+            if (p.y < 0) p.y = height.toFloat()
+            wrap(p, 0f)
+            fill(white(0.2f + 0.35f * abs(sin(t * 0.9f + p.phase)), 0xFFE9BE))
+            canvas.drawCircle(p.x, p.y, p.z * dp, paint)
+        }
+    }
+
+    /** Evening: warm light from the side and two long flares. */
+    private fun evening(canvas: Canvas) {
+        wash(canvas, glowLight)
+        for (i in 0 until 2) {
+            val y = height * (0.2f + 0.34f * i)
+            val x = width * (0.72f - 0.4f * i) + sin(t * 0.3f + i * 2) * 30 * dp
+            val pulse = 0.35f + 0.2f * sin(t + i * 2.5f)
+            stamp(canvas, soft, x, y, width * 0.45f, 3 * dp, pulse)
+            stamp(canvas, soft, x, y, 16 * dp, 16 * dp, pulse)
+        }
     }
 
     private fun drop(y: Float): P {
@@ -337,14 +459,36 @@ class WeatherView(context: Context) : View(context) {
         t += dt
         gust = 1f + 0.35f * strength * sin(t * 0.7f) * sin(t * 1.9f)
         alpha = fxAlpha(now - started, show)
+        push *= exp(-4 * dt)
+        glide += push * dt * 0.12f
+        glide *= exp(-2 * dt)
         if (paintPicture) picture?.let { paint.alpha = 255; canvas.drawBitmap(it.bitmap, place, paint) }
+        wash(canvas, tint)
+        wash(canvas, vignette)
+        // Fog and mist take some contrast out of what is behind.
+        if (Fx.FOG in fx || Fx.MIST in fx) {
+            val veil = if (mode == Mode.MINIMAL) 0.07f else if (Fx.FOG in fx) 0.15f else 0.06f
+            fill(white(veil, 0xB4BCC8))
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
+        canvas.save()
+        canvas.translate(glide, 0f)
+        if (Fx.MOON in fx) wash(canvas, moonlight)
         if (Fx.NIGHT in fx) night(canvas)
         if (Fx.SUN in fx) sun(canvas)
+        if (Fx.RAYS in fx) beams(canvas)
+        if (Fx.GLOW in fx) evening(canvas)
+        if (Fx.GLINT in fx) {
+            val pulse = 0.22f + 0.14f * sin(t * 1.4f)
+            stamp(canvas, soft, width * 0.86f, height * 0.08f, 34 * dp, 34 * dp, pulse)
+        }
+        canvas.restore()
+        if (Fx.DUST in fx) dust(canvas, dt)
         if (Fx.CLOUDS in fx) clouds(canvas, dt)
-        if (Fx.FOG in fx) fog(canvas, dt)
+        if (Fx.FOG in fx || Fx.MIST in fx) fog(canvas, dt)
         if (Fx.RAIN in fx) rain(canvas, dt)
         if (Fx.STORM in fx) storm(canvas, dt)
-        if (Fx.DROPS in fx) drops(canvas, dt)
+        if (Fx.DROPS in fx || Fx.DEW in fx) drops(canvas, dt)
         if (Fx.SNOW in fx) snow(canvas, dt)
         if (Fx.RAIN in fx) runOff(canvas, dt)
         if (Fx.SUN in fx) catchLight(canvas)
@@ -366,7 +510,7 @@ class WeatherView(context: Context) : View(context) {
         for (p in rain) {
             val v = (900 * p.z + 300) * dp * (1 + 0.35f * strength)
             p.y += v * dt
-            p.x += v * dt * lean
+            p.x += (v * lean + push * 0.7f) * dt
             if (p.y > height) {
                 p.y = r(-80f, 0f) * dp
                 p.x = r(0f, width.toFloat())
@@ -381,7 +525,7 @@ class WeatherView(context: Context) : View(context) {
 
     private fun storm(canvas: Canvas, dt: Float) {
         val w = width.toFloat()
-        if (flash <= 0 && Random.nextFloat() < dt * 0.35f * amount) {
+        if (flash <= 0 && Random.nextFloat() < dt * if (mode == Mode.MINIMAL) 0.1f else 0.35f * amount) {
             flash = 1f
             val points = ArrayList<Float>()
             var x = r(w * 0.15f, w * 0.85f)
@@ -400,8 +544,12 @@ class WeatherView(context: Context) : View(context) {
             bolt = points.toFloatArray()
         }
         if (flash <= 0) return
-        fill(white(flash * flash * 0.4f, 0xC8D7FF))
+        fill(white(flash * flash * if (mode == Mode.CINEMATIC) 0.55f else 0.4f, 0xC8D7FF))
         canvas.drawRect(0f, 0f, w, height.toFloat(), paint)
+        if (mode == Mode.MINIMAL) {
+            flash -= dt * 6
+            return
+        }
         paint.style = Paint.Style.STROKE
         paint.color = white(flash * 0.35f, 0x9FB8FF)
         paint.strokeWidth = 7 * dp
@@ -409,7 +557,7 @@ class WeatherView(context: Context) : View(context) {
         paint.color = white(flash, 0xEBF2FF)
         paint.strokeWidth = 2 * dp
         canvas.drawLines(bolt, paint)
-        flash -= dt * 3
+        flash -= dt * if (mode == Mode.MINIMAL) 6 else 3
     }
 
     /** Drops resting on the glass; the big ones now and then run down and leave small ones behind. */
@@ -418,7 +566,12 @@ class WeatherView(context: Context) : View(context) {
         val it = drops.iterator()
         while (it.hasNext()) {
             val p = it.next()
-            if (p.v == 0f && p.z > 6 * dp && Random.nextFloat() < dt * 0.25f) p.v = r(30f, 90f) * dp
+            // A swipe shakes them: they slide with it, and the heavier ones start to run.
+            if (abs(push) > 60 * dp) {
+                p.x += push * dt * min(1f, p.z / (10 * dp)) * 0.45f
+                if (p.v == 0f && p.z > 3 * dp && mode != Mode.MINIMAL && Random.nextFloat() < dt * 2) p.v = r(40f, 90f) * dp
+            }
+            if (p.v == 0f && p.z > 6 * dp && mode != Mode.MINIMAL && Random.nextFloat() < dt * 0.25f) p.v = r(30f, 90f) * dp
             if (p.v > 0) {
                 p.v += 60 * dp * dt
                 p.y += p.v * dt
@@ -466,7 +619,8 @@ class WeatherView(context: Context) : View(context) {
         paint.strokeWidth = r * 0.14f
         paint.color = 0x99D7E8FF.toInt()
         canvas.drawArc(x - r * 0.8f, y - r * 0.9f, x + r * 0.8f, y + r * 0.9f, 20f, 130f, false, paint)
-        fill(0xDDFFFFFF.toInt())
+        val warm = mode == Mode.CINEMATIC && (phase == Phase.MORNING || phase == Phase.EVENING)
+        fill(if (warm) 0xEEFFCD82.toInt() else 0xDDFFFFFF.toInt())
         canvas.drawCircle(x - r * 0.32f, y - r * 0.42f, r * 0.17f, paint)
     }
 
@@ -567,6 +721,7 @@ class WeatherView(context: Context) : View(context) {
             p.y += (16 + 60 * p.z) * dp * dt
             p.x += sin(t * 0.8f + p.phase) * 18 * p.z * dp * dt
             p.x += slant * gust * strength * 260 * (0.3f + p.z) * dp * dt
+            p.x += push * (0.3f + p.z) * dt
             wrap(p, 16 * dp)
             if (p.y > height + 16 * dp) {
                 p.y = -16 * dp
@@ -629,7 +784,7 @@ class WeatherView(context: Context) : View(context) {
         for (p in puffs) {
             val rx = wide * p.z
             drift(p, rx, dt)
-            stamp(canvas, cloud, p.x, p.y + height * 0.03f, rx, rx / 2, 0.42f)
+            stamp(canvas, cloud, p.x, p.y + height * 0.03f, rx, rx / 2, if (mode == Mode.CINEMATIC) 0.55f else 0.42f)
         }
     }
 
@@ -637,7 +792,8 @@ class WeatherView(context: Context) : View(context) {
         for (p in fog) {
             val rx = width * p.z
             drift(p, rx, dt)
-            stamp(canvas, soft, p.x, p.y, rx, rx * 0.45f, 0.3f)
+            val thick = if (Fx.FOG in fx && mode != Mode.MINIMAL) 0.3f else 0.14f
+            stamp(canvas, soft, p.x, p.y, rx, rx * 0.45f, thick)
         }
     }
 

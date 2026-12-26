@@ -16,10 +16,14 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.home.WeatherPrefs
 import dev.vulcanlauncher.home.WeatherView
+import dev.vulcanlauncher.home.phaseNow
 import dev.vulcanlauncher.home.pictureBitmap
 import dev.vulcanlauncher.home.readWeather
+import dev.vulcanlauncher.home.weatherInstalled
 import dev.vulcanlauncher.home.weatherPicture
 import dev.vulcanlauncher.model.Fx
+import dev.vulcanlauncher.model.Mode
+import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.boxOutline
 import dev.vulcanlauncher.model.cutOut
 import dev.vulcanlauncher.model.fxFor
@@ -54,6 +58,9 @@ private val SAMPLES =
 private val WINDS = listOf(null, 0f, 7f, 14f)
 private var tryingWind = 0
 
+/** The preview's time of day; 0: as it is now. */
+private var tryingPhase = 0
+
 private fun SettingsActivity.toggle(title: Int, info: Int, on: Boolean, change: (Boolean) -> Unit) =
     Toggle(this, on).let { toggle ->
         listItem(null, getString(title), getString(info), trailing = toggle) {
@@ -65,19 +72,30 @@ private fun SettingsActivity.toggle(title: Int, info: Int, on: Boolean, change: 
 
 /** Settings > Weather on home: shown only while the clock app is installed. */
 fun SettingsActivity.weatherPage(list: LinearLayout) {
+    // The clock app may have been removed while settings were open.
+    if (!weatherInstalled()) {
+        list.addView(text(getString(R.string.weather_no_clock), 14f, m3.onSurfaceVariant).apply {
+            setPadding((32 * dp).toInt(), (8 * dp).toInt(), (32 * dp).toInt(), 0)
+        })
+        return
+    }
     val prefs = WeatherPrefs(this)
     val preview = WeatherView(this)
     fun show() {
         val sample = trying
         val wind = WINDS[tryingWind]
+        val phase = if (tryingPhase == 0) phaseNow() else Phase.entries[tryingPhase - 1]
         Thread {
                 val now = applicationContext.readWeather()?.takeIf { it.known }
                 runOnUiThread {
                     // A chosen wind blows from the west, to the right.
                     if (wind != null) preview.blow(wind, 270)
                     else preview.blow(now?.wind ?: 0f, now?.windFrom ?: -1)
-                    val fx = if (sample != null) SAMPLES[sample].second else now?.let { fxFor(it.code, it.day) }
-                    if (fx != null) preview.play(fx, prefs.intensity, 0, prefs.eco)
+                    val day = if (tryingPhase == 0) now?.day ?: true else phase != Phase.NIGHT
+                    var fx = if (sample != null) SAMPLES[sample].second else now?.let { fxFor(it.code, day) }
+                    // The sun sample at night is a clear night.
+                    if (fx != null && Fx.SUN in fx && phase == Phase.NIGHT) fx = fx - Fx.SUN + Fx.NIGHT
+                    if (fx != null) preview.play(fx, prefs.intensity, 0, prefs.eco, prefs.mode, phase)
                 }
             }
             .start()
@@ -142,6 +160,21 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                 tryingWind = it
                 refresh()
             },
+            wrappingChipsRow(
+                getString(R.string.weather_phase),
+                listOf(
+                        R.string.weather_now,
+                        R.string.weather_morning,
+                        R.string.weather_day,
+                        R.string.weather_evening,
+                        R.string.weather_night,
+                    )
+                    .map(::getString),
+                tryingPhase,
+            ) {
+                tryingPhase = it
+                refresh()
+            },
         ),
     )
     panel(
@@ -157,6 +190,15 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                 prefs.everyReturn = it == 1
                 refresh()
             },
+            wrappingChipsRow(
+                getString(R.string.weather_mode),
+                listOf(R.string.weather_realistic, R.string.weather_cinematic, R.string.weather_minimal).map(::getString),
+                prefs.mode.ordinal,
+            ) {
+                prefs.mode = Mode.entries[it]
+                refresh()
+            },
+            toggle(R.string.weather_swipe, R.string.weather_swipe_info, prefs.swipe) { prefs.swipe = it },
             wrappingChipsRow(
                 getString(R.string.weather_intensity),
                 listOf(R.string.weather_low, R.string.weather_medium, R.string.weather_high).map(::getString),
