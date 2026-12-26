@@ -684,6 +684,27 @@ private fun SettingsActivity.takeFromNews() {
     }
 }
 
+private const val RECENT = 3 * 86_400_000L
+
+/** A new app of no known category: the user picks one of the folders, or none. */
+private fun MainActivity.chooseFolder(app: App) {
+    val names = store.groups().filter { it.type == GroupType.FOLDER }.map { it.name }.distinct()
+    offering = true
+    dialog()
+        .setTitle(getString(R.string.smart_offer_pick, repo.label(app)))
+        .setItems(names.toTypedArray()) { _, i ->
+            saveGroups(
+                store.groups().map {
+                    if (it.type == GroupType.FOLDER && it.name == names[i]) it.copy(apps = (it.apps + app.key).distinct())
+                    else it
+                },
+            )
+        }
+        .setNegativeButton(R.string.smart_offer_none, null)
+        .setOnDismissListener { offering = false }
+        .show()
+}
+
 /**
  * The drawer is open: offers a folder for one app installed since this was first looked at. Each app is asked about
  * once. Only what the phone already knows is used; the AI is never asked from here.
@@ -704,10 +725,19 @@ fun MainActivity.offerNewAppFolder() {
     val groups = store.groups()
     val foldered = groups.filter { it.type == GroupType.FOLDER }.flatMap { it.apps }.toSet()
     for (app in fresh) {
-        val cat = all.firstOrNull { it.first.key == app.key }?.second ?: continue
+        // Not listed: hidden, or left out of sorting by the user.
+        val entry = all.firstOrNull { it.first.key == app.key } ?: continue
         if (app.key in foldered) continue
-        val peers = all.filter { it.second == cat && it.first.key != app.key }.map { it.first.key }.toSet()
-        val offer = smartOffer(folderName(cat), peers, groups) ?: continue
+        val cat = entry.second
+        val peers = all.filter { cat != null && it.second == cat && it.first.key != app.key }.map { it.first.key }.toSet()
+        val offer = cat?.let { smartOffer(folderName(it), peers, groups) }
+        if (offer == null) {
+            // Nothing to suggest (an app nothing can place): ask where, but only about a recent install.
+            if (System.currentTimeMillis() - app.info.firstInstallTime > RECENT || foldered.isEmpty()) continue
+            put(ASKED, mark(app), "1")
+            chooseFolder(app)
+            return
+        }
         put(ASKED, mark(app), "1")
         offering = true
         val name = repo.label(app)

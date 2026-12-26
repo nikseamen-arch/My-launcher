@@ -1676,4 +1676,6 @@
     <string name="weather_grade_info">A light tint over the screen: cooler in rain, warmer in sun</string>
     <string name="weather_light">Adapt to light</string>
     <string name="weather_light_info">Softer effects in the dark, using the light sensor</string>
+    <string name="smart_offer_pick">Put %1$s in a folder?</string>
+    <string name="smart_offer_none">No</string>
 </resources>

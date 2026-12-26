@@ -1737,4 +1737,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_grade_info">Лёгкий оттенок на экране: холоднее в дождь, теплее на солнце</string>
     <string name="weather_light">Подстраиваться под освещение</string>
     <string name="weather_light_info">В темноте эффекты мягче, по датчику освещённости</string>
+    <string name="smart_offer_pick">В какую папку поместить %1$s?</string>
+    <string name="smart_offer_none">Никуда</string>
 </resources>

@@ -7,6 +7,7 @@
 - Smart folders: "Smart sorting" in home More and in the app list menu; reset of hand-made category choices.
 - The AI token and header value are sealed with Android Keystore.
 - Weather: each effect can be turned off; optional weather colour over the screen; optional softer effects in the dark (light sensor).
+- A new app of no known category is offered any of the folders; the weather colour is stronger.
 
 ## 2026-12-25
 

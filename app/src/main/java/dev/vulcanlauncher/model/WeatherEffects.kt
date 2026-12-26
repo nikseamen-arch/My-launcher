@@ -136,13 +136,13 @@ fun without(drawn: Set<Fx>, off: Set<Fx>): Set<Fx> =
 /** The colour laid over the screen for this [weather], ARGB; 0: none. The worst of it decides. */
 fun gradeFor(weather: Set<Fx>): Int =
     when {
-        Fx.STORM in weather -> 0x38101830
-        Fx.RAIN in weather || Fx.DROPS in weather -> 0x261E3A60
-        Fx.SNOW in weather -> 0x22B8CCEA
-        Fx.FOG in weather -> 0x2AAAB2BC
-        Fx.SUN in weather -> 0x1AFFB347
-        Fx.CLOUDS in weather -> 0x205B6778
-        Fx.NIGHT in weather -> 0x2A0A1440
+        Fx.STORM in weather -> 0x66101830
+        Fx.RAIN in weather || Fx.DROPS in weather -> 0x4A1E3A60
+        Fx.SNOW in weather -> 0x3CB8CCEA
+        Fx.FOG in weather -> 0x48AAB2BC
+        Fx.SUN in weather -> 0x36FF9A20
+        Fx.CLOUDS in weather -> 0x3C5B6778
+        Fx.NIGHT in weather -> 0x480A1440
         else -> 0
     }
 
