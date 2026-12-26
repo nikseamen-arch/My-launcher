@@ -32,6 +32,7 @@ import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.semBlur
+import dev.vulcanlauncher.ui.snackbar
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tick
 import dev.vulcanlauncher.ui.tint
