@@ -3,6 +3,8 @@ package dev.vulcanlauncher
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.fxAlpha
 import dev.vulcanlauncher.model.fxFor
+import dev.vulcanlauncher.model.windSlant
+import dev.vulcanlauncher.model.windStrength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,4 +26,14 @@ class WeatherEffectsTest {
         assertTrue(fxAlpha(13000, 15000) in 0.01f..0.99f)
         assertEquals(1f, fxAlpha(1_000_000, 0), 0f)
     }
+
+    @Test
+    fun windTiltsByItsSideAndSpeed() {
+        assertTrue(windSlant(10f, 270) > 0)
+        assertTrue(windSlant(10f, 90) < 0)
+        assertTrue(windSlant(10f, -1) < 0)
+        assertTrue(windSlant(12f, 270) > windSlant(2f, 270))
+        assertEquals(1f, windStrength(30f), 0f)
+    }
 }
+

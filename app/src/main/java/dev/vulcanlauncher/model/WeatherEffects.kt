@@ -25,6 +25,21 @@ fun fxFor(code: Int, day: Boolean): Set<Fx> =
         else -> emptySet()
     }
 
+/** The wind, m/s: from this and up it shows at full strength. */
+private const val STRONG_WIND = 14f
+
+/** 0 (calm) to 1 (strong). */
+fun windStrength(ms: Float) = (ms / STRONG_WIND).coerceIn(0f, 1f)
+
+/**
+ * How far rain moves sideways for each step down; positive: to the right. A wind [fromDeg] the west half blows right,
+ * from the east half left; unknown direction: left.
+ */
+fun windSlant(ms: Float, fromDeg: Int): Float {
+    val side = if (fromDeg in 181..359) 1 else -1
+    return side * (0.05f + 0.55f * windStrength(ms))
+}
+
 private const val FADE_IN = 700f
 private const val FADE_OUT = 3500f
 

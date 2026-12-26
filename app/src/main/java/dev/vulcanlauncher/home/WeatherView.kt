@@ -18,6 +18,8 @@ import android.os.SystemClock
 import android.view.View
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.fxAlpha
+import dev.vulcanlauncher.model.windSlant
+import dev.vulcanlauncher.model.windStrength
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -57,6 +59,22 @@ class WeatherView(context: Context) : View(context) {
     private var glow: Bitmap? = null
     private var rays: List<Bitmap> = emptyList()
     private var cloud: Bitmap? = null
+
+    private var slant = windSlant(0f, -1)
+    private var strength = 0f
+    private var gust = 1f
+
+    /** The wind to draw with: [ms] metres a second, coming [from] these degrees (-1: unknown). */
+    fun blow(ms: Float, from: Int) {
+        slant = windSlant(ms, from)
+        strength = windStrength(ms)
+    }
+
+    /** Sideways drift comes back in on the other side, so the screen stays evenly filled. */
+    private fun wrap(p: P, margin: Float) {
+        if (p.x < -margin) p.x += width + 2 * margin
+        if (p.x > width + margin) p.x -= width + 2 * margin
+    }
 
     /** Our wallpaper for drops to bend and light to catch; set before [play]. */
     var picture: WeatherPicture? = null
@@ -161,7 +179,7 @@ class WeatherView(context: Context) : View(context) {
             list.clear()
             repeat((n * area).toInt()) { list.add(make()) }
         }
-        fill(rain, if (Fx.RAIN in fx) 170 else 0) { P(r(0f, w * 1.2f), r(-h, h), r(0.35f, 1f), 0f) }
+        fill(rain, if (Fx.RAIN in fx) 170 else 0) { P(r(0f, w), r(-h, h), r(0.35f, 1f), 0f) }
         fill(drops, if (Fx.DROPS in fx) 60 else 0) { drop(r(0f, h)) }
         fill(snow, if (Fx.SNOW in fx) 150 else 0) { P(r(0f, w), r(0f, h), r(0.2f, 1f), r(0f, TAU), Random.nextInt(4)) }
         fill(stars, if (Fx.NIGHT in fx) 110 else 0) { P(r(0f, w), r(0f, h * 0.65f), r(0.4f, 1.5f), r(0f, TAU)) }
@@ -317,6 +335,7 @@ class WeatherView(context: Context) : View(context) {
         val dt = min(0.05f, (now - last) / 1000f)
         last = now
         t += dt
+        gust = 1f + 0.35f * strength * sin(t * 0.7f) * sin(t * 1.9f)
         alpha = fxAlpha(now - started, show)
         if (paintPicture) picture?.let { paint.alpha = 255; canvas.drawBitmap(it.bitmap, place, paint) }
         if (Fx.NIGHT in fx) night(canvas)
@@ -333,20 +352,30 @@ class WeatherView(context: Context) : View(context) {
         if (eco) postInvalidateDelayed(42) else postInvalidateOnAnimation()
     }
 
+    /** Clouds and fog move with the wind and faster the stronger it is. */
+    private fun drift(p: P, rx: Float, dt: Float) {
+        p.x += p.v * dt * (1 + 5 * strength) * if (slant < 0) -1 else 1
+        if (p.x - rx > width) p.x = -rx
+        if (p.x + rx < 0) p.x = width + rx
+    }
+
     private fun rain(canvas: Canvas, dt: Float) {
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
+        val lean = slant * gust
         for (p in rain) {
-            val v = (900 * p.z + 300) * dp
+            val v = (900 * p.z + 300) * dp * (1 + 0.35f * strength)
             p.y += v * dt
-            p.x -= v * dt * 0.14f
+            p.x += v * dt * lean
             if (p.y > height) {
                 p.y = r(-80f, 0f) * dp
-                p.x = r(0f, width * 1.2f)
+                p.x = r(0f, width.toFloat())
             }
+            wrap(p, 0f)
+            val long = 26 * p.z * dp
             paint.color = white(0.15f + 0.45f * p.z, 0xB9D7FF)
             paint.strokeWidth = p.z * 1.6f * dp
-            canvas.drawLine(p.x, p.y, p.x + 3.6f * p.z * dp, p.y - 26 * p.z * dp, paint)
+            canvas.drawLine(p.x, p.y, p.x - long * lean, p.y - long, paint)
         }
     }
 
@@ -537,6 +566,8 @@ class WeatherView(context: Context) : View(context) {
         for (p in snow) {
             p.y += (16 + 60 * p.z) * dp * dt
             p.x += sin(t * 0.8f + p.phase) * 18 * p.z * dp * dt
+            p.x += slant * gust * strength * 260 * (0.3f + p.z) * dp * dt
+            wrap(p, 16 * dp)
             if (p.y > height + 16 * dp) {
                 p.y = -16 * dp
                 p.x = r(0f, width.toFloat())
@@ -596,18 +627,16 @@ class WeatherView(context: Context) : View(context) {
     private fun clouds(canvas: Canvas, dt: Float) {
         val wide = min(width, height) * 0.5f
         for (p in puffs) {
-            p.x += p.v * dt
             val rx = wide * p.z
-            if (p.x - rx > width) p.x = -rx
+            drift(p, rx, dt)
             stamp(canvas, cloud, p.x, p.y + height * 0.03f, rx, rx / 2, 0.42f)
         }
     }
 
     private fun fog(canvas: Canvas, dt: Float) {
         for (p in fog) {
-            p.x += p.v * dt
             val rx = width * p.z
-            if (p.x - rx > width) p.x = -rx
+            drift(p, rx, dt)
             stamp(canvas, soft, p.x, p.y, rx, rx * 0.45f, 0.3f)
         }
     }

@@ -31,6 +31,7 @@ import dev.vulcanlauncher.ui.readAsSwitch
 import dev.vulcanlauncher.ui.text
 import java.io.ByteArrayOutputStream
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 private val SECONDS = listOf(5, 15, 30, 60, 0)
 
@@ -49,6 +50,10 @@ private val SAMPLES =
         R.string.weather_fx_night to setOf(Fx.NIGHT),
     )
 
+/** The preview's wind, m/s; null: as it is outside. */
+private val WINDS = listOf(null, 0f, 7f, 14f)
+private var tryingWind = 0
+
 private fun SettingsActivity.toggle(title: Int, info: Int, on: Boolean, change: (Boolean) -> Unit) =
     Toggle(this, on).let { toggle ->
         listItem(null, getString(title), getString(info), trailing = toggle) {
@@ -64,11 +69,15 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
     val preview = WeatherView(this)
     fun show() {
         val sample = trying
-        if (sample != null) return preview.play(SAMPLES[sample].second, prefs.intensity, 0, prefs.eco)
+        val wind = WINDS[tryingWind]
         Thread {
-                val now = applicationContext.readWeather()
+                val now = applicationContext.readWeather()?.takeIf { it.known }
                 runOnUiThread {
-                    if (now != null && now.known) preview.play(fxFor(now.code, now.day), prefs.intensity, 0, prefs.eco)
+                    // A chosen wind blows from the west, to the right.
+                    if (wind != null) preview.blow(wind, 270)
+                    else preview.blow(now?.wind ?: 0f, now?.windFrom ?: -1)
+                    val fx = if (sample != null) SAMPLES[sample].second else now?.let { fxFor(it.code, it.day) }
+                    if (fx != null) preview.play(fx, prefs.intensity, 0, prefs.eco)
                 }
             }
             .start()
@@ -82,7 +91,8 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                     when {
                         now == null -> getString(R.string.weather_old_app)
                         !now.known -> getString(R.string.weather_no_data)
-                        else -> getString(R.string.weather_city, now.city)
+                        else -> getString(R.string.weather_city, now.city) + " · " +
+                                getString(R.string.weather_wind_now, now.wind.roundToInt())
                     }
             }
         }
@@ -121,6 +131,15 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                 (trying ?: -1) + 1,
             ) {
                 trying = if (it == 0) null else it - 1
+                refresh()
+            },
+            wrappingChipsRow(
+                getString(R.string.weather_wind),
+                listOf(R.string.weather_now, R.string.weather_calm, R.string.weather_windy, R.string.weather_strong)
+                    .map(::getString),
+                tryingWind,
+            ) {
+                tryingWind = it
                 refresh()
             },
         ),

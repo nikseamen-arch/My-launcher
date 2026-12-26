@@ -1707,4 +1707,9 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_when">Когда показывать</string>
     <string name="weather_when_unlock">После разблокировки</string>
     <string name="weather_when_every">При каждом выходе на стол</string>
+    <string name="weather_wind">Ветер в просмотре</string>
+    <string name="weather_calm">Штиль</string>
+    <string name="weather_windy">Ветрено</string>
+    <string name="weather_strong">Сильный</string>
+    <string name="weather_wind_now">ветер %1$d м/с</string>
 </resources>

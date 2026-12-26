@@ -17,14 +17,30 @@ private const val FRESH = 12 * 3_600_000L
 fun Context.weatherInstalled() = runCatching { packageManager.getPackageInfo(CLOCK, 0) }.isSuccess
 
 /** What the clock app answers: the WMO code, day or night, the city; [known] false when it gives nothing fresh. */
-data class WeatherNow(val known: Boolean, val code: Int = -1, val day: Boolean = true, val city: String = "")
+data class WeatherNow(
+    val known: Boolean,
+    val code: Int = -1,
+    val day: Boolean = true,
+    val city: String = "",
+    /** m/s and degrees the wind comes from; an older clock gives neither. */
+    val wind: Float = 0f,
+    val windFrom: Int = -1,
+)
 
 /** Asks the clock app; off the main thread, as it may have to start it. Null: too old a version, or refused. */
 fun Context.readWeather(): WeatherNow? =
     runCatching {
             val b = contentResolver.call(Uri.parse("content://app.flipclock.weather"), "now", null, null)!!
             if (!b.containsKey("code") || System.currentTimeMillis() - b.getLong("at") > FRESH) WeatherNow(false)
-            else WeatherNow(true, b.getInt("code"), b.getBoolean("day"), b.getString("city").orEmpty())
+            else
+                WeatherNow(
+                    true,
+                    b.getInt("code"),
+                    b.getBoolean("day"),
+                    b.getString("city").orEmpty(),
+                    b.getFloat("wind"),
+                    b.getInt("wdir", -1),
+                )
         }
         .getOrNull()
 
@@ -125,6 +141,7 @@ private fun MainActivity.showWeather() {
             runOnUiThread {
                 if (!life() || !resumed || now == null || !now.known) return@runOnUiThread
                 weatherView()?.picture = picture
+                weatherView()?.blow(now.wind, now.windFrom)
                 weatherView()?.play(dev.vulcanlauncher.model.fxFor(now.code, now.day), prefs)
             }
         }

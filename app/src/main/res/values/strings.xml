@@ -1646,4 +1646,9 @@
     <string name="weather_when">When to show</string>
     <string name="weather_when_unlock">After unlocking</string>
     <string name="weather_when_every">Every return home</string>
+    <string name="weather_wind">Wind in preview</string>
+    <string name="weather_calm">Calm</string>
+    <string name="weather_windy">Windy</string>
+    <string name="weather_strong">Strong</string>
+    <string name="weather_wind_now">wind %1$d m/s</string>
 </resources>
