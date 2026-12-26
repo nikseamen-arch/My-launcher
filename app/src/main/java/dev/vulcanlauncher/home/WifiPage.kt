@@ -58,10 +58,10 @@ private const val BUSY_BYTES = 2048L
 private const val FULL_MS = 16_500L
 private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF.toInt(), 0xFFFFB020.toInt())
 
-private val wifiIo = Executors.newSingleThreadExecutor()
+internal val wifiIo = Executors.newSingleThreadExecutor()
 
 private const val SHIZUKU = "moe.shizuku.privileged.api"
-private val BLOCK_RED = 0xFFFF5C64.toInt()
+internal val BLOCK_RED = 0xFFFF5C64.toInt()
 private val BLOCK_AMBER = 0xFFFFC53D.toInt()
 private val BLOCK_GREEN = 0xFF2EE66B.toInt()
 private const val TRAFFIC_ACTIVITY = "app.steklo.traffic.ui.MainActivity"
@@ -71,7 +71,7 @@ private const val PREFETCH_MS = 30_000L
 private const val LIST_MIN_DP = 170
 
 /** The last answer, so the page slides in already filled while the new one is on its way. */
-private object WifiCache {
+internal object WifiCache {
     var data: WifiData? = null
     val apps = HashMap<String, List<WifiApp>>()
     var days: List<Pair<Long, Long>>? = null
@@ -99,7 +99,7 @@ private fun MainActivity.askTraffic(pkg: String, blocks: String, period: String)
 }
 
 /** Asks WiFi Traffic to cut an app off or let it back; null if it can't answer. */
-private fun MainActivity.askBlock(pkg: String, app: String, on: Boolean): String? {
+internal fun MainActivity.askBlock(pkg: String, app: String, on: Boolean): String? {
     val extras = Bundle().apply {
         putString("pkg", app)
         putBoolean("on", on)
@@ -111,7 +111,7 @@ private fun MainActivity.askBlock(pkg: String, app: String, on: Boolean): String
 }
 
 /** A globe; crossed out and filled when the app is cut off, amber while that is not in force. */
-private class BlockButton(c: Context, private val fw: String, private val idle: Int, private val d: Float) : View(c) {
+internal class BlockButton(c: Context, private val fw: String, private val idle: Int, private val d: Float) : View(c) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(canvas: Canvas) {
@@ -183,7 +183,7 @@ private class PageScroll(c: Context, private val min: Int, private val fill: () 
     }
 }
 
-private fun MainActivity.trafficPackage() =
+internal fun MainActivity.trafficPackage() =
     TRAFFIC.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
 
 val MainActivity.wifiPageOn
@@ -319,7 +319,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
 
     var listScroll: FillScroll? = null
 
-    fun openApp(app: WifiApp) {
+    fun openInTraffic(app: WifiApp) {
         val pkg = trafficPackage() ?: return
         val period = savedPeriod().takeUnless { it == "now" && latest?.live != true } ?: "TODAY"
         val intent =
@@ -329,6 +329,20 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 .putExtra("uid", app.uid)
                 .putExtra("period", period)
         runCatching { startActivity(intent) }
+    }
+
+    var refresh: () -> Unit = {}
+    var windowOpen = false
+
+    // With access to the connections the application has its own window here; without it WiFi Traffic opens.
+    fun openApp(app: WifiApp) {
+        val access = latest?.live == true || latest?.firewall?.state == "ON"
+        if (!access || app.pkg.isEmpty()) return openInTraffic(app)
+        windowOpen = true
+        showWifiApp(app, openTraffic = { openInTraffic(app) }) {
+            windowOpen = false
+            refresh()
+        }
     }
 
     fun appInfo(pkg: String) {
@@ -359,8 +373,6 @@ fun MainActivity.buildWifiPage(): NowPanel {
         runCatching { startActivity(intent) }
     }
 
-    var refresh: () -> Unit = {}
-
     fun toggle(app: WifiApp, block: Boolean, undoable: Boolean = true) {
         val pkg = trafficPackage() ?: return
         wifiIo.execute {
@@ -376,6 +388,8 @@ fun MainActivity.buildWifiPage(): NowPanel {
                             }
                     }
                     "NO_SHIZUKU" -> openShizuku()
+                    "NO_WIFI" ->
+                        android.widget.Toast.makeText(this, R.string.wifi_needs_wifi, android.widget.Toast.LENGTH_SHORT).show()
                     // Shizuku asks for WiFi Traffic's access inside WiFi Traffic.
                     "NO_PERMISSION" -> openTraffic()
                     else -> android.widget.Toast.makeText(this, R.string.wifi_block_failed, android.widget.Toast.LENGTH_SHORT).show()
@@ -391,6 +405,8 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 "ON" -> getString(R.string.wifi_fw_on, fw.count) to BLOCK_GREEN
                 "STOPPED" -> getString(R.string.wifi_fw_off) to BLOCK_AMBER
                 "PERMISSION" -> getString(R.string.wifi_fw_permission) to BLOCK_AMBER
+                "WAIT_WIFI" -> getString(R.string.wifi_fw_wait) to BLOCK_AMBER
+                "PENDING" -> getString(R.string.wifi_fw_pending) to BLOCK_AMBER
                 else -> return null
             }
         // Darker on a light theme, where the bright colours can't be read.
@@ -400,7 +416,15 @@ fun MainActivity.buildWifiPage(): NowPanel {
             background = rounded(shade and 0xFFFFFF or 0x22000000, 14 * dp)
             setPadding(pad * 5 / 8, pad / 4, pad * 5 / 8, pad / 4)
             if (fw.state == "STOPPED") setOnClickListener { openShizuku() }
-            if (fw.state == "PERMISSION") setOnClickListener { openTraffic() }
+            if (fw.state == "PERMISSION" || fw.state == "PENDING") setOnClickListener { openTraffic() }
+            if (fw.state == "ON")
+                setOnClickListener {
+                    windowOpen = true
+                    showWifiBlocked {
+                        windowOpen = false
+                        refresh()
+                    }
+                }
         }
     }
 
@@ -812,7 +836,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 object : Runnable {
                     override fun run() {
                         if (!alive()) return
-                        load(android.os.SystemClock.elapsedRealtime() - lastFull >= FULL_MS)
+                        if (!windowOpen) load(android.os.SystemClock.elapsedRealtime() - lastFull >= FULL_MS)
                         postDelayed(this, QUICK_MS)
                     }
                 }

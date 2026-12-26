@@ -1758,4 +1758,28 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
         <item quantity="many">%1$d соединений</item>
         <item quantity="other">%1$d соединения</item>
     </plurals>
+    <string name="wifi_fw_wait">Ждём Wi-Fi</string>
+    <string name="wifi_fw_pending">Запреты не применены ›</string>
+    <string name="wifi_needs_wifi">Чтобы изменить, нужен Wi-Fi</string>
+    <string name="wifi_blocked_title">Заблокированные · %1$d</string>
+    <string name="wifi_blocked_hint">Нажмите на кнопку, чтобы вернуть интернет</string>
+    <string name="wifi_today_of">сегодня · %1$s</string>
+    <string name="wifi_allow_all">Разрешить все</string>
+    <string name="wifi_allow_all_ask">Вернуть интернет всем приложениям из списка?</string>
+    <string name="wifi_allowed_done">%1$s: интернет разрешён</string>
+    <string name="wifi_down">↓ скорость</string>
+    <string name="wifi_up">↑ скорость</string>
+    <string name="wifi_refreshes">обновляется каждые несколько секунд</string>
+    <string name="wifi_today_wifi">Сегодня по Wi-Fi: %1$s</string>
+    <string name="wifi_conns_title">Соединения · %1$d</string>
+    <string name="wifi_only_ip">Видны только IP-адреса, не названия сайтов.</string>
+    <string name="wifi_no_live">Сейчас соединения прочитать нельзя</string>
+    <string name="wifi_cut_off">Интернет запрещён</string>
+    <string name="wifi_port">порт %1$d</string>
+    <string name="wifi_port_secure">защищённое (HTTPS)</string>
+    <string name="wifi_port_plain">без шифрования (HTTP)</string>
+    <string name="wifi_port_push">уведомления Google</string>
+    <string name="wifi_port_names">адреса сайтов (DNS)</string>
+    <string name="wifi_port_time">время</string>
+    <string name="wifi_open_in">Открыть в WiFi Traffic</string>
 </resources>

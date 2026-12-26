@@ -68,4 +68,22 @@ class WifiFeedTest {
         assertEquals(300, filledHeight(list = 700, room = 2000, content = 2400, min = 100))
         assertEquals(100, filledHeight(list = 200, room = 500, content = 900, min = 100))
     }
+
+    @Test
+    fun readsOneApplication() {
+        val app =
+            parseWifiApp(
+                """{"ok":true,"rx":5,"tx":6,"today":7,"fw":"free","conns":[{"ip":"1.2.3.4","port":443,"udp":false}]}"""
+            )!!
+        assertEquals(7L, app.today)
+        assertEquals("1.2.3.4", app.connections.single().ip)
+        assertNull(parseWifiApp("""{"ok":false}"""))
+    }
+
+    @Test
+    fun namesThePorts() {
+        assertEquals(PortKind.SECURE, portKind(443, true))
+        assertEquals(PortKind.NOTIFICATIONS, portKind(5228, false))
+        assertEquals(PortKind.OTHER, portKind(8080, false))
+    }
 }

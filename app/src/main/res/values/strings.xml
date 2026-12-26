@@ -1695,4 +1695,28 @@
         <item quantity="one">%1$d connection</item>
         <item quantity="other">%1$d connections</item>
     </plurals>
+    <string name="wifi_fw_wait">Waiting for Wi-Fi</string>
+    <string name="wifi_fw_pending">Blocks not applied ›</string>
+    <string name="wifi_needs_wifi">Wi-Fi is needed to change this</string>
+    <string name="wifi_blocked_title">Blocked · %1$d</string>
+    <string name="wifi_blocked_hint">Tap the button to allow internet</string>
+    <string name="wifi_today_of">today · %1$s</string>
+    <string name="wifi_allow_all">Allow all</string>
+    <string name="wifi_allow_all_ask">Allow internet to every app in the list?</string>
+    <string name="wifi_allowed_done">%1$s: internet allowed</string>
+    <string name="wifi_down">↓ speed</string>
+    <string name="wifi_up">↑ speed</string>
+    <string name="wifi_refreshes">updated every few seconds</string>
+    <string name="wifi_today_wifi">Today over Wi-Fi: %1$s</string>
+    <string name="wifi_conns_title">Connections · %1$d</string>
+    <string name="wifi_only_ip">Only IP addresses can be seen, not site names.</string>
+    <string name="wifi_no_live">The connections can’t be read right now</string>
+    <string name="wifi_cut_off">Internet blocked</string>
+    <string name="wifi_port">port %1$d</string>
+    <string name="wifi_port_secure">secure (HTTPS)</string>
+    <string name="wifi_port_plain">not encrypted (HTTP)</string>
+    <string name="wifi_port_push">Google notifications</string>
+    <string name="wifi_port_names">site names (DNS)</string>
+    <string name="wifi_port_time">time</string>
+    <string name="wifi_open_in">Open in WiFi Traffic</string>
 </resources>

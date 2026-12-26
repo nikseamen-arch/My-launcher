@@ -53,20 +53,7 @@ fun parseWifi(json: String?): WifiData? = runCatching {
         used = limit.getLong("used"),
         rx = speed.getLong("rx"),
         tx = speed.getLong("tx"),
-        apps = apps?.let { a ->
-            (0 until a.length()).map {
-                val row = a.getJSONObject(it)
-                WifiApp(
-                    row.getString("name"),
-                    row.optString("pkg"),
-                    row.getLong("bytes"),
-                    row.optInt("uid", NO_UID),
-                    row.optString("fw"),
-                    row.optLong("rate", -1),
-                    row.optInt("conns"),
-                )
-            }
-        },
+        apps = apps?.let(::wifiApps),
         appsTotal = o.optLong("appsTotal"),
         waiting = o.optBoolean("waiting"),
         days = days?.let { d ->
@@ -78,6 +65,69 @@ fun parseWifi(json: String?): WifiData? = runCatching {
     )
 }
     .getOrNull()
+
+private fun wifiApps(a: org.json.JSONArray): List<WifiApp> =
+    (0 until a.length()).map {
+        val row = a.getJSONObject(it)
+        WifiApp(
+            row.getString("name"),
+            row.optString("pkg"),
+            row.getLong("bytes"),
+            row.optInt("uid", NO_UID),
+            row.optString("fw"),
+            row.optLong("rate", -1),
+            row.optInt("conns"),
+        )
+    }
+
+/** The cut off applications; null if WiFi Traffic can't list them. */
+fun parseBlocked(json: String?): List<WifiApp>? = runCatching { wifiApps(JSONObject(json!!).getJSONArray("apps")) }
+    .getOrNull()
+
+data class WifiConnection(val ip: String, val port: Int, val udp: Boolean)
+
+/** One application right now: bytes a second, today's bytes and what it is connected to. */
+data class WifiAppLive(
+    val waiting: Boolean,
+    val rx: Long,
+    val tx: Long,
+    val today: Long,
+    val fw: String,
+    val connections: List<WifiConnection>,
+)
+
+/** Null when WiFi Traffic has no access to measure it, or is too old to answer. */
+fun parseWifiApp(json: String?): WifiAppLive? = runCatching {
+    val o = JSONObject(json!!)
+    require(o.getBoolean("ok"))
+    val list = o.getJSONArray("conns")
+    WifiAppLive(
+        waiting = o.optBoolean("waiting"),
+        rx = o.getLong("rx"),
+        tx = o.getLong("tx"),
+        today = o.getLong("today"),
+        fw = o.optString("fw"),
+        connections =
+            (0 until list.length()).map {
+                val c = list.getJSONObject(it)
+                WifiConnection(c.getString("ip"), c.getInt("port"), c.optBoolean("udp"))
+            },
+    )
+}
+    .getOrNull()
+
+enum class PortKind { SECURE, PLAIN, NOTIFICATIONS, NAMES, TIME, OTHER }
+
+/** What a port is usually used for. */
+fun portKind(port: Int, udp: Boolean): PortKind =
+    when {
+        port == 443 || port == 853 -> PortKind.SECURE
+        port == 80 && !udp -> PortKind.PLAIN
+        port in 5228..5230 -> PortKind.NOTIFICATIONS
+        port == 53 -> PortKind.NAMES
+        port == 123 && udp -> PortKind.TIME
+        else -> PortKind.OTHER
+    }
 
 /** A byte count as number and unit index (0: B, 1: KB, 2: MB, 3: GB), 1024 to a step, as WiFi Traffic counts. */
 fun byteParts(bytes: Long, locale: Locale): Pair<String, Int> {
