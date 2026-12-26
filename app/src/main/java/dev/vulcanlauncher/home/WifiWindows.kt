@@ -77,7 +77,7 @@ private class WifiWindow(val a: MainActivity, closed: () -> Unit) {
     fun card() =
         LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            background = glass?.let { glassPane(it, radius, it.tint(true)) } ?: rounded(m3.surfaceContainer, radius)
+            background = glass?.let { a.glassPane(it, radius, it.tint(true)) } ?: a.rounded(m3.surfaceContainer, radius)
             setPadding(pad, pad * 3 / 4, pad, pad * 3 / 4)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad * 3 / 4 }
         }
@@ -85,7 +85,7 @@ private class WifiWindow(val a: MainActivity, closed: () -> Unit) {
     fun button(label: String, action: () -> Unit) =
         a.text(label, 15f, accent, medium = true).apply {
             gravity = Gravity.CENTER
-            background = pressable(rounded(accent and 0xFFFFFF or 0x1F000000, 24 * a.dp), 24 * a.dp, ink)
+            background = a.pressable(a.rounded(accent and 0xFFFFFF or 0x1F000000, 24 * a.dp), 24 * a.dp, ink)
             setOnClickListener { action() }
         }
 
