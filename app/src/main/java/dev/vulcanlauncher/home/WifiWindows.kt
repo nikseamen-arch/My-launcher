@@ -326,7 +326,21 @@ fun MainActivity.showWifiBlocked(closed: () -> Unit) {
                 setPadding(0, pad / 2, 0, pad)
             }
         w.swipeDown(header)
-        w.column.addView(header)
+        w.column.addView(
+            LinearLayout(this).apply {
+                addView(header, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(
+                    text("✕", 22f, w.ink).apply {
+                        gravity = Gravity.CENTER
+                        contentDescription = getString(R.string.news_back)
+                        background = w.a.pressable(null, 24 * dp, w.ink)
+                        setOnClickListener { w.dialog.dismiss() }
+                    },
+                    (48 * dp).toInt(),
+                    (48 * dp).toInt(),
+                )
+            },
+        )
         if (apps == null) {
             w.column.addView(text(getString(R.string.wifi_old), 15f, w.ink))
             return
