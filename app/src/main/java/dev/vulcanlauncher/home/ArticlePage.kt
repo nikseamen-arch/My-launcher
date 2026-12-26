@@ -27,6 +27,7 @@ import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.styleFullscreenDialog
 import dev.vulcanlauncher.ui.text
+import dev.vulcanlauncher.ui.tint
 
 private val TEXT_SIZES = floatArrayOf(16f, 18f, 21f)
 
