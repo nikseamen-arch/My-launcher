@@ -58,7 +58,8 @@ private const val BUSY_BYTES = 2048L
 private const val FULL_MS = 16_500L
 private val BARS = intArrayOf(0xFFFF5464.toInt(), 0xFF2EE66A.toInt(), 0xFF3AB4FF.toInt(), 0xFFFFB020.toInt())
 
-internal val wifiIo = Executors.newSingleThreadExecutor()
+/** Several threads: one slow answer from WiFi Traffic must not hold back everything else. */
+internal val wifiIo = Executors.newFixedThreadPool(4)
 
 private const val SHIZUKU = "moe.shizuku.privileged.api"
 internal val BLOCK_RED = 0xFFFF5C64.toInt()
@@ -735,7 +736,8 @@ fun MainActivity.buildWifiPage(): NowPanel {
         }
     }
 
-    var asking = false
+    // The period an answer is awaited for: switching to another one doesn't wait for it.
+    var asking: String? = null
     var lastFull = 0L
     fun load(full: Boolean) {
         val pkg = trafficPackage()
@@ -744,9 +746,9 @@ fun MainActivity.buildWifiPage(): NowPanel {
             show()
             return
         }
-        if (asking) return
-        asking = true
         val chosen = period()
+        if (asking == chosen) return
+        asking = chosen
         val live = chosen == "now" && latest?.live == true && "apps" !in hidden()
         val withApps = full || live
         val blocks = if (full) (WIFI_BLOCKS - hidden().toSet()).joinToString(",") else if (live) "apps" else ""
@@ -754,8 +756,10 @@ fun MainActivity.buildWifiPage(): NowPanel {
         wifiIo.execute {
             val data = askTraffic(pkg, blocks, chosen)
             runOnUiThread {
-                asking = false
+                if (asking == chosen) asking = null
                 if (!alive()) return@runOnUiThread
+                // Another period was picked while this one was on its way.
+                if (chosen != period()) return@runOnUiThread
                 // An older WiFi Traffic has no such provider and answers nothing.
                 problem = if (data == null) R.string.wifi_old else 0
                 if (data != null) {
@@ -771,8 +775,6 @@ fun MainActivity.buildWifiPage(): NowPanel {
                         getString(R.string.wifi_updated, android.text.format.DateFormat.getTimeFormat(this).format(Date()))
                 }
                 show()
-                // The period was switched while this answer was on its way.
-                if (chosen != period()) reload()
             }
         }
     }
