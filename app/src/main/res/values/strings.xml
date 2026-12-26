@@ -1663,4 +1663,6 @@
     <string name="weather_day">Day</string>
     <string name="weather_evening">Evening</string>
     <string name="weather_night">Night</string>
+    <string name="news_back">Back</string>
+    <string name="news_open_app">Open in RSS</string>
 </resources>

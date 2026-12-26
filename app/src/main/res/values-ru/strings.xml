@@ -1724,4 +1724,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="weather_day">День</string>
     <string name="weather_evening">Вечер</string>
     <string name="weather_night">Ночь</string>
+    <string name="news_back">Назад</string>
+    <string name="news_open_app">Открыть в RSS</string>
 </resources>

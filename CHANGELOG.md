@@ -5,6 +5,7 @@
 ## 2026-12-25
 
 - Weather on your own wallpaper: drops bend the picture and sun catches bright edges; outline an object by finger or with AI and rain, snow and light fall on it.
+- A story opens on the whole cover screen in the home theme (needs Premium News 1.11.0).
 - Weather: realistic, cinematic and minimal styles, time of day, moonlight, and particles that answer to swipes.
 - The unfolded screen keeps its own grid, size, label and dock settings.
 - Rain, snow, clouds and fog follow the wind (needs clock app 3.79).

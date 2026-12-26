@@ -114,8 +114,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
         return runCatching { startActivity(intent, still) }.isSuccess
     }
 
-    fun open(id: String?) {
-        if (wide && id != null && openWindow(id)) return
+    fun openApp(id: String?) {
         val intent =
             Intent()
                 .setComponent(ComponentName(NEWS_PACKAGE, NEWS_ACTIVITY))
@@ -123,6 +122,13 @@ fun MainActivity.buildNewsPage(): NowPanel {
         // Back from the story then comes back to this page (Premium News 1.8.1).
         id?.let { intent.putExtra(NEWS_EXTRA_ID, it).putExtra(NEWS_EXTRA_FROM_LAUNCHER, true) }
         runCatching { startActivity(intent) }
+    }
+
+    fun open(id: String?) {
+        if (wide && id != null && openWindow(id)) return
+        val story = if (wide) null else NewsCache.stories.firstOrNull { it.id == id }
+        if (story != null && openArticle(NEWS_PACKAGE, NEWS_URI, story) { openApp(id) }) return
+        openApp(id)
     }
 
     /** The story's picture; [height] 0 is half its width, a little less when the summary has to fit under it. */
