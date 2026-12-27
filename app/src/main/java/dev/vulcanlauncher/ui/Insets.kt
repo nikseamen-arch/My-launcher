@@ -149,21 +149,95 @@ fun View.padForInsets(extraBottom: Int = 0) = setOnApplyWindowInsetsListener { v
 }
 
 /**
- * Glides this view's bottom padding in sync with the IME animation on API 30+, keeping at least [restBottom] (the
- * navigation bar inset). Centralized here so Insets.kt stays the sole reader of platform WindowInsets APIs.
+ * The bottom padding of a view that rides with the keyboard. The insets give where it ends before it has moved: taken at
+ * once, that showed the search bar at the top of its way for one frame, and then at the bottom again. So while the
+ * keyboard glides ([prepare] to [end]) only its [progress] moves the padding.
  */
-fun View.attachImeBottomAnimation(restBottom: () -> Int, onBottom: (Int) -> Unit) {
+class BottomGlide {
+    /** The padding now. */
+    var bottom = 0
+        private set
+
+    /** Changes with every call, to tell a glide that never came. */
+    var moves = 0
+        private set
+
+    private var target = 0
+    private var running = 0
+    /** A keyboard that starts its way anew (Samsung's does) meets the bar where it already is. */
+    private var hold = 0
+
+    val gliding
+        get() = running > 0
+
+    /** The insets say [end]. */
+    fun insets(end: Int) {
+        target = end
+        if (!gliding) bottom = end
+    }
+
+    fun prepare() {
+        moves++
+        running++
+        hold = bottom
+    }
+
+    fun progress(now: Int) {
+        moves++
+        if (now < hold && target > hold) bottom = hold
+        else {
+            hold = 0
+            bottom = now
+        }
+    }
+
+    fun end() {
+        moves++
+        running = maxOf(0, running - 1)
+        if (!gliding) bottom = target
+    }
+
+    /** No glide after all: the padding is what the insets say. */
+    fun stop() {
+        running = 0
+        bottom = target
+    }
+}
+
+/**
+ * Tells [glide] of the keyboard's animations on API 30+, keeping at least [restBottom] (the navigation bar inset), and
+ * calls [moved] after each step, [prepared] before the first. Centralized here so Insets.kt stays the sole reader of
+ * platform WindowInsets APIs.
+ */
+fun View.attachImeBottomAnimation(glide: BottomGlide, restBottom: () -> Int, prepared: () -> Unit, moved: () -> Unit) {
     if (Build.VERSION.SDK_INT < 30) return
     setWindowInsetsAnimationCallback(
         object : android.view.WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            private fun ofKeyboard(a: android.view.WindowInsetsAnimation) =
+                a.typeMask and WindowInsets.Type.ime() != 0
+
+            override fun onPrepare(animation: android.view.WindowInsetsAnimation) {
+                if (!ofKeyboard(animation)) return
+                glide.prepare()
+                prepared()
+            }
+
             override fun onProgress(
                 insets: WindowInsets,
                 running: MutableList<android.view.WindowInsetsAnimation>,
             ): WindowInsets {
+                if (running.none(::ofKeyboard)) return insets
                 val ime = insets.getInsets(WindowInsets.Type.ime()).bottom
                 val nav = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                onBottom(maxOf(restBottom(), nav, ime))
+                glide.progress(maxOf(restBottom(), nav, ime))
+                moved()
                 return insets
+            }
+
+            override fun onEnd(animation: android.view.WindowInsetsAnimation) {
+                if (!ofKeyboard(animation)) return
+                glide.end()
+                moved()
             }
         },
     )

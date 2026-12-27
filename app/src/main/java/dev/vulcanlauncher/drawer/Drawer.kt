@@ -1095,19 +1095,36 @@ class Drawer(private val a: MainActivity) {
     private var imeAnimWired = false
     private var restBottom = 0
 
+    private val glide = dev.vulcanlauncher.ui.BottomGlide()
+
     fun applyInsets(s: dev.vulcanlauncher.ui.SystemInsets) {
-        keyboard = s.keyboard
         restBottom = (s.bottom - s.keyboard).coerceAtLeast(0)
-        root.setPadding(s.left, s.top + if (housing) (sheetGap + gripArea).toInt() else 0, s.right, s.bottom)
+        glide.insets(s.bottom)
+        root.setPadding(s.left, s.top + if (housing) (sheetGap + gripArea).toInt() else 0, s.right, root.paddingBottom)
+        followKeyboard()
         if (!imeAnimWired) {
             imeAnimWired = true
-            root.attachImeBottomAnimation({ restBottom }) { bottom ->
-                if (root.paddingBottom != bottom) {
-                    // Along with the padding: the insets say "no keyboard" as soon as it starts to leave, and each
-                    // frame's room then set a new height for the folders, which shook.
-                    keyboard = keyboardPart(bottom, restBottom)
-                    root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, bottom)
-                }
+            root.attachImeBottomAnimation(glide, { restBottom }, ::awaitKeyboard, ::followKeyboard)
+        }
+    }
+
+    /**
+     * The bottom padding as the keyboard has it now, and [keyboard] along with it: the insets say "no keyboard" as soon
+     * as it starts to leave, and each frame's room then set a new height for the folders, which shook.
+     */
+    private fun followKeyboard() {
+        keyboard = keyboardPart(glide.bottom, restBottom)
+        if (root.paddingBottom != glide.bottom)
+            root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, glide.bottom)
+    }
+
+    /** A keyboard that said it would move and didn't must not leave the bar where it was. */
+    private fun awaitKeyboard() {
+        val moves = glide.moves
+        a.later(1000) {
+            if (glide.gliding && glide.moves == moves) {
+                glide.stop()
+                followKeyboard()
             }
         }
     }
