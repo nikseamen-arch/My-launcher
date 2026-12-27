@@ -933,15 +933,7 @@ fun MainActivity.openFolderWindow(
         else null
     if (pager != null && folderIndicator != null) {
         pager.onScroll = { folderIndicator.position = it }
-        folderIndicator.setOnTouchListener { v, e ->
-            val at = IntArray(2).also(v::getLocationInWindow)
-            val target = IntArray(2).also(pager::getLocationInWindow)
-            val ev =
-                android.view.MotionEvent.obtain(e).apply {
-                    offsetLocation((at[0] - target[0]).toFloat(), (at[1] - target[1]).toFloat())
-                }
-            pager.dispatchTouchEvent(ev).also { ev.recycle() }
-        }
+        folderIndicator.leads(pager)
     }
     var pagerCells = listOf<CellLayout>()
     fun activeCell(): CellLayout =

@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import dev.vulcanlauncher.ui.blend
 
 internal data class IndicatorSpacing(val lineSeg: Float, val dotStep: Float, val pillGap: Float)
@@ -18,6 +20,15 @@ internal fun indicatorSpacing(width: Float, count: Int, d: Float): IndicatorSpac
     val baseTotal = 6 * d * n + 12 * d
     val pillGap = if (avail > 0f) ((avail - baseTotal) / (n - 1)).coerceIn(0f, 6 * d) else 6 * d
     return IndicatorSpacing(lineSeg, dotStep, pillGap)
+}
+
+/** How far from a page's mark a tap still counts, in dp: half of a 44 dp touch target. */
+internal const val MARK_REACH_DP = 22
+
+/** The index of the centre nearest to [x], or -1 when [x] is more than [reach] past either end of the row. */
+internal fun nearestMark(x: Float, centers: FloatArray, reach: Float): Int {
+    if (centers.isEmpty() || x < centers.first() - reach || x > centers.last() + reach) return -1
+    return centers.indices.minByOrNull { kotlin.math.abs(x - centers[it]) } ?: -1
 }
 
 /** Page indicator under the home pages or horizontal drawer pages: signal dots, dots or a sliding line. */
@@ -71,42 +82,35 @@ class Indicator(
     private val d = context.resources.displayMetrics.density
     private val rect = RectF()
 
-    /** The 0-based page index closest to tap position [x] in this view, or -1 if fewer than 2 pages. */
-    fun pageAt(x: Float): Int {
-        if (count < 2 || width <= 0) return -1
+    /** Where each page's mark is centred, as [onDraw] lays them out. */
+    private fun centers(): FloatArray {
         val spacing = indicatorSpacing(width.toFloat(), count, d)
         return when (style) {
             "line" -> {
                 val left = (width - spacing.lineSeg * count) / 2f
-                ((x - left) / spacing.lineSeg).toInt().coerceIn(0, count - 1)
+                FloatArray(count) { left + spacing.lineSeg * (it + 0.5f) }
             }
             "plain",
             "signal" -> {
                 val left = width / 2f - spacing.dotStep * (count - 1) / 2f
-                kotlin.math.round((x - left) / spacing.dotStep).toInt().coerceIn(0, count - 1)
+                FloatArray(count) { left + spacing.dotStep * it }
             }
             else -> {
                 val dot = 6 * d
-                val activeExtra = 12 * d
-                val gap = spacing.pillGap
                 val widths =
-                    List(count) { i -> dot + activeExtra * (1 - kotlin.math.abs(position - i)).coerceIn(0f, 1f) }
-                var cur = (width - widths.sum() - gap * (count - 1)) / 2f
-                var best = 0
-                var bestDist = Float.MAX_VALUE
-                for (i in 0 until count) {
-                    val center = cur + widths[i] / 2f
-                    val dist = kotlin.math.abs(x - center)
-                    if (dist < bestDist) {
-                        bestDist = dist
-                        best = i
-                    }
-                    cur += widths[i] + gap
+                    FloatArray(count) { dot + 12 * d * (1 - kotlin.math.abs(position - it)).coerceIn(0f, 1f) }
+                var x = (width - widths.sum() - spacing.pillGap * (count - 1)) / 2f
+                FloatArray(count) {
+                    val center = x + widths[it] / 2f
+                    x += widths[it] + spacing.pillGap
+                    center
                 }
-                best
             }
         }
     }
+
+    /** The page whose mark is nearest to [x] in this view, or -1 off the row of marks or with fewer than 2 pages. */
+    fun pageAt(x: Float): Int = if (count < 2 || width <= 0) -1 else nearestMark(x, centers(), MARK_REACH_DP * d)
 
     override fun onDraw(canvas: Canvas) {
         if (count < 2) return
@@ -160,5 +164,39 @@ class Indicator(
             )
             x += widths[i] + gap
         }
+    }
+}
+
+/**
+ * Touches on this indicator go on to [pager], so a swipe can start there, and a tap on a page's mark opens that page.
+ */
+internal fun Indicator.leads(pager: Workspace) {
+    val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    var downX = 0f
+    var downY = 0f
+    var moved = false
+    setOnTouchListener { v, e ->
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                downY = e.y
+                moved = false
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> moved = true
+            MotionEvent.ACTION_MOVE -> if (kotlin.math.hypot(e.x - downX, e.y - downY) > slop) moved = true
+        }
+        val at = IntArray(2).also(v::getLocationInWindow)
+        val pages = IntArray(2).also(pager::getLocationInWindow)
+        val ev =
+            MotionEvent.obtain(e).apply {
+                offsetLocation((at[0] - pages[0]).toFloat(), (at[1] - pages[1]).toFloat())
+            }
+        // The pager first: at an UP it settles where it was, and the tap then sends it on.
+        val taken = pager.dispatchTouchEvent(ev).also { ev.recycle() }
+        if (e.actionMasked == MotionEvent.ACTION_UP && !moved) {
+            val page = pageAt(downX)
+            if (page in 0 until pager.childCount && page != pager.current) pager.snapTo(page)
+        }
+        taken
     }
 }

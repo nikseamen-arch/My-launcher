@@ -42,7 +42,9 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             override fun scrollsAt(x: Float, y: Float, dir: Int) =
                 item(x, y)?.let { (v, p) -> v is WidgetFrame && scrollsAt(v, p[0], p[1], dir) } == true
 
-            override fun tapsHome(x: Float, y: Float) = a.homeTaps.any { hits(it, x, y) } && item(x, y) == null
+            // A page's dot takes its taps itself, so quick taps along the dots aren't a double tap.
+            override fun tapsHome(x: Float, y: Float) =
+                a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0
 
             override fun pullsDrawer() = a.looks.str("g_swipeUp") == "drawer"
 
@@ -88,10 +90,27 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     private var lastY = 0f
     private var lastDownTime = 0L
     private var tapOnHome = false
+    /** The page whose dot the finger went down on, until it moves off or a second finger comes; else -1. */
+    private var dotDown = -1
     private val tapSlop = ViewConfiguration.get(a).scaledTouchSlop.toFloat()
 
     /** The home or dock item under the point, and the point in the item's own coordinates. */
     private fun item(x: Float, y: Float) = a.workspace.itemAt(this, x, y) ?: a.dock.itemAt(this, x, y)
+
+    /**
+     * The page whose dot under the pages is at the point, or -1. The strip is thin, so the empty space above and below
+     * it counts too, but never an icon or a widget there, nor the dots while the overview has them faded out.
+     */
+    private fun dotAt(x: Float, y: Float): Int {
+        val dots = a.indicator
+        if (!dots.isShown || dots.alpha < 0.5f || a.workspace.onPageTap != null) return -1
+        dots.getLocationInWindow(at)
+        getLocationInWindow(origin)
+        val dy = y - (at[1] - origin[1]) - dots.height / 2f
+        if (kotlin.math.abs(dy) > MARK_REACH_DP * a.dp) return -1
+        val page = dots.pageAt(x - (at[0] - origin[0]))
+        return if (page < 0 || item(x, y) != null) -1 else page
+    }
 
     private val at = IntArray(2)
     private val origin = IntArray(2)
@@ -115,8 +134,13 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             tapDownX = ev.x
             tapDownY = ev.y
             tapOnHome = env.shows() == HomeShows.HOME && env.tapsHome(ev.x, ev.y)
+            dotDown =
+                if (env.shows() == HomeShows.HOME && !inGestureStrip(ev) && !a.welcoming) dotAt(ev.x, ev.y) else -1
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
             tapOnHome = false
+            dotDown = -1
+        } else if (dotDown >= 0 && kotlin.math.hypot(ev.x - tapDownX, ev.y - tapDownY) > tapSlop) {
+            dotDown = -1
         }
         velocity?.addMovement(ev)
         pointer.onEvent(ev)
@@ -162,6 +186,19 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             ) {
                 a.wallpaperTap(ev.x.toInt(), ev.y.toInt())
             }
+            // After the pager has had its UP and settled, so this is where it goes.
+            if (
+                action == MotionEvent.ACTION_UP &&
+                    dotDown in 0 until a.workspace.childCount &&
+                    dotDown != a.workspace.current &&
+                    !touch.arbiter.cut &&
+                    touch.owner == null &&
+                    env.shows() == HomeShows.HOME &&
+                    ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout()
+            ) {
+                a.workspace.snapTo(dotDown)
+            }
+            dotDown = -1
             tapOnHome = false
             touch.arbiter.ended(action == MotionEvent.ACTION_UP)
             velocity?.recycle()

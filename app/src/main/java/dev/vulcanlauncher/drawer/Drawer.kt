@@ -31,6 +31,7 @@ import dev.vulcanlauncher.home.folderLabelShadow
 import dev.vulcanlauncher.home.folderPreview
 import dev.vulcanlauncher.home.glassTint
 import dev.vulcanlauncher.home.launch
+import dev.vulcanlauncher.home.leads
 import dev.vulcanlauncher.home.openFolder
 import dev.vulcanlauncher.home.openFolderWindow
 import dev.vulcanlauncher.home.refreshOverlay
@@ -1215,16 +1216,9 @@ class Drawer(private val a: MainActivity) {
                     }
                 }
             }
-            // Pass touches on the indicator strip to the pager so swipes starting near the bottom turn pages too.
-            pageIndicator?.setOnTouchListener { v, e ->
-                val at = IntArray(2).also(v::getLocationInWindow)
-                val pages = IntArray(2).also(pager::getLocationInWindow)
-                val ev =
-                    MotionEvent.obtain(e).apply {
-                        offsetLocation((at[0] - pages[0]).toFloat(), (at[1] - pages[1]).toFloat())
-                    }
-                pager.dispatchTouchEvent(ev).also { ev.recycle() }
-            }
+            // Touches on the indicator strip go to the pager too, so swipes starting near the bottom turn pages, and a
+            // tap on a dot opens its page.
+            pageIndicator?.leads(pager)
         }
         peek.apply {
             lay()

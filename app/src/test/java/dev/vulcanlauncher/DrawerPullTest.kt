@@ -11,6 +11,7 @@ import dev.vulcanlauncher.drawer.swipeDuration
 import dev.vulcanlauncher.drawer.swipedTab
 import dev.vulcanlauncher.home.edgeFlipDirection
 import dev.vulcanlauncher.home.indicatorSpacing
+import dev.vulcanlauncher.home.nearestMark
 import dev.vulcanlauncher.home.releasePage
 import dev.vulcanlauncher.home.releaseVelocity
 import dev.vulcanlauncher.home.rubberBand
@@ -291,6 +292,19 @@ class DrawerPageIndicatorTest {
         assertTrue(s60.lineSeg < s30.lineSeg)
         assertTrue(s60.dotStep < s30.dotStep)
         assertEquals(0f, s60.pillGap, 0.01f)
+    }
+
+    @Test
+    fun tapTakesTheNearestMarkAndNothingFarFromTheRow() {
+        val dots = floatArrayOf(100f, 114f, 128f)
+        assertEquals(0, nearestMark(100f, dots, 22f))
+        assertEquals(1, nearestMark(112f, dots, 22f))
+        assertEquals(2, nearestMark(124f, dots, 22f))
+        assertEquals(0, nearestMark(79f, dots, 22f))
+        assertEquals(2, nearestMark(149f, dots, 22f))
+        assertEquals(-1, nearestMark(77f, dots, 22f))
+        assertEquals(-1, nearestMark(151f, dots, 22f))
+        assertEquals(-1, nearestMark(0f, floatArrayOf(), 22f))
     }
 }
 
