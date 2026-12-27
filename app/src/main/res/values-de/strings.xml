@@ -1398,9 +1398,9 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="wallpaper_hide_panel">Leiste ausblenden</string>
     <string name="wallpaper_show_panel">Leiste einblenden</string>
     <string name="backup_inside_title">Im Launcher</string>
-    <string name="backup_inside_on">Immer an · %1$s</string>
-    <string name="backup_inside_none">Immer an · noch keine Kopien</string>
-    <string name="backup_inside_note">Einmal täglich, die letzten 3 bleiben erhalten. Aus dieser Kopie stellt der Launcher den Startbildschirm selbst wieder her. Sie geht verloren, wenn du den Launcher deinstallierst.</string>
+    <string name="backup_inside_on">Letzte: %1$s</string>
+    <string name="backup_inside_none">Noch keine Kopien</string>
+    <string name="backup_inside_note">Aus dieser Kopie stellt der Launcher den Startbildschirm selbst wieder her. Sie geht verloren, wenn du den Launcher deinstallierst.</string>
     <string name="backup_inside_show">Kopien anzeigen</string>
     <string name="backup_folder_mine">Mein Ordner</string>
     <string name="backup_folder_off_note">Eine zweite Kopie derselben Dateien in deinem Ordner. Sie bleibt, wenn du den Launcher deinstallierst. Die Dateien sind nicht verschlüsselt.</string>
@@ -1410,4 +1410,18 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="backup_folder_turn_off">Ausschalten</string>
     <string name="backup_folder_again">Neu auswählen</string>
     <string name="backup_today">heute, %1$s</string>
+    <string name="backup_switch">Täglich eine Kopie erstellen</string>
+    <string name="backup_switch_on">Einmal täglich, die letzten 3 bleiben erhalten</string>
+    <string name="backup_switch_off">Aus. Keine neuen Kopien</string>
+    <string name="backup_off_title">Automatische Kopien ausschalten?</string>
+    <string name="backup_off_message">Es entstehen keine neuen Kopien mehr, weder im Launcher noch in deinem Ordner. Werden die Daten des Launchers beschädigt, lässt sich der aktuelle Startbildschirm nicht zurückholen.\n\nAlte Kopien bleiben. Vor dem Zurücksetzen oder Wiederherstellen speichert der Launcher trotzdem eine Kopie, damit du es rückgängig machen kannst.</string>
+    <string name="backup_off_yes">Ausschalten</string>
+    <string name="backup_off_keep">Anlassen</string>
+    <string name="backup_inside_old">Alte Kopien · letzte %1$s</string>
+    <string name="backup_inside_old_note">Werden die Daten beschädigt, kommt der Startbildschirm so zurück, wie er an diesem Tag war.</string>
+    <string name="backup_inside_delete">Kopien löschen</string>
+    <string name="backup_delete_title">Alte Kopien löschen?</string>
+    <string name="backup_delete_message">Die Kopien im Launcher werden endgültig gelöscht. Dateien in deinem Ordner bleiben.</string>
+    <string name="backup_folder_paused">%1$s · pausiert</string>
+    <string name="backup_folder_paused_note">Es werden keine neuen Dateien geschrieben, die alten bleiben im Ordner. Schalte die Kopien ein, dann geht es weiter.</string>
 </resources>

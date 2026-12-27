@@ -1405,9 +1405,9 @@
     <string name="wallpaper_hide_panel">Nascondi pannello</string>
     <string name="wallpaper_show_panel">Mostra pannello</string>
     <string name="backup_inside_title">Nel launcher</string>
-    <string name="backup_inside_on">Sempre attiva · %1$s</string>
-    <string name="backup_inside_none">Sempre attiva · ancora nessuna copia</string>
-    <string name="backup_inside_note">Una volta al giorno, si conservano le ultime 3. Da questa copia il launcher ripristina da solo la schermata Home. Si perde se disinstalli il launcher.</string>
+    <string name="backup_inside_on">Ultima: %1$s</string>
+    <string name="backup_inside_none">Ancora nessuna copia</string>
+    <string name="backup_inside_note">Da questa copia il launcher ripristina da solo la schermata Home. Si perde se disinstalli il launcher.</string>
     <string name="backup_inside_show">Mostra copie</string>
     <string name="backup_folder_mine">La mia cartella</string>
     <string name="backup_folder_off_note">Una seconda copia degli stessi file nella tua cartella. Resta se disinstalli il launcher. I file non sono cifrati.</string>
@@ -1417,4 +1417,18 @@
     <string name="backup_folder_turn_off">Disattiva</string>
     <string name="backup_folder_again">Scegli di nuovo</string>
     <string name="backup_today">oggi, %1$s</string>
+    <string name="backup_switch">Crea una copia ogni giorno</string>
+    <string name="backup_switch_on">Una volta al giorno, si conservano le ultime 3</string>
+    <string name="backup_switch_off">Disattivato. Nessuna nuova copia</string>
+    <string name="backup_off_title">Disattivare le copie automatiche?</string>
+    <string name="backup_off_message">Non verranno create nuove copie, né nel launcher né nella tua cartella. Se i dati del launcher si danneggiano, la schermata Home più recente non si potrà recuperare.\n\nLe vecchie copie restano. Prima di un ripristino il launcher salva comunque una copia, così puoi annullarlo.</string>
+    <string name="backup_off_yes">Disattiva</string>
+    <string name="backup_off_keep">Mantieni</string>
+    <string name="backup_inside_old">Vecchie copie · ultima %1$s</string>
+    <string name="backup_inside_old_note">Se i dati si danneggiano, la schermata Home torna com’era quel giorno.</string>
+    <string name="backup_inside_delete">Elimina copie</string>
+    <string name="backup_delete_title">Eliminare le vecchie copie?</string>
+    <string name="backup_delete_message">Le copie nel launcher verranno eliminate per sempre. I file nella tua cartella restano.</string>
+    <string name="backup_folder_paused">%1$s · in pausa</string>
+    <string name="backup_folder_paused_note">Non vengono scritti nuovi file, i vecchi restano nella cartella. Attiva le copie e il salvataggio riprende.</string>
 </resources>

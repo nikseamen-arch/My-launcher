@@ -1749,9 +1749,9 @@
     <string name="wallpaper_hide_panel">Hide panel</string>
     <string name="wallpaper_show_panel">Show panel</string>
     <string name="backup_inside_title">Inside the launcher</string>
-    <string name="backup_inside_on">Always on · %1$s</string>
-    <string name="backup_inside_none">Always on · no copies yet</string>
-    <string name="backup_inside_note">Once a day, the last 3 are kept. The launcher restores your home screen from this copy by itself. It is lost if you uninstall the launcher.</string>
+    <string name="backup_inside_on">Latest: %1$s</string>
+    <string name="backup_inside_none">No copies yet</string>
+    <string name="backup_inside_note">The launcher restores your home screen from this copy by itself. It is lost if you uninstall the launcher.</string>
     <string name="backup_inside_show">Show copies</string>
     <string name="backup_folder_mine">My folder</string>
     <string name="backup_folder_off_note">A second copy of the same files in a folder of yours. It stays if you uninstall the launcher. The files aren’t encrypted.</string>
@@ -1761,4 +1761,18 @@
     <string name="backup_folder_turn_off">Turn off</string>
     <string name="backup_folder_again">Choose again</string>
     <string name="backup_today">today, %1$s</string>
+    <string name="backup_switch">Make a copy every day</string>
+    <string name="backup_switch_on">Once a day, the last 3 are kept</string>
+    <string name="backup_switch_off">Off. No new copies are made</string>
+    <string name="backup_off_title">Turn off automatic copies?</string>
+    <string name="backup_off_message">No new copies will be made, neither inside the launcher nor in your folder. If the launcher’s data gets damaged, your latest home screen can’t be brought back.\n\nOld copies stay. Before a reset or a restore the launcher still saves one copy, so that you can undo it.</string>
+    <string name="backup_off_yes">Turn off</string>
+    <string name="backup_off_keep">Keep on</string>
+    <string name="backup_inside_old">Old copies · latest %1$s</string>
+    <string name="backup_inside_old_note">If the launcher’s data gets damaged, your home screen comes back as it was that day.</string>
+    <string name="backup_inside_delete">Delete copies</string>
+    <string name="backup_delete_title">Delete the old copies?</string>
+    <string name="backup_delete_message">The copies inside the launcher will be deleted for good. Files in your own folder stay.</string>
+    <string name="backup_folder_paused">%1$s · paused</string>
+    <string name="backup_folder_paused_note">No new files are written, the old ones stay in the folder. Turn copies on and saving goes on.</string>
 </resources>

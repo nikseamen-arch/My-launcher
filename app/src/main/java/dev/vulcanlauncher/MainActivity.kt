@@ -1742,6 +1742,7 @@ class MainActivity : VulcanActivity() {
         // Runs off the UI thread so disk reads, writes and fsync never stall onStop.
         val s = store
         autoBackupWorker.execute {
+            if (!s.dailyBackups) return@execute
             // The age is checked under the lock the write takes, so a restore or reset meanwhile can't slip between.
             runCatching { s.rotateAutoBackup(olderThan = 24 * 3600_000L) }
                 .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }

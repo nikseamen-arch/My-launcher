@@ -63,7 +63,7 @@ import kotlin.math.roundToInt
  * & feel visual language).
  *
  * - 4 sections · 8 scannable [thumbRow] entries with live [android.graphics.Canvas] thumbnails:
- *     1. Automatic backups, two cards: inside the launcher (always on, 3-slot ring sheet) and the user's own folder
+ *     1. Automatic backups, a switch and two cards: inside the launcher (3-slot ring sheet), own folder
  *     2. Manual backup: Save a backup (setup snapshot + 2-up File / Send cards) + Restore from a file (confirmed)
  *     3. Style & migration: Style links (2-tab fixed-height [sheetTabDeck] for Share / Import) + Import from another
  *        launcher (1-tap to picker -> existing Import review)
@@ -160,7 +160,9 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
     val changedStyleCount = shareableStyleCount { looks[it] }
 
     // Two places side by side, so it is clear there are two copies and which one outlives the launcher.
-    panel(list, getString(R.string.backup_panel_auto), listOf(insideCard(autos)))
+    val daily = store.dailyBackups
+    panel(list, getString(R.string.backup_panel_auto), listOf(dailySwitch(daily)))
+    if (daily || autos.isNotEmpty()) panel(list, null, listOf(insideCard(autos, daily)))
     panel(list, null, listOf(folderCard()))
 
     panel(
@@ -221,25 +223,81 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
     )
 }
 
-/** The copy inside the launcher: always on, there to show and restore. */
-private fun SettingsActivity.insideCard(autos: List<File>): View =
-    placeCard(
+/** Copies by themselves, on or off, for both places. Turning them off asks first; on, one is made if it is due. */
+private fun SettingsActivity.dailySwitch(daily: Boolean): View =
+    sheetToggle(
+        getString(R.string.backup_switch),
+        getString(if (daily) R.string.backup_switch_on else R.string.backup_switch_off),
+        daily,
+    ) { on ->
+        if (on) {
+            store.dailyBackups = true
+            refresh()
+            Thread {
+                    runCatching { store.rotateAutoBackup(olderThan = 24 * 3600_000L) }
+                        .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }
+                    store.copyAutoBackupsToFolder()
+                    runOnUiThread { if (!isFinishing && !isDestroyed) refresh() }
+                }
+                .start()
+        } else
+            dialog()
+                .setTitle(R.string.backup_off_title)
+                .setMessage(R.string.backup_off_message)
+                .setNegativeButton(R.string.backup_off_yes) { _, _ ->
+                    store.dailyBackups = false
+                    refresh()
+                }
+                .setPositiveButton(R.string.backup_off_keep) { _, _ -> refresh() }
+                .setOnCancelListener { refresh() }
+                .show()
+    }
+
+private fun SettingsActivity.confirmDeleteCopies() {
+    dialog()
+        .setTitle(R.string.backup_delete_title)
+        .setMessage(R.string.backup_delete_message)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.delete) { _, _ ->
+            store.deleteAutoBackups()
+            refresh()
+        }
+        .show()
+}
+
+/** The copies inside the launcher, there to show and restore; with [daily] off the old ones can also be deleted. */
+private fun SettingsActivity.insideCard(autos: List<File>, daily: Boolean): View {
+    val show = CardButton(getString(R.string.backup_inside_show)) { showDailyBackupsSheet() } to false
+    if (!daily)
+        return placeCard(
+            getString(R.string.backup_inside_title),
+            getString(R.string.backup_inside_old, whenSaved(autos[0].lastModified())),
+            m3.onSurfaceVariant,
+            getString(R.string.backup_inside_old_note),
+            dailyThumbDrawable(autos.size),
+            CardButton(getString(R.string.backup_inside_delete)) { confirmDeleteCopies() } to false,
+            show,
+        )
+    return placeCard(
         getString(R.string.backup_inside_title),
         if (autos.isEmpty()) getString(R.string.backup_inside_none)
         else getString(R.string.backup_inside_on, whenSaved(autos[0].lastModified())),
         m3.on,
         getString(R.string.backup_inside_note),
         dailyThumbDrawable(autos.size),
-        CardButton(getString(R.string.backup_inside_show)) { showDailyBackupsSheet() } to false,
+        show,
     )
+}
 
 /** The same copies in a folder of the user's: chosen, changed, turned off, or why it couldn't be written. */
 private fun SettingsActivity.folderCard(): View {
     val (state, name, saved) = folderState()
     val folder = folderPath() ?: name.orEmpty()
     val last = store.backupFolderLast
+    val paused = state != FolderState.OFF && !store.dailyBackups
     val status =
-        when (state) {
+        if (paused) getString(R.string.backup_folder_paused, folder)
+        else when (state) {
             FolderState.OFF -> getString(R.string.backup_folder_none)
             FolderState.PENDING -> folder
             FolderState.SYNCED -> getString(R.string.backup_folder_on_summary, folder, whenSaved(saved))
@@ -247,13 +305,15 @@ private fun SettingsActivity.folderCard(): View {
         }
     val note =
         when {
+            paused -> getString(R.string.backup_folder_paused_note)
             state == FolderState.OFF -> getString(R.string.backup_folder_off_note)
             state != FolderState.ERROR -> getString(R.string.backup_folder_on_note)
             last > 0 -> getString(R.string.backup_folder_err_note_last, whenSaved(last))
             else -> getString(R.string.backup_folder_err_note)
         }
     val color =
-        when (state) {
+        if (paused) m3.onSurfaceVariant
+        else when (state) {
             FolderState.SYNCED -> m3.on
             FolderState.ERROR -> m3.error
             else -> m3.onSurfaceVariant
@@ -450,8 +510,10 @@ private fun SettingsActivity.showDailyBackupsSheet() {
             }
         }
 
+    val daily = store.dailyBackups
     val folderNote =
-        when (fState) {
+        if (!daily) ""
+        else when (fState) {
             FolderState.SYNCED,
             FolderState.PENDING -> getString(R.string.backup_daily_mirrored, fName)
             FolderState.ERROR -> getString(R.string.backup_daily_folder_err)
@@ -465,7 +527,7 @@ private fun SettingsActivity.showDailyBackupsSheet() {
                 LinearLayout(context).apply {
                     setPadding(0, (8 * dp).roundToInt(), 0, 0)
                     addView(
-                        text(getString(R.string.backup_daily_stage_policy), 11f, m3.onSurfaceVariant),
+                        text(getString(if (daily) R.string.backup_daily_stage_policy else R.string.backup_switch_off), 11f, m3.onSurfaceVariant),
                         LinearLayout.LayoutParams(0, -2, 1f),
                     )
                     addView(

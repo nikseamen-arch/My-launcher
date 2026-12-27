@@ -482,6 +482,7 @@ class SettingsActivity : VulcanActivity() {
                     .onFailure { toast(R.string.backup_folder_failed) }
                     .onSuccess {
                         refresh()
+                        if (!store.dailyBackups) return // it waits for the copies to be switched on
                         // The copies go there now, so a folder that can't be written says so while the user is here.
                         Thread {
                             runCatching { if (!store.autoBackups[0].exists()) store.rotateAutoBackup() }

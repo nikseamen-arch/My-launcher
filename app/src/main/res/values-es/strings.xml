@@ -1416,9 +1416,9 @@
     <string name="wallpaper_hide_panel">Ocultar panel</string>
     <string name="wallpaper_show_panel">Mostrar panel</string>
     <string name="backup_inside_title">Dentro del launcher</string>
-    <string name="backup_inside_on">Siempre activa · %1$s</string>
-    <string name="backup_inside_none">Siempre activa · aún no hay copias</string>
-    <string name="backup_inside_note">Una vez al día, se guardan las 3 últimas. Con esta copia el launcher restaura solo la pantalla de inicio. Se pierde si desinstalas el launcher.</string>
+    <string name="backup_inside_on">Última: %1$s</string>
+    <string name="backup_inside_none">Aún no hay copias</string>
+    <string name="backup_inside_note">Con esta copia el launcher restaura solo la pantalla de inicio. Se pierde si desinstalas el launcher.</string>
     <string name="backup_inside_show">Mostrar copias</string>
     <string name="backup_folder_mine">Mi carpeta</string>
     <string name="backup_folder_off_note">Una segunda copia de los mismos archivos en tu carpeta. Se conserva si desinstalas el launcher. Los archivos no están cifrados.</string>
@@ -1428,4 +1428,18 @@
     <string name="backup_folder_turn_off">Desactivar</string>
     <string name="backup_folder_again">Elegir de nuevo</string>
     <string name="backup_today">hoy, %1$s</string>
+    <string name="backup_switch">Hacer una copia cada día</string>
+    <string name="backup_switch_on">Una vez al día, se guardan las 3 últimas</string>
+    <string name="backup_switch_off">Desactivado. No se hacen copias nuevas</string>
+    <string name="backup_off_title">¿Desactivar las copias automáticas?</string>
+    <string name="backup_off_message">No se harán copias nuevas ni dentro del launcher ni en tu carpeta. Si se dañan los datos del launcher, no se podrá recuperar la pantalla de inicio más reciente.\n\nLas copias antiguas se conservan. Antes de restablecer o restaurar, el launcher guarda igualmente una copia para poder deshacerlo.</string>
+    <string name="backup_off_yes">Desactivar</string>
+    <string name="backup_off_keep">Mantener</string>
+    <string name="backup_inside_old">Copias antiguas · última %1$s</string>
+    <string name="backup_inside_old_note">Si se dañan los datos, la pantalla de inicio vuelve a como estaba ese día.</string>
+    <string name="backup_inside_delete">Eliminar copias</string>
+    <string name="backup_delete_title">¿Eliminar las copias antiguas?</string>
+    <string name="backup_delete_message">Las copias dentro del launcher se eliminarán para siempre. Los archivos de tu carpeta se conservan.</string>
+    <string name="backup_folder_paused">%1$s · en pausa</string>
+    <string name="backup_folder_paused_note">No se escriben archivos nuevos, los antiguos siguen en la carpeta. Activa las copias y se seguirá guardando.</string>
 </resources>

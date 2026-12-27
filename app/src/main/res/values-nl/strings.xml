@@ -1404,9 +1404,9 @@
     <string name="wallpaper_hide_panel">Paneel verbergen</string>
     <string name="wallpaper_show_panel">Paneel tonen</string>
     <string name="backup_inside_title">In de launcher</string>
-    <string name="backup_inside_on">Altijd aan · %1$s</string>
-    <string name="backup_inside_none">Altijd aan · nog geen kopieën</string>
-    <string name="backup_inside_note">Eén keer per dag, de laatste 3 blijven bewaard. Uit deze kopie herstelt de launcher zelf je startscherm. Ze gaat verloren als je de launcher verwijdert.</string>
+    <string name="backup_inside_on">Laatste: %1$s</string>
+    <string name="backup_inside_none">Nog geen kopieën</string>
+    <string name="backup_inside_note">Uit deze kopie herstelt de launcher zelf je startscherm. Ze gaat verloren als je de launcher verwijdert.</string>
     <string name="backup_inside_show">Kopieën tonen</string>
     <string name="backup_folder_mine">Mijn map</string>
     <string name="backup_folder_off_note">Een tweede kopie van dezelfde bestanden in je eigen map. Ze blijft als je de launcher verwijdert. De bestanden zijn niet versleuteld.</string>
@@ -1416,4 +1416,18 @@
     <string name="backup_folder_turn_off">Uitzetten</string>
     <string name="backup_folder_again">Opnieuw kiezen</string>
     <string name="backup_today">vandaag, %1$s</string>
+    <string name="backup_switch">Elke dag een kopie maken</string>
+    <string name="backup_switch_on">Eén keer per dag, de laatste 3 blijven bewaard</string>
+    <string name="backup_switch_off">Uit. Er komen geen nieuwe kopieën</string>
+    <string name="backup_off_title">Automatische kopieën uitzetten?</string>
+    <string name="backup_off_message">Er komen geen nieuwe kopieën meer, niet in de launcher en niet in je map. Raken de gegevens van de launcher beschadigd, dan is je laatste startscherm niet terug te halen.\n\nOude kopieën blijven. Vóór resetten of herstellen bewaart de launcher toch één kopie, zodat je het ongedaan kunt maken.</string>
+    <string name="backup_off_yes">Uitzetten</string>
+    <string name="backup_off_keep">Aan laten</string>
+    <string name="backup_inside_old">Oude kopieën · laatste %1$s</string>
+    <string name="backup_inside_old_note">Raken de gegevens beschadigd, dan komt je startscherm terug zoals het die dag was.</string>
+    <string name="backup_inside_delete">Kopieën verwijderen</string>
+    <string name="backup_delete_title">Oude kopieën verwijderen?</string>
+    <string name="backup_delete_message">De kopieën in de launcher worden definitief verwijderd. Bestanden in je eigen map blijven.</string>
+    <string name="backup_folder_paused">%1$s · gepauzeerd</string>
+    <string name="backup_folder_paused_note">Er worden geen nieuwe bestanden geschreven, de oude blijven in de map. Zet kopieën aan en het opslaan gaat verder.</string>
 </resources>

@@ -1360,9 +1360,9 @@
     <string name="wallpaper_hide_panel">隐藏面板</string>
     <string name="wallpaper_show_panel">显示面板</string>
     <string name="backup_inside_title">启动器内部</string>
-    <string name="backup_inside_on">始终开启 · %1$s</string>
-    <string name="backup_inside_none">始终开启 · 暂无副本</string>
-    <string name="backup_inside_note">每天一次，保留最近 3 份。启动器会用此副本自动恢复主屏幕。卸载启动器后会丢失。</string>
+    <string name="backup_inside_on">最近：%1$s</string>
+    <string name="backup_inside_none">暂无副本</string>
+    <string name="backup_inside_note">启动器会用此副本自动恢复主屏幕。卸载启动器后会丢失。</string>
     <string name="backup_inside_show">显示副本</string>
     <string name="backup_folder_mine">我的文件夹</string>
     <string name="backup_folder_off_note">在你的文件夹中保存相同文件的第二份副本。卸载启动器后仍会保留。文件未加密。</string>
@@ -1372,4 +1372,18 @@
     <string name="backup_folder_turn_off">关闭</string>
     <string name="backup_folder_again">重新选择</string>
     <string name="backup_today">今天 %1$s</string>
+    <string name="backup_switch">每天创建副本</string>
+    <string name="backup_switch_on">每天一次，保留最近 3 份</string>
+    <string name="backup_switch_off">已关闭。不再创建新副本</string>
+    <string name="backup_off_title">关闭自动副本？</string>
+    <string name="backup_off_message">启动器内部和你的文件夹中都不会再创建新副本。如果启动器数据损坏，将无法恢复最新的主屏幕。\n\n旧副本会保留。重置或恢复之前，启动器仍会保存一份副本，以便撤销。</string>
+    <string name="backup_off_yes">关闭</string>
+    <string name="backup_off_keep">保持开启</string>
+    <string name="backup_inside_old">旧副本 · 最近 %1$s</string>
+    <string name="backup_inside_old_note">如果数据损坏，主屏幕会恢复到那一天的样子。</string>
+    <string name="backup_inside_delete">删除副本</string>
+    <string name="backup_delete_title">删除旧副本？</string>
+    <string name="backup_delete_message">启动器内部的副本将被永久删除。你文件夹中的文件会保留。</string>
+    <string name="backup_folder_paused">%1$s · 已暂停</string>
+    <string name="backup_folder_paused_note">不再写入新文件，旧文件保留在文件夹中。开启副本后会继续保存。</string>
 </resources>

@@ -1398,9 +1398,9 @@
     <string name="wallpaper_hide_panel">Masquer le panneau</string>
     <string name="wallpaper_show_panel">Afficher le panneau</string>
     <string name="backup_inside_title">Dans le launcher</string>
-    <string name="backup_inside_on">Toujours activée · %1$s</string>
-    <string name="backup_inside_none">Toujours activée · aucune copie</string>
-    <string name="backup_inside_note">Une fois par jour, les 3 dernières sont gardées. Le launcher restaure lui-même l’écran d’accueil à partir de cette copie. Elle est perdue si vous désinstallez le launcher.</string>
+    <string name="backup_inside_on">Dernière : %1$s</string>
+    <string name="backup_inside_none">Aucune copie pour l’instant</string>
+    <string name="backup_inside_note">Le launcher restaure lui-même l’écran d’accueil à partir de cette copie. Elle est perdue si vous désinstallez le launcher.</string>
     <string name="backup_inside_show">Afficher les copies</string>
     <string name="backup_folder_mine">Mon dossier</string>
     <string name="backup_folder_off_note">Une deuxième copie des mêmes fichiers dans votre dossier. Elle reste si vous désinstallez le launcher. Les fichiers ne sont pas chiffrés.</string>
@@ -1410,4 +1410,18 @@
     <string name="backup_folder_turn_off">Désactiver</string>
     <string name="backup_folder_again">Choisir à nouveau</string>
     <string name="backup_today">aujourd’hui, %1$s</string>
+    <string name="backup_switch">Faire une copie chaque jour</string>
+    <string name="backup_switch_on">Une fois par jour, les 3 dernières sont gardées</string>
+    <string name="backup_switch_off">Désactivé. Aucune nouvelle copie</string>
+    <string name="backup_off_title">Désactiver les copies automatiques ?</string>
+    <string name="backup_off_message">Plus aucune copie ne sera faite, ni dans le launcher ni dans votre dossier. Si les données du launcher sont endommagées, l’écran d’accueil le plus récent ne pourra pas être récupéré.\n\nLes anciennes copies restent. Avant une réinitialisation ou une restauration, le launcher enregistre quand même une copie pour pouvoir l’annuler.</string>
+    <string name="backup_off_yes">Désactiver</string>
+    <string name="backup_off_keep">Conserver</string>
+    <string name="backup_inside_old">Anciennes copies · dernière %1$s</string>
+    <string name="backup_inside_old_note">Si les données sont endommagées, l’écran d’accueil revient tel qu’il était ce jour-là.</string>
+    <string name="backup_inside_delete">Supprimer les copies</string>
+    <string name="backup_delete_title">Supprimer les anciennes copies ?</string>
+    <string name="backup_delete_message">Les copies dans le launcher seront supprimées définitivement. Les fichiers de votre dossier restent.</string>
+    <string name="backup_folder_paused">%1$s · en pause</string>
+    <string name="backup_folder_paused_note">Aucun nouveau fichier n’est écrit, les anciens restent dans le dossier. Activez les copies et l’enregistrement reprendra.</string>
 </resources>

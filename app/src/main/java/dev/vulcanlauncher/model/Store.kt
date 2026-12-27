@@ -983,6 +983,17 @@ class Store(private val context: Context) {
 
     fun putObj(key: String, o: JSONObject) = edit { data.putString(key, o.toString()) }
 
+    /**
+     * Whether a backup is made every day, inside the launcher and in [backupFolder]. Off, the kept ones stay to restore
+     * from, and [replace] still saves what a restore or a reset is about to replace: nothing else could undo those.
+     */
+    var dailyBackups: Boolean
+        get() = data.getString(DAILY_BACKUPS_OFF, null) == null
+        set(on) = edit { data.putData(DAILY_BACKUPS_OFF, if (on) null else "1") }
+
+    /** Deletes the automatic backups inside the launcher; the files in [backupFolder] are the user's and stay. */
+    fun deleteAutoBackups() = synchronized(SAVED_LOCK) { autoBackups.forEach { it.delete() } }
+
     /** The folder (a document tree the user picked) the automatic backups are also written to, or null (#256). */
     val backupFolder: String?
         get() = data.getString(BACKUP_FOLDER, null)
@@ -1030,7 +1041,7 @@ class Store(private val context: Context) {
     /**
      * Writes the automatic backups into [backupFolder] too, under their own names, when its copies are the older: the
      * phone's file backup or a sync app then takes them off the device, where a reset or a lost phone can't reach.
-     * Gives how many it wrote (0: no folder, nothing newer, or no backup yet), or null when the folder couldn't be
+     * Gives how many it wrote (0: no folder, nothing newer, no backup yet, or [dailyBackups] off), or null when the folder couldn't be
      * written (it is gone, or its access was taken back); the next call tries again. The backups are read under the
      * saved-state lock and written to the folder outside it, so its I/O never holds up an edit.
      */
@@ -1039,7 +1050,7 @@ class Store(private val context: Context) {
             val started = System.currentTimeMillis()
             val (folder, copies) =
                 synchronized(SAVED_LOCK) {
-                    val folder = backupFolder ?: return 0
+                    val folder = backupFolder?.takeIf { dailyBackups } ?: return 0
                     val files = autoBackups.filter { it.exists() }
                     if (files.isEmpty() || backupFolderSaved >= files[0].lastModified()) return 0
                     folder to files.map { it.name to it.readBytes() }
@@ -1404,6 +1415,9 @@ const val BACKUP_FOLDER_NAME = "backupFolderName"
 const val BACKUP_FOLDER_SAVED = "backupFolderSaved"
 const val BACKUP_FOLDER_LAST = "backupFolderLast"
 
+/** data key: no backup is made by itself every day ([Store.dailyBackups]). A choice for this phone, not for a backup. */
+const val DAILY_BACKUPS_OFF = "dailyBackupsOff"
+
 /** data keys of the folder the automatic backups also go to: access this phone was given, so never in a backup. */
 val BACKUP_FOLDER_KEYS = setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED, BACKUP_FOLDER_LAST)
 
@@ -1449,7 +1463,7 @@ val PASSING_STATE =
         SKIPPED_WIDGETS,
         REPIN_SHORTCUTS,
         dev.vulcanlauncher.L10n.PREF_LANGUAGE,
-    ) + BACKUP_FOLDER_KEYS
+    ) + BACKUP_FOLDER_KEYS + DAILY_BACKUPS_OFF
 
 /** Legacy v0.35 Vulcan Card keys ignored on export and restore now that Cards live in a separate app. */
 private val LEGACY_CARD_DATA_KEYS = setOf("cards", "cardParams", "cardState")
@@ -1521,13 +1535,13 @@ val KEPT_ON_RESET = mapOf("looks" to setOf("clockHiddenByUs"), "data" to setOf(d
 
 /**
  * What a full restore leaves as it was: [KEPT_ON_RESET], the widget replacing the search bar, bound here, and the
- * folder the automatic backups also go to. Any prior [dev.vulcanlauncher.home.HAND_OFF] targeted the replaced layout
+ * folder the automatic backups also go to, or that none are made. Any prior [dev.vulcanlauncher.home.HAND_OFF] targeted the replaced layout
  * and is cleared along with other [PASSING_STATE].
  */
 val KEPT_ON_RESTORE =
     mapOf(
         "looks" to setOf("clockHiddenByUs"),
-        "data" to setOf(dev.vulcanlauncher.L10n.PREF_LANGUAGE, "searchWidgetId") + BACKUP_FOLDER_KEYS,
+        "data" to setOf(dev.vulcanlauncher.L10n.PREF_LANGUAGE, "searchWidgetId") + BACKUP_FOLDER_KEYS + DAILY_BACKUPS_OFF,
     )
 
 /**

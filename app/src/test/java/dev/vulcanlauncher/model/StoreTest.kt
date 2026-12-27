@@ -714,6 +714,9 @@ class StoreTest {
         assertTrue(PASSING_STATE.containsAll(BACKUP_FOLDER_KEYS))
         assertFalse(restoredKey("data", BACKUP_FOLDER))
         assertTrue(KEPT_ON_RESTORE.getValue("data").containsAll(BACKUP_FOLDER_KEYS))
+        // Nor does another phone's backup switch this one's daily copies on or off.
+        assertFalse(restoredKey("data", DAILY_BACKUPS_OFF))
+        assertTrue(DAILY_BACKUPS_OFF in KEPT_ON_RESTORE.getValue("data"))
     }
 
     @Test

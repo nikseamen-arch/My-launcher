@@ -1496,9 +1496,9 @@
     <string name="wallpaper_hide_panel">Ukryj panel</string>
     <string name="wallpaper_show_panel">Pokaż panel</string>
     <string name="backup_inside_title">W launcherze</string>
-    <string name="backup_inside_on">Zawsze włączone · %1$s</string>
-    <string name="backup_inside_none">Zawsze włączone · brak kopii</string>
-    <string name="backup_inside_note">Raz dziennie, zachowywane są 3 ostatnie. Z tej kopii launcher sam przywraca ekran główny. Zniknie po odinstalowaniu launchera.</string>
+    <string name="backup_inside_on">Ostatnia: %1$s</string>
+    <string name="backup_inside_none">Brak kopii</string>
+    <string name="backup_inside_note">Z tej kopii launcher sam przywraca ekran główny. Zniknie po odinstalowaniu launchera.</string>
     <string name="backup_inside_show">Pokaż kopie</string>
     <string name="backup_folder_mine">Mój folder</string>
     <string name="backup_folder_off_note">Druga kopia tych samych plików w twoim folderze. Zostanie po odinstalowaniu launchera. Pliki nie są zaszyfrowane.</string>
@@ -1508,4 +1508,18 @@
     <string name="backup_folder_turn_off">Wyłącz</string>
     <string name="backup_folder_again">Wybierz ponownie</string>
     <string name="backup_today">dzisiaj, %1$s</string>
+    <string name="backup_switch">Twórz kopię codziennie</string>
+    <string name="backup_switch_on">Raz dziennie, zachowywane są 3 ostatnie</string>
+    <string name="backup_switch_off">Wyłączone. Nowe kopie nie powstają</string>
+    <string name="backup_off_title">Wyłączyć automatyczne kopie?</string>
+    <string name="backup_off_message">Nowe kopie nie będą powstawać ani w launcherze, ani w twoim folderze. Jeśli dane launchera ulegną uszkodzeniu, najnowszego ekranu głównego nie da się odzyskać.\n\nStare kopie zostaną. Przed resetem lub przywróceniem launcher i tak zapisze jedną kopię, aby można było to cofnąć.</string>
+    <string name="backup_off_yes">Wyłącz</string>
+    <string name="backup_off_keep">Zostaw</string>
+    <string name="backup_inside_old">Stare kopie · ostatnia %1$s</string>
+    <string name="backup_inside_old_note">Jeśli dane ulegną uszkodzeniu, ekran główny wróci do stanu z tamtego dnia.</string>
+    <string name="backup_inside_delete">Usuń kopie</string>
+    <string name="backup_delete_title">Usunąć stare kopie?</string>
+    <string name="backup_delete_message">Kopie w launcherze zostaną trwale usunięte. Pliki w twoim folderze zostaną.</string>
+    <string name="backup_folder_paused">%1$s · wstrzymano</string>
+    <string name="backup_folder_paused_note">Nowe pliki nie są zapisywane, stare zostają w folderze. Włącz kopie, a zapis będzie kontynuowany.</string>
 </resources>

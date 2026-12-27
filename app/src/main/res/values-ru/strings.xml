@@ -1812,9 +1812,9 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wallpaper_hide_panel">Скрыть панель</string>
     <string name="wallpaper_show_panel">Показать панель</string>
     <string name="backup_inside_title">Внутри лаунчера</string>
-    <string name="backup_inside_on">Всегда включено · %1$s</string>
-    <string name="backup_inside_none">Всегда включено · копий пока нет</string>
-    <string name="backup_inside_note">Раз в день, хранятся 3 последние. По этой копии лаунчер сам восстанавливает рабочий стол. Пропадёт, если удалить лаунчер.</string>
+    <string name="backup_inside_on">Последняя: %1$s</string>
+    <string name="backup_inside_none">Копий пока нет</string>
+    <string name="backup_inside_note">По этой копии лаунчер сам восстанавливает рабочий стол. Пропадёт, если удалить лаунчер.</string>
     <string name="backup_inside_show">Показать копии</string>
     <string name="backup_folder_mine">Моя папка</string>
     <string name="backup_folder_off_note">Вторая копия тех же файлов в вашей папке. Останется, если удалить лаунчер. Файлы не зашифрованы.</string>
@@ -1824,4 +1824,18 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="backup_folder_turn_off">Отключить</string>
     <string name="backup_folder_again">Выбрать снова</string>
     <string name="backup_today">сегодня, %1$s</string>
+    <string name="backup_switch">Делать копии каждый день</string>
+    <string name="backup_switch_on">Раз в день, хранятся 3 последние</string>
+    <string name="backup_switch_off">Выключено. Новые копии не делаются</string>
+    <string name="backup_off_title">Выключить автокопии?</string>
+    <string name="backup_off_message">Новые копии не будут появляться ни внутри лаунчера, ни в вашей папке. Если данные лаунчера повредятся, свежего стола вернуть не получится.\n\nСтарые копии останутся. Перед сбросом и восстановлением лаунчер всё равно сохранит одну копию, чтобы их можно было отменить.</string>
+    <string name="backup_off_yes">Выключить</string>
+    <string name="backup_off_keep">Оставить</string>
+    <string name="backup_inside_old">Старые копии · последняя %1$s</string>
+    <string name="backup_inside_old_note">При повреждении данных лаунчер вернёт стол таким, каким он был в тот день.</string>
+    <string name="backup_inside_delete">Удалить копии</string>
+    <string name="backup_delete_title">Удалить старые копии?</string>
+    <string name="backup_delete_message">Копии внутри лаунчера удалятся навсегда. Файлы в вашей папке останутся.</string>
+    <string name="backup_folder_paused">%1$s · приостановлено</string>
+    <string name="backup_folder_paused_note">Новые файлы не пишутся, старые остались в папке. Включите копии, и запись продолжится.</string>
 </resources>

@@ -1406,9 +1406,9 @@
     <string name="wallpaper_hide_panel">Ocultar painel</string>
     <string name="wallpaper_show_panel">Mostrar painel</string>
     <string name="backup_inside_title">Dentro do launcher</string>
-    <string name="backup_inside_on">Sempre ativa · %1$s</string>
-    <string name="backup_inside_none">Sempre ativa · ainda sem cópias</string>
-    <string name="backup_inside_note">Uma vez por dia, as 3 últimas são mantidas. Com esta cópia o launcher restaura a tela inicial sozinho. Ela se perde se você desinstalar o launcher.</string>
+    <string name="backup_inside_on">Última: %1$s</string>
+    <string name="backup_inside_none">Ainda sem cópias</string>
+    <string name="backup_inside_note">Com esta cópia o launcher restaura a tela inicial sozinho. Ela se perde se você desinstalar o launcher.</string>
     <string name="backup_inside_show">Mostrar cópias</string>
     <string name="backup_folder_mine">Minha pasta</string>
     <string name="backup_folder_off_note">Uma segunda cópia dos mesmos arquivos na sua pasta. Ela permanece se você desinstalar o launcher. Os arquivos não são criptografados.</string>
@@ -1418,4 +1418,18 @@
     <string name="backup_folder_turn_off">Desativar</string>
     <string name="backup_folder_again">Escolher de novo</string>
     <string name="backup_today">hoje, %1$s</string>
+    <string name="backup_switch">Fazer uma cópia todo dia</string>
+    <string name="backup_switch_on">Uma vez por dia, as 3 últimas são mantidas</string>
+    <string name="backup_switch_off">Desativado. Nenhuma cópia nova é feita</string>
+    <string name="backup_off_title">Desativar as cópias automáticas?</string>
+    <string name="backup_off_message">Nenhuma cópia nova será feita, nem dentro do launcher nem na sua pasta. Se os dados do launcher forem danificados, não será possível recuperar a tela inicial mais recente.\n\nAs cópias antigas ficam. Antes de redefinir ou restaurar, o launcher ainda salva uma cópia para que você possa desfazer.</string>
+    <string name="backup_off_yes">Desativar</string>
+    <string name="backup_off_keep">Manter</string>
+    <string name="backup_inside_old">Cópias antigas · última %1$s</string>
+    <string name="backup_inside_old_note">Se os dados forem danificados, a tela inicial volta a ser como era naquele dia.</string>
+    <string name="backup_inside_delete">Excluir cópias</string>
+    <string name="backup_delete_title">Excluir as cópias antigas?</string>
+    <string name="backup_delete_message">As cópias dentro do launcher serão excluídas para sempre. Os arquivos na sua pasta ficam.</string>
+    <string name="backup_folder_paused">%1$s · em pausa</string>
+    <string name="backup_folder_paused_note">Nenhum arquivo novo é gravado, os antigos ficam na pasta. Ative as cópias e a gravação continua.</string>
 </resources>

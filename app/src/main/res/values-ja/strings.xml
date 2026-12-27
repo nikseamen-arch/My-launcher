@@ -1405,9 +1405,9 @@
     <string name="wallpaper_hide_panel">パネルを隠す</string>
     <string name="wallpaper_show_panel">パネルを表示</string>
     <string name="backup_inside_title">ランチャー内</string>
-    <string name="backup_inside_on">常にオン · %1$s</string>
-    <string name="backup_inside_none">常にオン · コピーはまだありません</string>
-    <string name="backup_inside_note">1日1回、最新の3件を保存します。ランチャーはこのコピーからホーム画面を自動で復元します。ランチャーをアンインストールすると失われます。</string>
+    <string name="backup_inside_on">最新: %1$s</string>
+    <string name="backup_inside_none">コピーはまだありません</string>
+    <string name="backup_inside_note">ランチャーはこのコピーからホーム画面を自動で復元します。ランチャーをアンインストールすると失われます。</string>
     <string name="backup_inside_show">コピーを表示</string>
     <string name="backup_folder_mine">自分のフォルダ</string>
     <string name="backup_folder_off_note">同じファイルの2つ目のコピーを自分のフォルダに保存します。ランチャーをアンインストールしても残ります。ファイルは暗号化されません。</string>
@@ -1417,4 +1417,18 @@
     <string name="backup_folder_turn_off">オフにする</string>
     <string name="backup_folder_again">選び直す</string>
     <string name="backup_today">今日 %1$s</string>
+    <string name="backup_switch">毎日コピーを作成</string>
+    <string name="backup_switch_on">1日1回、最新の3件を保存</string>
+    <string name="backup_switch_off">オフ。新しいコピーは作成されません</string>
+    <string name="backup_off_title">自動コピーをオフにしますか？</string>
+    <string name="backup_off_message">ランチャー内にも自分のフォルダにも新しいコピーは作成されません。ランチャーのデータが壊れた場合、最新のホーム画面は復元できません。\n\n古いコピーは残ります。リセットや復元の前には、取り消せるようにコピーを1件保存します。</string>
+    <string name="backup_off_yes">オフにする</string>
+    <string name="backup_off_keep">オンのまま</string>
+    <string name="backup_inside_old">古いコピー · 最新 %1$s</string>
+    <string name="backup_inside_old_note">データが壊れた場合、ホーム画面はその日の状態に戻ります。</string>
+    <string name="backup_inside_delete">コピーを削除</string>
+    <string name="backup_delete_title">古いコピーを削除しますか？</string>
+    <string name="backup_delete_message">ランチャー内のコピーは完全に削除されます。自分のフォルダのファイルは残ります。</string>
+    <string name="backup_folder_paused">%1$s · 一時停止中</string>
+    <string name="backup_folder_paused_note">新しいファイルは書き込まれず、古いファイルはフォルダに残ります。コピーをオンにすると保存を再開します。</string>
 </resources>
