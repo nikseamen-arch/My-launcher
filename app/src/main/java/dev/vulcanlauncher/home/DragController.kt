@@ -259,17 +259,20 @@ class DragController(private val a: MainActivity) {
                 dragSource = null
                 if (src != null && !dragMoved && src.isAttachedToWindow && a.homeMenus.menu == null)
                     a.homeMenus.showPopup(src, payload)
+                if (!dragMoved) a.later { showHandles(payload) }
             }
             MotionEvent.ACTION_CANCEL,
             MotionEvent.ACTION_DOWN -> {
-                // A widget held and let go shows its resize handles beside the menu, as One UI does.
-                val held = dragPayload as? Item
-                if (ev.actionMasked == MotionEvent.ACTION_UP && held?.isBlock == true && !a.touchExploring)
-                    a.later { if (a.homeMenus.menu != null) a.widgetFlow.resizeWidget(held) }
                 pending = null
                 dragSource = null
             }
         }
+    }
+
+    /** A widget held and let go shows its resize handles beside the menu, as One UI does. */
+    private fun showHandles(payload: Any?) {
+        val held = payload as? Item ?: return
+        if (held.isBlock && !a.touchExploring && a.homeMenus.menu != null) a.widgetFlow.resizeWidget(held)
     }
 
     private fun lift(v: View, payload: Any, touch: Point) {
@@ -652,6 +655,8 @@ class DragController(private val a: MainActivity) {
             a.sizeDock()
             if (!moved && src.isAttachedToWindow) {
                 if (a.homeMenus.menu == null) a.homeMenus.showPopup(src, payload)
+                // The finger shifted enough to lift the widget, not enough to move it: still a hold.
+                showHandles(payload)
             } else {
                 if (!rendered) a.render()
                 settleDragPages()
