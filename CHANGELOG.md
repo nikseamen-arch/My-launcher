@@ -2,6 +2,10 @@
 
 Основа: Vulcan Launcher 0.37.1.
 
+## 2026-12-27
+
+- The widget list leaves out widgets whose app asks to be hidden from it (three old sizes of Clock and weather showed as bare icons). Not checked on a device.
+
 ## 2026-12-26
 
 - WiFi Traffic warnings (heavy background use, forgotten Starlink session) and its question before connecting show as cards in the theme of home (needs WiFi Traffic 1.20.1); a card goes away when its warning is over and replaces the notification (1.20.2). Not checked on a device.

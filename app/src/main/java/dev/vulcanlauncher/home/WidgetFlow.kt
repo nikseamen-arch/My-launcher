@@ -361,12 +361,15 @@ class WidgetFlow(private val a: MainActivity) {
 
     /**
      * Every profile's widget providers: installedProviders lists only this user's, which leaves work-profile widgets
-     * out.
+     * out. Without those their app asks to keep out of lists (sizes kept only for widgets already placed).
      */
     private fun providers(): List<AppWidgetProviderInfo> =
-        a.launcherApps.profiles.flatMap { u ->
-            runCatching { a.awm.getInstalledProvidersForProfile(u) }.getOrDefault(emptyList())
-        }
+        a.launcherApps.profiles
+            .flatMap { u -> runCatching { a.awm.getInstalledProvidersForProfile(u) }.getOrDefault(emptyList()) }
+            .filterNot {
+                Build.VERSION.SDK_INT >= 28 &&
+                    it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER != 0
+            }
 
     /** Apps that have widgets, as "package serial", for the app menu; listed again when the app list is reloaded. */
     private var withWidgets: Pair<Map<String, App>, Set<String>>? = null
