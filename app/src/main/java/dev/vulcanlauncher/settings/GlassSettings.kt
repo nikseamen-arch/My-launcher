@@ -2,7 +2,9 @@ package dev.vulcanlauncher.settings
 
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
@@ -55,6 +57,13 @@ fun SettingsActivity.glassWindow() {
     window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     window.statusBarColor = Color.TRANSPARENT
     window.navigationBarColor = Color.TRANSPARENT
+    val picture = home.settingsBackdrop()
+    if (picture != null) {
+        root.semBlur(0, 0, 0f)
+        val drawn = BitmapDrawable(resources, picture).apply { isFilterBitmap = true }
+        root.background = LayerDrawable(arrayOf(drawn, ColorDrawable(style.pageTint(true))))
+        return
+    }
     val tint = style.pageTint(home.viewBlur)
     root.background = ColorDrawable(tint)
     if (home.viewBlur) root.semBlur((style.blur * dp).toInt(), tint, 0f)

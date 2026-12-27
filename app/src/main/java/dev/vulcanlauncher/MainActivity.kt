@@ -168,6 +168,7 @@ import dev.vulcanlauncher.model.removePackage
 import dev.vulcanlauncher.model.savesNow
 import dev.vulcanlauncher.model.searchUrl
 import dev.vulcanlauncher.settings.saveGroups
+import dev.vulcanlauncher.settings.warmBackdrop
 import dev.vulcanlauncher.ui.GlassBox
 import dev.vulcanlauncher.ui.blend
 import dev.vulcanlauncher.ui.glass
@@ -1803,6 +1804,7 @@ class MainActivity : VulcanActivity() {
         // A copy opened from another launcher before Vulcan became the default one.
         if (handOffToHome()) return
         handOffs.expire() // after onActivityResult, which a restarted home gets before this
+        later(1500) { warmBackdrop() }
         val firstResume = !coldResumed
         coldResumed = true
         if (!firstResume) (root as? HomeRoot)?.checkDefaultHome()
