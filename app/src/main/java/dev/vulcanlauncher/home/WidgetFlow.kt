@@ -26,12 +26,14 @@ import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Profile
 import dev.vulcanlauncher.model.fillSlot
+import dev.vulcanlauncher.model.fine
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.itemsFromJson
 import dev.vulcanlauncher.model.itemsToJson
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.matchScore
 import dev.vulcanlauncher.model.restoredWidgets
+import dev.vulcanlauncher.model.sameSize
 import dev.vulcanlauncher.model.spots
 import dev.vulcanlauncher.model.withWidgets
 import dev.vulcanlauncher.ui.legend
@@ -55,6 +57,9 @@ enum class WidgetTarget(val key: String) {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: HOME
     }
 }
+
+/** Whether ([x], [y]), in its parent, is on this view. */
+private fun View.within(x: Float, y: Float) = x >= left && x < right && y >= top && y < bottom
 
 const val SEARCH_WIDGET_ID = "searchWidgetId"
 
@@ -341,7 +346,12 @@ class WidgetFlow(private val a: MainActivity) {
         return cell
             .viewAt(fx, fy, ignore = a.views[moving])
             ?.let { a.viewItems[it] }
-            ?.takeIf { it != moving && it.isWidget && it.w == w && it.h == h }
+            ?.takeIf {
+                if (it == moving || !it.isWidget) false
+                else if (it.free == null || moving.free == null || isDock(moving.page)) it.w == w && it.h == h
+                // Sizes of their own: about as large, and the finger is on the widget itself, not just in its cells.
+                else it.fine.sameSize(moving.fine) && a.views[it]?.let { v -> v.within(px, py) } == true
+            }
     }
 
     /** Takes the shown widget out of its stack to the first free spot (this page first), as a widget of its own. */

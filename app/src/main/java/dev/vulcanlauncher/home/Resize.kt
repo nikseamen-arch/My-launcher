@@ -226,8 +226,8 @@ class ResizeFrame(
     }
 
     /**
-     * [drag] on home: the widget is as large as the frame, whatever the cells. An edge catches lightly on the cells'
-     * lines and on other widgets' edges, so two are easily made even, and stops at what is in its way.
+     * [drag] on home: the widget is as large as the frame, whatever the cells. An edge catches lightly on the
+     * edge of the page and on other widgets' edges, so two are easily made even, and stops at what is in its way.
      */
     private fun dragLoose(side: Int, at: Float, grid: RectF, ox: Float, oy: Float) {
         val rc = rect()
@@ -244,8 +244,7 @@ class ResizeFrame(
                     if (across) it.top < rc.bottom - 1f && it.bottom > rc.top + 1f
                     else it.left < rc.right - 1f && it.right > rc.left + 1f
                 }
-        val cells =
-            if (across) (0..cell.cols).map { ox + it * cell.cellW } else (0..cell.rows).map { oy + it * cell.cellH }
+        val page = if (across) listOf(grid.left, grid.right) else listOf(grid.top, grid.bottom)
         val edges = rects.flatMap { if (across) listOf(it.left, it.right) else listOf(it.top, it.bottom) }
         fun stop(from: Float, forward: Boolean) =
             edgeStop(
@@ -260,7 +259,7 @@ class ResizeFrame(
                         else -> it.top
                     }
                 },
-                cells + edges,
+                page + edges,
                 PULL_DP * a.dp,
             )
         when (side) {
@@ -422,7 +421,7 @@ class ResizeFrame(
 private const val MIN_DP = 40
 
 /** How near an edge catches on a line, in dp. */
-private const val PULL_DP = 4
+internal const val PULL_DP = 6
 
 private const val LEFT = 0
 private const val TOP = 1

@@ -7,6 +7,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.view.DragEvent
@@ -24,12 +25,16 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SPRING_SCALE
 import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.Box
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.MAX_PAGES
 import dev.vulcanlauncher.model.Motion
+import dev.vulcanlauncher.model.clearedFor
 import dev.vulcanlauncher.model.isDock
+import dev.vulcanlauncher.model.looseSpot
 import dev.vulcanlauncher.model.name
+import dev.vulcanlauncher.model.placed
 import dev.vulcanlauncher.model.stacked
 import dev.vulcanlauncher.model.withWidgets
 import dev.vulcanlauncher.springScale
@@ -178,6 +183,8 @@ class DragController(private val a: MainActivity) {
     /** An app dragged over the app menu's folders: the menu stays until the finger reaches its top edge. */
     private var inDrawer = false
     private var dragStart: PointF? = null
+    /** Where in the dragged view the finger holds it. */
+    private val grip = PointF()
     var dragMoved = false
         private set
 
@@ -216,6 +223,7 @@ class DragController(private val a: MainActivity) {
                 (a.lastDown.x - at[0]).toInt().coerceIn(0, v.width),
                 (a.lastDown.y - at[1]).toInt().coerceIn(0, v.height),
             )
+        grip.set(touch.x.toFloat(), touch.y.toFloat())
         // The system drag waits for the finger to move (onTouch): started at the long-press itself, it held the main
         // thread 25–30 ms (performDrag) and sent a stream of pointer-icon calls, on every press that only wanted the
         // menu.
@@ -407,13 +415,19 @@ class DragController(private val a: MainActivity) {
                 a.folderFx.hover(cell, merge)
                 if (dock != null && merge == null) dockInsert.preview(cell, dock) else dockInsert.hold()
                 val stack = a.widgetFlow.stackTarget(cell, e.x, e.y, e.localState)
-                cell.landing =
-                    when {
-                        stack != null -> Rect(stack.x, stack.y, stack.x + stack.w, stack.y + stack.h)
-                        merge != null || !dragMoved -> null
-                        dock != null -> Rect(dock.x, 0, dock.x + 1, 1)
-                        else -> landing(cell, e.x, e.y, e.localState)
-                    }
+                val loose =
+                    if (stack == null && merge == null && dragMoved && isLoose(cell, e.localState))
+                        spotOf(cell, e.x, e.y, e.localState as Item)
+                    else null
+                if (loose != null) cell.land(loose)
+                else
+                    cell.landing =
+                        when {
+                            stack != null -> Rect(stack.x, stack.y, stack.x + stack.w, stack.y + stack.h)
+                            merge != null || !dragMoved || isLoose(cell, e.localState) -> null
+                            dock != null -> Rect(dock.x, 0, dock.x + 1, 1)
+                            else -> landing(cell, e.x, e.y, e.localState)
+                        }
             }
             DragEvent.ACTION_DRAG_EXITED -> {
                 dockInsert.reset()
@@ -995,6 +1009,57 @@ class DragController(private val a: MainActivity) {
     /** The payload as a home item, a drawer folder included. */
     private fun asItem(p: Any?) = if (p is Group) groupItem(p) else p as? Item
 
+    /** A widget moved on home, with a size of its own: it goes where it's let go, whatever the cells. */
+    private fun isLoose(cell: CellLayout, payload: Any?) =
+        payload is Item &&
+            payload.isBlock &&
+            payload.free != null &&
+            !isDock(payload.page) &&
+            !isDock(cell.page) &&
+            cell.cellW > 0 &&
+            cell.cellH > 0
+
+    /** Where the widget [moving], held at [grip], lands when let go at ([px], [py]) (px in [cell]); null: no room. */
+    private fun spotOf(cell: CellLayout, px: Float, py: Float, moving: Item): RectF? {
+        val size = cell.drawn(CellLayout.CellParams(moving.x, moving.y, moving.w, moving.h, moving.free))
+        val at = Box(px - grip.x, py - grip.y, px - grip.x + size.width(), py - grip.y + size.height())
+        val spot =
+            looseSpot(
+                at,
+                (cell.cols * cell.cellW).toFloat(),
+                (cell.rows * cell.cellH).toFloat(),
+                // Icons make room for it; other widgets don't.
+                cell.widgets(ignore = a.views[moving]).map { Box(it.left, it.top, it.right, it.bottom) },
+                PULL_DP * a.dp,
+                a.looks.on("widgetOverlap"),
+            ) ?: return null
+        return RectF(spot.l, spot.t, spot.r, spot.b)
+    }
+
+    /** [drop] of a widget that [isLoose]. */
+    private fun dropLoose(cell: CellLayout, px: Float, py: Float, moving: Item): Boolean {
+        val rest = a.detached(a.items, moving) ?: return false
+        val placed =
+            spotOf(cell, px, py, moving)?.let {
+                moving.copy(page = cell.page).placed(cell.toFine(it), cell.cols, cell.rows)
+            }
+        val cleared =
+            if (placed == null || a.looks.on("widgetOverlap")) rest
+            else clearedFor(placed, rest, cell.cols, cell.rows, a.sub)
+        if (placed == null || cleared == null) {
+            a.toast(R.string.no_room)
+            return false
+        }
+        dropped = true
+        val at = a.items.indexOf(moving) // its place in the drawing order
+        a.editLayout(redraw = false) {
+            it.copy(items = cleared.toMutableList().apply { add(if (at in 0..size) at else size, placed) })
+        }
+        a.root.tick()
+        a.render()
+        return true
+    }
+
     /** Where dropping [payload] at ([px], [py]) would place it (grid units), or null when it can't go there. */
     private fun landing(cell: CellLayout, px: Float, py: Float, payload: Any?): Rect? {
         val moving = asItem(payload)
@@ -1062,6 +1127,7 @@ class DragController(private val a: MainActivity) {
             a.render()
             return true
         }
+        if (isLoose(cell, payload)) return dropLoose(cell, px, py, payload as Item)
         val spot = if (dock != null) Rect(dock.x, 0, dock.x + 1, 1) else landing(cell, px, py, payload)
         if (spot == null) {
             a.toast(R.string.no_room)

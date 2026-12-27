@@ -255,11 +255,36 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
      */
     var landing: Rect? = null
         set(v) {
-            if (field == v) return
+            if (field == v && following == null) return
             field = v
-            outlines.lastOrNull()?.let { o -> if (o.r != v) o.fade(0f) }
-            if (v != null) outlines += Outline(Rect(v)).also { it.fade(1f) }
+            leave()
+            if (v != null)
+                outlines += Outline(RectF(cellRect(v.left, v.top, v.width(), v.height()))).also { it.fade(1f) }
         }
+
+    /** The outline of a widget that lands wherever it is let go, off the cells: it follows the drag. */
+    private var following: Outline? = null
+
+    /** Outlines [at] (px from this view's corner), where a widget would land, in place of [landing]. */
+    fun land(at: RectF) {
+        val o = following
+        if (o != null) {
+            o.at.set(at)
+            invalidate()
+            return
+        }
+        landing = null
+        following = Outline(RectF(at)).also {
+            outlines += it
+            it.fade(1f)
+        }
+    }
+
+    /** The outline shown now fades out. */
+    private fun leave() {
+        following = null
+        outlines.lastOrNull()?.fade(0f)
+    }
 
     var outlineColor = 0
     private val outlinePaint =
@@ -269,7 +294,7 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         }
     private val outlines = ArrayList<Outline>()
 
-    private inner class Outline(val r: Rect) {
+    private inner class Outline(val at: RectF) {
         var alpha = 0f
         private var anim: ValueAnimator? = null
 
@@ -313,7 +338,7 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         for (o in outlines) {
             outlinePaint.color = outlineColor and 0xFFFFFF or ((o.alpha * 255).toInt() shl 24)
             canvas.drawRoundRect(
-                cellRect(o.r.left, o.r.top, o.r.width(), o.r.height(), 6 * d),
+                RectF(o.at).apply { inset(6 * d, 6 * d) },
                 16 * d,
                 16 * d,
                 outlinePaint,
@@ -378,6 +403,15 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         val (start, end) = if (mirrored) r.right to r.left else r.left to r.right
         return Fine(across(start), down(r.top), across(end), down(r.bottom))
     }
+
+    /** The widgets other than [ignore], as drawn. */
+    fun widgets(ignore: View?): List<RectF> =
+        (0 until childCount)
+            .map(::getChildAt)
+            .filter { it !== ignore }
+            .map { it.layoutParams as CellParams }
+            .filter { it.free != null }
+            .map(::drawn)
 
     /** What a widget other than [ignore] may not cover: widgets as drawn, icons' cells less the room round an icon. */
     fun obstacles(ignore: View?): List<RectF> {
