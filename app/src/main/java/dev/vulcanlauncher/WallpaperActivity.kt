@@ -25,6 +25,7 @@ import dev.vulcanlauncher.home.HandOffs
 import dev.vulcanlauncher.home.REQ_WALLPAPER
 import dev.vulcanlauncher.home.launch
 import dev.vulcanlauncher.model.Crop
+import dev.vulcanlauncher.model.GlassStyle
 import dev.vulcanlauncher.model.MAX_ZOOM
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.moved
@@ -67,8 +68,8 @@ private const val ZOOM_STEPS = 100
 
 /**
  * A photo placed as the wallpaper of the screen that is open now: dragged, zoomed, set on home, the lock screen or both.
- * On a foldable the same photo is then offered for the other screen, which the phone need only be folded or unfolded for:
- * this activity stays through that.
+ * On a foldable each screen keeps its own: folding or unfolding the phone, which this activity stays through, brings up
+ * the wallpaper of the screen that opened. Only once a photo is set is the same one offered for the other screen.
  */
 class WallpaperActivity : VulcanActivity() {
     override val home
@@ -84,6 +85,14 @@ class WallpaperActivity : VulcanActivity() {
     private var onHome = true
     private var onLock = false
     private var inner = false
+    /** A photo as it is being placed. */
+    private data class Placing(val file: File, val crop: Crop, val saturation: Int)
+
+    /** What was being placed on the other screen, not set yet: there again once it opens. */
+    private var elsewhere: Placing? = null
+    /** Counts the photos asked for: only the last one read is shown. */
+    private var asked = 0
+    private var loading = false
     /** The screens set since the photo was picked. */
     private val placed = HashSet<Boolean>()
     /** The photo is set on this screen: the other one is offered. */
@@ -111,11 +120,13 @@ class WallpaperActivity : VulcanActivity() {
         setContentView(root)
         handOff = state?.getString("handOff")
         if (handOff != null) return // the picker's answer is on its way
+        load(own() ?: return pick())
+    }
+
+    /** The wallpaper set from here on the screen that is open now. */
+    private fun own(): Placing? {
         val spot = WallpaperSpot.of(lock = false, inner)
-        val stored = setPhoto(spot) ?: return pick()
-        crop = cropOf(spot)
-        saturation = saturationOf(spot)
-        load(stored)
+        return setPhoto(spot)?.let { Placing(it, cropOf(spot), saturationOf(spot)) }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -156,8 +167,9 @@ class WallpaperActivity : VulcanActivity() {
             if (photo == null) finish()
             return
         }
+        val to = pickedPhoto(inner)
         Thread {
-                val kept = runCatching { keepPicked(uri) }
+                val kept = runCatching { keepPicked(uri, to) }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (kept.isFailure) {
@@ -165,34 +177,40 @@ class WallpaperActivity : VulcanActivity() {
                         if (photo == null) finish()
                         return@runOnUiThread
                     }
-                    crop = Crop()
                     placed.clear()
                     ready = false
-                    load(pickedPhoto())
+                    load(Placing(to, Crop(), saturation))
                 }
             }
             .start()
     }
 
-    private fun load(from: File) {
+    private fun load(next: Placing) {
+        val turn = ++asked
+        loading = true
+        // Nothing to set until it is read: the photo of before must not go to this screen.
+        root.removeAllViews()
         Thread {
-                val read = runCatching { BitmapFactory.decodeFile(from.path) }.getOrNull()
+                val read = runCatching { BitmapFactory.decodeFile(next.file.path) }.getOrNull()
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isFinishing || isDestroyed || turn != asked) return@runOnUiThread
+                    loading = false
                     if (read == null) {
                         toast(R.string.wallpaper_failed)
-                        if (photo == null) pick()
+                        if (photo == null) pick() else build()
                         return@runOnUiThread
                     }
                     photo = read
-                    file = from
+                    file = next.file
+                    crop = next.crop
+                    saturation = next.saturation
                     build()
                 }
             }
             .start()
     }
 
-    // The phone was folded or unfolded, or turned: the same photo, for the screen that is open now.
+    // The phone was folded or unfolded, or turned.
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
         if (!hasRoot || MainActivity.running?.get()?.takeUnless { it.isDestroyed } == null) return finish()
@@ -200,10 +218,21 @@ class WallpaperActivity : VulcanActivity() {
         val now = onInnerScreen()
         if (now != inner) {
             inner = now
-            crop = Crop()
-            ready = false
+            return otherScreen()
         }
-        if (photo != null) build()
+        if (photo != null && !loading) build()
+    }
+
+    /** The other screen has opened: its own wallpaper, or the photo just set, which was offered for it. */
+    private fun otherScreen() {
+        val offered = ready || busy
+        val left = file?.takeIf { !offered && !loading }?.let { Placing(it, crop, saturation) }
+        val here = elsewhere
+        elsewhere = left
+        ready = false
+        if (photo == null && !loading) return // the picker is still to answer
+        val same = file?.let { Placing(it, Crop(), saturation) }
+        load((if (offered) same else here ?: own() ?: same) ?: return pick())
     }
 
     private fun build() {
@@ -265,7 +294,7 @@ class WallpaperActivity : VulcanActivity() {
     private fun switch(label: Int, flip: () -> Unit): View =
         FrameLayout(this).apply {
             background =
-                glass?.let { home.glassPaneOver(it, 20 * dp) } ?: rounded(m3.surfaceContainer, 20 * dp)
+                glass?.let { home.glassPaneOver(dense(it), 20 * dp) } ?: rounded(m3.surfaceContainer, 20 * dp)
             val press = {
                 flip()
                 fillPanel()
@@ -285,13 +314,16 @@ class WallpaperActivity : VulcanActivity() {
     private val accent
         get() = glass?.inkAccent ?: m3.primary
 
+    /** All but solid: home's own icons and labels are under it and must not mix with its words. */
+    private fun dense(style: GlassStyle) = style.copy(opacity = maxOf(style.opacity, 97))
+
     private fun card(): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val radius = (glass?.radius ?: 22) * dp
             // Over the photo itself, with no blur of its own: dense, for the words to read.
             background =
-                glass?.let { home.glassPaneOver(it, radius) } ?: rounded(m3.surfaceContainer, radius)
+                glass?.let { home.glassPaneOver(dense(it), radius) } ?: rounded(m3.surfaceContainer, radius)
             val pad = (16 * dp).toInt()
             setPadding(pad, pad, pad, pad)
             isClickable = true

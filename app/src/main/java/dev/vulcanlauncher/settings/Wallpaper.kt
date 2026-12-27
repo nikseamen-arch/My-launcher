@@ -49,8 +49,9 @@ private fun Context.photoOf(spot: WallpaperSpot) = File(filesDir, "wallpaper_${s
 /** What [spot], a home one, shows: the photo cropped to the screen, for weather to fall on. */
 private fun Context.shownOn(spot: WallpaperSpot) = File(filesDir, "wallpaper_${spot.key}_shown.jpg")
 
-/** A photo just picked, not set anywhere yet. */
-fun Context.pickedPhoto() = File(filesDir, "wallpaper_picked.jpg")
+/** A photo just picked for one of the screens, not set anywhere yet. */
+fun Context.pickedPhoto(inner: Boolean) =
+    File(filesDir, if (inner) "wallpaper_picked_inner.jpg" else "wallpaper_picked.jpg")
 
 /** Before each spot had its own: the one picture, set uncropped. */
 private fun Context.oldPicture() = File(filesDir, "wallpaper_source.jpg")
@@ -97,10 +98,10 @@ private fun outlineKey(inner: Boolean) = if (inner) "outline.inner" else "outlin
 /** Placing a photo as the wallpaper ([WallpaperActivity]). */
 fun SettingsActivity.chooseWallpaper() = startActivity(Intent(this, WallpaperActivity::class.java))
 
-/** [uri] turned upright, scaled to [MAX_SIDE] and saved as [pickedPhoto]. Off the main thread. */
-fun Context.keepPicked(uri: Uri) {
+/** [uri] turned upright, scaled to [MAX_SIDE] and saved in [to], a [pickedPhoto]. Off the main thread. */
+fun Context.keepPicked(uri: Uri, to: File) {
     val bitmap = decode(uri)
-    pickedPhoto().outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+    to.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
 }
 
 private fun Context.decode(uri: Uri): Bitmap {
