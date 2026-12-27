@@ -30,6 +30,15 @@ class CacheRuleTest {
             "drawer/DrawerSearch.kt:places" to "who answers each search kind; cleared once per drawer opening",
             "home/Badges.kt:icons" to
                 "a badge's face, by notification key and post time; dropped with the notification",
+            // My Launcher's own.
+            "drawer/Drawer.kt:folderTiles" to "view-local: which folder a tile shows now (weak keys)",
+            "home/NewsPage.kt:images" to "immutable input: a story's picture by its address",
+            "home/WidgetFlow.kt:sizeWaiting" to "view-local: a widget's size report still to be sent (weak keys)",
+            "home/WifiPage.kt:apps" to "the last answer for each period, shown until WiFi Traffic's new one replaces it",
+            "home/WifiPage.kt:icons" to "app icons on the Wi-Fi page by package, for this process",
+            "model/AppRepo.kt:plainIcons" to
+                "the dock's icons without glass, by app, custom icon and day; cleared on restyle and package events",
+            "settings/SmartAiClient.kt:opened" to "the AI's secrets by name once decrypted; dropped when one is saved",
             // Disk icons and what draws them.
             "icons/Icons.kt:mtimes" to "APK mtimes by path; cleared by every package event (AppCache.forget)",
             "icons/Icons.kt:fileStamps" to

@@ -1092,8 +1092,6 @@
     <string name="folder_keep_in_drawer_info">メインのアプリ一覧にも残します</string>
     <string name="folder_apps_only_folder">%1$s · フォルダ内のみ</string>
     <string name="suggest_folders">フォルダを提案</string>
-    <string name="suggest_title">提案されたフォルダ</string>
-    <string name="suggest_info">各アプリが申告する種類ごとにグループ化します。すでにフォルダに入っているアプリはそのままです。</string>
     <string name="create">作成</string>
     <string name="create_n">%d個作成</string>
     <string name="done">完了</string>
