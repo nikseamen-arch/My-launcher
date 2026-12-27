@@ -1103,8 +1103,8 @@ class Drawer(private val a: MainActivity) {
             imeAnimWired = true
             root.attachImeBottomAnimation({ restBottom }) { bottom ->
                 if (root.paddingBottom != bottom) {
-                    // With the padding, not at the end: the insets say "no keyboard" as it starts to leave, and the
-                    // rows were split anew over the room each frame left (folders shook on every close).
+                    // Along with the padding: the insets say "no keyboard" as soon as it starts to leave, and each
+                    // frame's room then set a new height for the folders, which shook.
                     keyboard = keyboardPart(bottom, restBottom)
                     root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, bottom)
                 }
