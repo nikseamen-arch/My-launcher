@@ -4,6 +4,7 @@
 
 ## 2026-12-27
 
+- Widget resize: a see-through widget no longer flashes in other shades; the old picture was laid over the new one and the two layers of glass darkened each other. Not checked on a device.
 - Widgets: the resize handles show again after a widget is held and let go (lost in the 0.37.3 merge), also when the finger shifts slightly during the hold. Not checked on a device.
 - News: a lamp by the title. Green: updated and the first 10 stories are ready to open; yellow: on its way, with a count; red: old or stopped, with the reason. A story opens as one retelling without the feed's line, and the whole text on a tap. Needs Premium News 1.12.0; the retelling needs its "Worker for the launcher". Not checked on a device.
 - Vulcan 0.37.2 and 0.37.3 merged: Android 17 widget taps, whole widget stacks restored from a backup, a failed widget no longer harms home, new Private Space apps stay off home, drawer centring and navigation bar, icons follow Samsung themes, better search, badges and import. Left out: rotation in place and corner resize, which would break the unfolded layout and our resize frame. Not checked on a device.

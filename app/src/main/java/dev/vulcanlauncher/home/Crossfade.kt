@@ -18,9 +18,11 @@ fun snapshot(v: View): Bitmap? {
 
 /**
  * Fades [old], a [snapshot] taken before [v]'s content changed, out over the new content, so it melts into place instead
- * of jumping. It stretches with [v], whatever size that now is.
+ * of jumping. It stretches with [v], whatever size that now is. Glass changes at once: two see-through layers over each
+ * other are darker than one, so each fade was a flash of another shade.
  */
 fun crossfadeFrom(v: View, old: Bitmap) {
+    if (seeThrough(alphaSamples(old))) return
     val d = BitmapDrawable(v.resources, old)
     d.setBounds(0, 0, v.width, v.height)
     v.overlay.add(d)
@@ -35,3 +37,16 @@ fun crossfadeFrom(v: View, old: Bitmap) {
         start()
     }
 }
+
+private const val SAMPLES = 8
+
+/** The opacity of [b] at points spread evenly over it, 0..255. */
+private fun alphaSamples(b: Bitmap): IntArray =
+    IntArray(SAMPLES * SAMPLES) { i ->
+        val x = (2 * (i % SAMPLES) + 1) * b.width / (2 * SAMPLES)
+        val y = (2 * (i / SAMPLES) + 1) * b.height / (2 * SAMPLES)
+        b.getPixel(x, y) ushr 24
+    }
+
+/** Whether a good part of what is drawn is glass, neither solid nor empty. */
+fun seeThrough(alphas: IntArray): Boolean = alphas.count { it in 16..239 } * 5 >= alphas.size
