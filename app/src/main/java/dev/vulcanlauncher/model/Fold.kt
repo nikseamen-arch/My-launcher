@@ -20,6 +20,11 @@ fun useInnerLayout(on: Boolean, foldable: Boolean, smallestWidthDp: Int) = on &&
 /** The unfolded grid is two folded ones side by side, so a widget keeps its size and the halves are equal. */
 fun innerCols(cols: Int) = cols * 2
 
+/** The folded screen's [items] as the unfolded one starts with them: in the same cells, on a grid twice as wide. */
+fun besideFolded(items: List<Item>): List<Item> = items.map { i ->
+    i.copy(free = i.free?.let { it.copy(cols = innerCols(it.cols)) })
+}
+
 /** The unfolded app drawer holds at least this many columns. */
 const val INNER_DRAWER_COLS = 7
 

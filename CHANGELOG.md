@@ -5,6 +5,7 @@
 ## 2026-12-27
 
 - Page dots: a tap on a dot opens its page, with a touch area larger than the dot (never over an icon or a widget); quick taps along the dots no longer count as a double tap, and a tap far from the dots does nothing. Also in the drawer's pages and in folders with pages. Not checked on a device.
+- Widgets on home are no longer tied to the grid: a new number of rows or columns leaves their size and place on the page, and a drag of the frame sets any size, not whole cells. An edge catches lightly on cell lines and other widgets' edges; icons a widget comes to cover move to a free cell. The dock still counts whole columns. Not checked on a device.
 - Widget resize: a see-through widget no longer flashes in other shades, and still melts into its new size instead of being squeezed or stretched to it: the old picture fades out as the new one fades in. Not checked on a device.
 - Widgets: the resize handles show again after a widget is held and let go (lost in the 0.37.3 merge), also when the finger shifts slightly during the hold. Not checked on a device.
 - News: a lamp by the title. Green: updated and the first 10 stories are ready to open; yellow: on its way, with a count; red: old or stopped, with the reason. A story opens as one retelling without the feed's line, and the whole text on a tap. Needs Premium News 1.12.0; the retelling needs its "Worker for the launcher". Not checked on a device.

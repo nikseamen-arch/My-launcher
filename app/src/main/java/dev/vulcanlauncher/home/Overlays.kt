@@ -143,7 +143,7 @@ fun MainActivity.showUndo(item: Item, finalize: () -> Unit) {
         val validPage = isDock(item.page) || item.page in 0 until pageLayout.pages
         val occupied =
             !validPage ||
-                items.any { it.page == item.page && overlaps(item.x, item.y, item.w, item.h, it.x, it.y, it.w, it.h) }
+                items.any { it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }
         if (occupied) {
             // A dock item counts whole dock columns: on home it takes sub-cells.
             val (w, h) = dropSpan(item, toDock = false, sub, looks.cols * sub, looks.rows * sub)

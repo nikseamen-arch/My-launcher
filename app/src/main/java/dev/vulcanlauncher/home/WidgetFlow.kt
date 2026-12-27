@@ -1105,7 +1105,7 @@ class WidgetFlow(private val a: MainActivity) {
                 val (w, h) = sizes[i]
                 val at = a.items.indexOf(item)
                 if (at < 0) return@setItems // gone while the list was open
-                a.replace(at, item.copy(w = w, h = h))
+                a.replace(at, item.copy(w = w, h = h, free = null))
             }
             .show()
     }

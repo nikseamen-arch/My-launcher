@@ -61,6 +61,8 @@ data class Item(
     /** A dock widget's size on home, in home cells, for when it goes back; 0 when it was never there. */
     val homeW: Int = 0,
     val homeH: Int = 0,
+    /** A home widget's own size, whatever the grid ([Free]); null for the cells as they are. */
+    val free: Free? = null,
 ) {
     val isWidget
         get() = widgetId != -1
@@ -124,6 +126,7 @@ fun Item.fillSlot(slot: Item, id: Int): Item? {
             tint = tint,
             homeW = homeW,
             homeH = homeH,
+            free = free,
         )
     val n = children.indexOfFirst(::adds).takeIf { it >= 0 && (isWidget || isWidgetSlot) } ?: return null
     val rest = children.filterIndexed { i, _ -> i != n }
@@ -138,12 +141,13 @@ fun Item.fillSlot(slot: Item, id: Int): Item? {
             w,
             h,
             widgetId = id,
-            children = listOf(copy(page = 0, x = 0, y = 0, w = 1, h = 1, children = emptyList())) + rest,
+            children = listOf(copy(page = 0, x = 0, y = 0, w = 1, h = 1, children = emptyList(), free = null)) + rest,
             pad = pad,
             tint = tint,
             own = added,
             homeW = homeW,
             homeH = homeH,
+            free = free,
         )
 }
 
@@ -182,6 +186,7 @@ fun Item.withWidgets(ids: List<Int>, known: List<Item> = children): Item? {
                 tint = s.tint,
                 homeW = homeW,
                 homeH = homeH,
+                free = free,
             )
         }
 }
@@ -259,6 +264,7 @@ fun Item.toJson(): JSONObject =
         .apply {
             own?.let { put("own", it.toJson()) }
             if (homeW > 0) put("homeW", homeW).put("homeH", homeH)
+            free?.let { put("free", JSONArray(listOf(it.cols, it.rows, it.l, it.t, it.r, it.b))) }
         }
 
 /**
@@ -296,6 +302,7 @@ fun wellFormed(i: Item): Item? {
         own = i.own?.let(::wellFormed),
         homeW = i.homeW.coerceIn(0, MAX_CELL),
         homeH = i.homeH.coerceIn(0, MAX_CELL),
+        free = if (off) null else checkedFree(i.free, i.w, i.h),
     )
 }
 
@@ -336,6 +343,11 @@ private fun itemFromJson(o: JSONObject, dropped: MutableList<String>? = null, na
         o.optJSONObject("own")?.let { runCatching { itemFromJson(it) }.getOrNull() },
         o.optInt("homeW"),
         o.optInt("homeH"),
+        // fallback: a size that can't be read is left out; the widget takes its cells' size
+        o.optJSONArray("free")?.let { f ->
+            runCatching { Free(f.getInt(0), f.getInt(1), f.getInt(2), f.getInt(3), f.getInt(4), f.getInt(5)) }
+                .getOrNull()
+        },
     )
 
 /** The items of [a], each [wellFormed]: one that can't be read is dropped, not the whole list. */
@@ -669,7 +681,12 @@ class Store(private val context: Context) {
     fun useInner(on: Boolean) {
         inner = on
         if (!on || prefs.contains("innerItems") || !prefs.contains("items")) return
-        val copy = asInner(prefs.all)
+        val copy =
+            asInner(prefs.all).mapValues { (k, v) ->
+                // fallback: a list that can't be read is copied as it is
+                if (k != "innerItems") v
+                else runCatching { itemsToJson(besideFolded(itemsFromJson(v as String))) }.getOrDefault(v)
+            }
         edit(sync = true) { file("layout").apply { copy.forEach { (k, v) -> putString(k, v as? String) } } }
     }
 

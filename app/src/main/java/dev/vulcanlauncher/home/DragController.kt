@@ -1015,7 +1015,8 @@ class DragController(private val a: MainActivity) {
         val x = (gx - w / 2f + 0.5f).toInt().coerceIn(0, maxOf(0, cell.cols - w))
         val y = (gy - h / 2f + 0.5f).toInt().coerceIn(0, maxOf(0, cell.rows - h))
         val overlap = a.looks.on("widgetOverlap") && moving?.isBlock == true
-        if (!overlap && !cell.isFree(x, y, w, h, ignore = moving?.let { a.views[it] })) {
+        val free = moving?.takeIf { !toDock && it.w == w && it.h == h }?.free
+        if (!overlap && !cell.isFree(x, y, w, h, ignore = moving?.let { a.views[it] }, free = free)) {
             val rest = a.detached(a.items, payload) ?: return null
             val step = if (toDock) 1 else a.sub
             if (solveReorder(rest, cell.page, cell.cols, cell.rows, x, y, w, h, step) == null) return null
@@ -1077,6 +1078,8 @@ class DragController(private val a: MainActivity) {
                 h = spot.height(),
                 homeW = if (docks) from.w else from.homeW,
                 homeH = if (docks) from.h else from.homeH,
+                // Moved on home, a widget keeps its own size.
+                free = from.free.takeIf { !isDock(cell.page) && from.w == spot.width() && from.h == spot.height() },
             )
         // Gone from where it came from (its app was removed, its folder changed) since the drag began: placing it would
         // make a second one.
@@ -1097,6 +1100,7 @@ class DragController(private val a: MainActivity) {
                         spot.width(),
                         spot.height(),
                         ignore = asItem(payload)?.let { a.views[it] },
+                        free = placed.free,
                     )
             ) {
                 val step = if (isDock(cell.page)) 1 else a.sub

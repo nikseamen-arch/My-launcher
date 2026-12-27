@@ -158,6 +158,7 @@ import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.keepWidgets
 import dev.vulcanlauncher.model.name
 import dev.vulcanlauncher.model.nightMode
+import dev.vulcanlauncher.model.onGrid
 import dev.vulcanlauncher.model.packDock
 import dev.vulcanlauncher.model.paddingOf
 import dev.vulcanlauncher.model.pinsByApp
@@ -2106,7 +2107,7 @@ class MainActivity : VulcanActivity() {
         l.copy(
             items =
                 fitItems(
-                    l.items,
+                    onGrid(l.items, looks.cols * sub, looks.rows * sub),
                     l.pages,
                     looks.cols * sub,
                     looks.rows * sub,
@@ -2131,9 +2132,17 @@ class MainActivity : VulcanActivity() {
         val next = store.edit {
             // Another activity (PinActivity, a restore) wrote since home last read it: the edit applies to what is
             // stored now, never to the copy held here.
-            val base = if (loadedRevision != Store.layoutRevision.get()) fit(store.load(sub)) else was
-            val n = edit(base).checked().let { if (store.inner) it.copy(items = packDock(it.items)) else it }
-            val saves = n != base && savesNow(automatic, store::layoutReadable)
+            val stored = if (loadedRevision != Store.layoutRevision.get()) store.load(sub) else null
+            val base = if (stored != null) fit(stored) else was
+            val n =
+                edit(base).checked().let { l ->
+                    val items = l.items.map { it.onGrid(looks.cols * sub, looks.rows * sub) }
+                    l.copy(items = if (store.inner) packDock(items) else items)
+                }
+            // Widgets with no size of their own yet get it now, on the grid they were put on: a later grid setting then
+            // leaves them as they are.
+            val adopts = stored != null && n.items.count { it.free != null } > stored.items.count { it.free != null }
+            val saves = (n != base || adopts) && savesNow(automatic, store::layoutReadable)
             if (saves) saveLayout(n, sub)
             // Under the lock, so nobody writes between: the commit bumps the revision once, for this save.
             loadedRevision = Store.layoutRevision.get() + if (saves) 1 else 0
@@ -2391,7 +2400,7 @@ class MainActivity : VulcanActivity() {
             (if (isDock(item.page)) dockPages.getOrNull(dockIndex(item.page)) else pages.getOrNull(item.page)) ?: return
         if (item.x + item.w > cell.cols || item.y + item.h > cell.rows) return // no room after a grid change
         val v = itemView(item, if (isDock(item.page)) dockStyle else home, badge) ?: return
-        v.layoutParams = CellLayout.CellParams(item.x, item.y, item.w, item.h)
+        v.layoutParams = CellLayout.CellParams(item.x, item.y, item.w, item.h, item.free)
         v.onHold { drag.startDrag(it, item) }
         accessibleActions(
             v,
