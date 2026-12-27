@@ -33,6 +33,7 @@ class CacheRuleTest {
             // My Launcher's own.
             "drawer/Drawer.kt:folderTiles" to "view-local: which folder a tile shows now (weak keys)",
             "home/NewsPage.kt:images" to "immutable input: a story's picture by its address",
+            "home/Crossfade.kt:fading" to "view-local: the fade a view is in; dropped when the fade ends",
             "home/WidgetFlow.kt:sizeWaiting" to "view-local: a widget's size report still to be sent (weak keys)",
             "home/WifiPage.kt:apps" to "the last answer for each period, shown until WiFi Traffic's new one replaces it",
             "home/WifiPage.kt:icons" to "app icons on the Wi-Fi page by package, for this process",
