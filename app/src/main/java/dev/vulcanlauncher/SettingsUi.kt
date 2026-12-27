@@ -25,7 +25,6 @@ import dev.vulcanlauncher.home.REQ_BACKUP_FOLDER
 import dev.vulcanlauncher.home.REQ_DOC
 import dev.vulcanlauncher.home.REQ_PERMISSION
 import dev.vulcanlauncher.home.REQ_RESTORE
-import dev.vulcanlauncher.home.REQ_WALLPAPER
 import dev.vulcanlauncher.home.backupIoWorker
 import dev.vulcanlauncher.home.granted
 import dev.vulcanlauncher.home.readForReviewAsync
@@ -162,7 +161,6 @@ import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
 import dev.vulcanlauncher.settings.visualCardGrid
-import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.settings.weatherPage
 import dev.vulcanlauncher.ui.CardPlace
 import dev.vulcanlauncher.ui.Toggle
@@ -479,7 +477,6 @@ class SettingsActivity : VulcanActivity() {
                     .onSuccess { toast(R.string.backup_saved) }
                     .onFailure { toast(R.string.backup_failed, it.message) }
             REQ_RESTORE -> confirmRestoreFile(uri)
-            REQ_WALLPAPER -> wallpaperPicked(uri)
             REQ_BACKUP_FOLDER ->
                 runCatching { store.setBackupFolder(uri) }
                     .onFailure { toast(R.string.backup_folder_failed) }

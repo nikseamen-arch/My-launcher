@@ -1370,4 +1370,13 @@
     <string name="wifi_sample_info">窗口将如此显示。按钮只会关闭示例。</string>
     <string name="wifi_sample_app">应用 %1$d</string>
     <string name="wifi_sample_connect">连接</string>
+    <string name="wallpaper_home">主屏幕</string>
+    <string name="wallpaper_lock">锁定屏幕</string>
+    <string name="wallpaper_cover">外屏</string>
+    <string name="wallpaper_inner">内屏</string>
+    <string name="wallpaper_zoom">大小</string>
+    <string name="wallpaper_cover_ready">外屏壁纸已设置</string>
+    <string name="wallpaper_inner_ready">内屏壁纸已设置</string>
+    <string name="wallpaper_unfold">展开手机，将这张照片放到内屏上</string>
+    <string name="wallpaper_fold">合上手机，将这张照片放到外屏上</string>
 </resources>

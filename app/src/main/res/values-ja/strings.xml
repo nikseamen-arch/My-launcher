@@ -1417,4 +1417,13 @@
     <string name="wifi_sample_info">ウィンドウはこのように表示されます。ボタンは例を閉じるだけです。</string>
     <string name="wifi_sample_app">アプリ %1$d</string>
     <string name="wifi_sample_connect">接続</string>
+    <string name="wallpaper_home">ホーム画面</string>
+    <string name="wallpaper_lock">ロック画面</string>
+    <string name="wallpaper_cover">カバー画面</string>
+    <string name="wallpaper_inner">メイン画面</string>
+    <string name="wallpaper_zoom">サイズ</string>
+    <string name="wallpaper_cover_ready">カバー画面の壁紙を設定しました</string>
+    <string name="wallpaper_inner_ready">メイン画面の壁紙を設定しました</string>
+    <string name="wallpaper_unfold">本体を開くと、この写真をメイン画面に配置できます</string>
+    <string name="wallpaper_fold">本体を閉じると、この写真をカバー画面に配置できます</string>
 </resources>

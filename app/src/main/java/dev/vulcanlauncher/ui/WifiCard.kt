@@ -80,7 +80,7 @@ fun VulcanActivity.wifiCard(
  * A button of the card in the theme's own fills, the brighter one when [chosen]. Long words take two lines, and the row
  * keeps both buttons one height.
  */
-private fun VulcanActivity.cardButton(button: CardButton, chosen: Boolean, glass: GlassStyle?, paint: Palette): View {
+internal fun VulcanActivity.cardButton(button: CardButton, chosen: Boolean, glass: GlassStyle?, paint: Palette): View {
     val fill =
         when {
             glass == null -> if (chosen) paint.primary else paint.secondaryContainer
@@ -99,7 +99,7 @@ private fun VulcanActivity.cardButton(button: CardButton, chosen: Boolean, glass
 }
 
 /** The glass of the launcher's menus, which the cards wear too; null with Glass off. */
-private fun VulcanActivity.cardGlass() = home.glassFor("menu")
+internal fun VulcanActivity.cardGlass() = home.glassFor("menu")
 
 /** The blur under a window of its own that holds a card, in px; 0 where the phone or the theme has none. */
 private fun VulcanActivity.windowBlur(): Int {

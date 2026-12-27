@@ -192,7 +192,7 @@ class HandOffTest {
     fun onlyTheFlowStartsHandOffs() {
         // The flow, and the activities that receive answers. PinActivity is Android's "add to home screen" dialog: its
         // widget bind is a hand-off too, routed through HandOffs.
-        val allowed = setOf("home/HandOff.kt", "MainActivity.kt", "SettingsUi.kt", "PinActivity.kt")
+        val allowed = setOf("home/HandOff.kt", "MainActivity.kt", "SettingsUi.kt", "PinActivity.kt", "WallpaperActivity.kt")
         val call =
             Regex(
                 "\\b(startActivityForResult|startActivityIfNeeded|startIntentSenderForResult|startAppWidgetConfigureActivityForResult)\\(",

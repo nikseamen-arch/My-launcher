@@ -162,6 +162,14 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Placing a photo as the wallpaper. It stays through a fold, to place the same photo on the other screen. -->
+        <activity
+            android:name=".WallpaperActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- WiFi Traffic's question before it connects Starlink, in home's theme; it checks the caller. -->
         <activity
             android:name=".WifiAskActivity"

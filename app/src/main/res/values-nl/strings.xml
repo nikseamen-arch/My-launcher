@@ -1416,4 +1416,13 @@
     <string name="wifi_sample_info">Zo ziet het venster eruit. De knoppen sluiten alleen het voorbeeld.</string>
     <string name="wifi_sample_app">App %1$d</string>
     <string name="wifi_sample_connect">Verbinden</string>
+    <string name="wallpaper_home">Startscherm</string>
+    <string name="wallpaper_lock">Vergrendelscherm</string>
+    <string name="wallpaper_cover">Buitenscherm</string>
+    <string name="wallpaper_inner">Binnenscherm</string>
+    <string name="wallpaper_zoom">Grootte</string>
+    <string name="wallpaper_cover_ready">De achtergrond van het buitenscherm is ingesteld</string>
+    <string name="wallpaper_inner_ready">De achtergrond van het binnenscherm is ingesteld</string>
+    <string name="wallpaper_unfold">Klap de telefoon open om deze foto op het binnenscherm te plaatsen</string>
+    <string name="wallpaper_fold">Klap de telefoon dicht om deze foto op het buitenscherm te plaatsen</string>
 </resources>

@@ -30,6 +30,10 @@ fun GlassStyle.edgeColor(): Int = argb(edge, 0xFFFFFF)
 fun MainActivity.glassPane(style: GlassStyle, radius: Float, tint: Int, alphaPercent: Int = 100): LayerDrawable =
     LayerDrawable(arrayOf(rounded(tint, radius), glassGloss(style, radius, alphaPercent), glassRim(style, radius)))
 
+/** [glassPane] over a picture, where nothing is blurred: dense enough for words. */
+fun MainActivity.glassPaneOver(style: GlassStyle, radius: Float): LayerDrawable =
+    style.copy(opacity = maxOf(style.opacity, 88)).let { glassPane(it, radius, it.tint(false)) }
+
 private fun MainActivity.glassGloss(style: GlassStyle, radius: Float, alphaPercent: Int) =
     GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,

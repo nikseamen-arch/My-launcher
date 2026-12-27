@@ -13,6 +13,7 @@ import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.phaseOf
+import dev.vulcanlauncher.settings.outlineKey
 import java.lang.ref.WeakReference
 import java.util.Calendar
 
@@ -50,7 +51,7 @@ fun Context.readWeather(): WeatherNow? =
         .getOrNull()
 
 /** The weather settings, their own preferences: on, intensity (0..2), seconds shown (0: always), eco. */
-class WeatherPrefs(context: Context) {
+class WeatherPrefs(private val context: Context) {
     private val p = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
     var on
         get() = p.getBoolean("on", true)
@@ -104,9 +105,9 @@ class WeatherPrefs(context: Context) {
 
     var outline: FloatArray?
         get() =
-            p.getString("outline", null)?.split(',')?.mapNotNull(String::toFloatOrNull)?.takeIf { it.size >= 6 }
+            p.getString(context.outlineKey(), null)?.split(',')?.mapNotNull(String::toFloatOrNull)?.takeIf { it.size >= 6 }
                 ?.toFloatArray()
-        set(v) = p.edit().putString("outline", v?.joinToString(",")).apply()
+        set(v) = p.edit().putString(context.outlineKey(), v?.joinToString(",")).apply()
 }
 
 /** An unlock still waiting for its show: home may come up a moment before or after the lock screen goes. */

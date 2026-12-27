@@ -1505,7 +1505,6 @@
     <string name="wallpaper_saturation_title">Wallpaper and saturation</string>
     <string name="wallpaper_saturation_info">Pick a picture, adjust it, set it</string>
     <string name="wallpaper_saturation">Saturation</string>
-    <string name="wallpaper_lock_too">Lock screen too</string>
     <string name="wallpaper_other">Another picture</string>
     <string name="wallpaper_set">Set</string>
     <string name="wallpaper_done">Wallpaper set</string>
@@ -1762,4 +1761,13 @@
     <string name="wifi_sample_info">This is how the window will look. The buttons only close the sample.</string>
     <string name="wifi_sample_app">App %1$d</string>
     <string name="wifi_sample_connect">Connect</string>
+    <string name="wallpaper_home">Home screen</string>
+    <string name="wallpaper_lock">Lock screen</string>
+    <string name="wallpaper_cover">Cover screen</string>
+    <string name="wallpaper_inner">Inner screen</string>
+    <string name="wallpaper_zoom">Size</string>
+    <string name="wallpaper_cover_ready">The cover screen’s wallpaper is set</string>
+    <string name="wallpaper_inner_ready">The inner screen’s wallpaper is set</string>
+    <string name="wallpaper_unfold">Unfold the phone to place this photo on the inner screen</string>
+    <string name="wallpaper_fold">Fold the phone to place this photo on the cover screen</string>
 </resources>

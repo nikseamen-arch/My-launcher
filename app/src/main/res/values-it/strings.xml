@@ -1417,4 +1417,13 @@
     <string name="wifi_sample_info">Ecco come apparirà la finestra. I pulsanti chiudono solo l’esempio.</string>
     <string name="wifi_sample_app">App %1$d</string>
     <string name="wifi_sample_connect">Connetti</string>
+    <string name="wallpaper_home">Schermata Home</string>
+    <string name="wallpaper_lock">Schermata di blocco</string>
+    <string name="wallpaper_cover">Schermo esterno</string>
+    <string name="wallpaper_inner">Schermo interno</string>
+    <string name="wallpaper_zoom">Dimensione</string>
+    <string name="wallpaper_cover_ready">Lo sfondo dello schermo esterno è impostato</string>
+    <string name="wallpaper_inner_ready">Lo sfondo dello schermo interno è impostato</string>
+    <string name="wallpaper_unfold">Apri il telefono per posizionare questa foto sullo schermo interno</string>
+    <string name="wallpaper_fold">Chiudi il telefono per posizionare questa foto sullo schermo esterno</string>
 </resources>

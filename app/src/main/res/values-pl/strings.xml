@@ -1512,4 +1512,13 @@
     <string name="wifi_sample_info">Tak będzie wyglądać okno. Przyciski tylko zamykają przykład.</string>
     <string name="wifi_sample_app">Aplikacja %1$d</string>
     <string name="wifi_sample_connect">Połącz</string>
+    <string name="wallpaper_home">Ekran główny</string>
+    <string name="wallpaper_lock">Ekran blokady</string>
+    <string name="wallpaper_cover">Ekran zewnętrzny</string>
+    <string name="wallpaper_inner">Ekran wewnętrzny</string>
+    <string name="wallpaper_zoom">Rozmiar</string>
+    <string name="wallpaper_cover_ready">Tapeta ekranu zewnętrznego jest ustawiona</string>
+    <string name="wallpaper_inner_ready">Tapeta ekranu wewnętrznego jest ustawiona</string>
+    <string name="wallpaper_unfold">Rozłóż telefon, aby umieścić to zdjęcie na ekranie wewnętrznym</string>
+    <string name="wallpaper_fold">Złóż telefon, aby umieścić to zdjęcie na ekranie zewnętrznym</string>
 </resources>

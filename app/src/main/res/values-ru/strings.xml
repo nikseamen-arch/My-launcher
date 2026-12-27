@@ -1570,7 +1570,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wallpaper_saturation_title">Обои и насыщенность</string>
     <string name="wallpaper_saturation_info">Выбрать картинку, настроить и поставить</string>
     <string name="wallpaper_saturation">Насыщенность</string>
-    <string name="wallpaper_lock_too">И на экран блокировки</string>
     <string name="wallpaper_other">Другая картинка</string>
     <string name="wallpaper_set">Поставить</string>
     <string name="wallpaper_done">Обои установлены</string>
@@ -1829,4 +1828,13 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wifi_sample_info">Так будет выглядеть окно. Кнопки только закрывают пример.</string>
     <string name="wifi_sample_app">Приложение %1$d</string>
     <string name="wifi_sample_connect">Подключить</string>
+    <string name="wallpaper_home">Рабочий стол</string>
+    <string name="wallpaper_lock">Блокировка</string>
+    <string name="wallpaper_cover">Внешний экран</string>
+    <string name="wallpaper_inner">Внутренний экран</string>
+    <string name="wallpaper_zoom">Размер</string>
+    <string name="wallpaper_cover_ready">Обои на внешнем экране готовы</string>
+    <string name="wallpaper_inner_ready">Обои на внутреннем экране готовы</string>
+    <string name="wallpaper_unfold">Раскройте телефон, чтобы подобрать место этого фото для внутреннего экрана</string>
+    <string name="wallpaper_fold">Закройте телефон, чтобы подобрать место этого фото для внешнего экрана</string>
 </resources>

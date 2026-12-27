@@ -21,7 +21,7 @@ The code is under `app/src/main/java/dev/vulcanlauncher`, in one package per are
 
 | Package | What is in it |
 |---|---|
-| (root) | The classes the manifest names: `MainActivity`, `SettingsActivity`, `IconGridActivity`, `PinActivity`, the two services, `PersonaCardProvider`; and `VulcanActivity`, their base. **These must not move**: Android remembers the default home, the accessibility grant and the notification-listener grant by class name. |
+| (root) | The classes the manifest names: `MainActivity`, `SettingsActivity`, `IconGridActivity`, `WallpaperActivity`, `PinActivity`, the two services, `PersonaCardProvider`; and `VulcanActivity`, their base. **These must not move**: Android remembers the default home, the accessibility grant and the notification-listener grant by class name. |
 | `model` | The stored layout and settings, apps, profiles, actions and search: no views. |
 | `importer` | Reading other launchers' backups. |
 | `home` | The home screen: pages, drag and drop, menus, folders, overlays, widgets, touch, the Now page, the welcome screen. |

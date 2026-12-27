@@ -9,77 +9,110 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
-import android.widget.ImageView
-import android.widget.LinearLayout
-import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
-import dev.vulcanlauncher.home.REQ_WALLPAPER
-import dev.vulcanlauncher.home.launch
+import dev.vulcanlauncher.WallpaperActivity
+import dev.vulcanlauncher.model.Crop
+import dev.vulcanlauncher.model.foldable
+import dev.vulcanlauncher.model.place
 import java.io.File
 
 /** The longest side kept of a picked picture: enough for a foldable's inner screen. */
 private const val MAX_SIDE = 3000
-private const val MAX_SATURATION = 150
-private const val STEP = 5
-/** A picture picked and not yet set: its outline is not drawn yet. */
-private var newPicture = false
-private const val SATURATION = "saturation"
-private const val SET_ID = "setId"
+const val MAX_SATURATION = 150
 
-/** The picked picture as it came, so its saturation can change later without picking it again. */
-private fun Context.source() = wallpaperSource()
+/**
+ * One wallpaper of the phone, with a photo, a crop and a saturation of its own: home or the lock screen, on the cover
+ * screen or on a foldable's inner one.
+ */
+enum class WallpaperSpot(val key: String, val lock: Boolean, val inner: Boolean) {
+    HOME("home", false, false),
+    LOCK("lock", true, false),
+    INNER_HOME("innerHome", false, true),
+    INNER_LOCK("innerLock", true, true);
 
-/** The picture last picked for the wallpaper. */
-fun Context.wallpaperSource() = File(filesDir, "wallpaper_source.jpg")
-
-/** True while the home screen still shows the picture set from here: only then can weather fall on it. */
-fun Context.ownWallpaper(): Boolean {
-    val id = getSharedPreferences("wallpaper", Context.MODE_PRIVATE).getInt(SET_ID, -1)
-    return wallpaperSource().exists() &&
-        id == WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+    companion object {
+        fun of(lock: Boolean, inner: Boolean) = entries.first { it.lock == lock && it.inner == inner }
+    }
 }
 
-fun Context.wallpaperSaturation() = getSharedPreferences("wallpaper", Context.MODE_PRIVATE).getInt(SATURATION, 100)
+/** Whether this is a foldable's inner screen, whatever home's layout there. */
+fun Context.onInnerScreen() = foldable(this) && resources.configuration.smallestScreenWidthDp >= 600
 
 private fun Context.wallpaperPrefs() = getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
 
-/** The wallpaper sheet, or the picture picker first when there is no picture yet. */
-fun SettingsActivity.chooseWallpaper() {
-    if (source().exists()) showWallpaperSheet() else pickWallpaperImage()
+/** The photo of [spot] as it was picked, to be placed anew later. */
+private fun Context.photoOf(spot: WallpaperSpot) = File(filesDir, "wallpaper_${spot.key}.jpg")
+
+/** What [spot], a home one, shows: the photo cropped to the screen, for weather to fall on. */
+private fun Context.shownOn(spot: WallpaperSpot) = File(filesDir, "wallpaper_${spot.key}_shown.jpg")
+
+/** A photo just picked, not set anywhere yet. */
+fun Context.pickedPhoto() = File(filesDir, "wallpaper_picked.jpg")
+
+/** Before each spot had its own: the one picture, set uncropped. */
+private fun Context.oldPicture() = File(filesDir, "wallpaper_source.jpg")
+
+/** [spot]'s photo, or the one of before; null when none was set from here. */
+fun Context.setPhoto(spot: WallpaperSpot): File? =
+    listOf(photoOf(spot), photoOf(WallpaperSpot.of(false, spot.inner)), oldPicture()).firstOrNull { it.exists() }
+
+fun Context.cropOf(spot: WallpaperSpot) = Crop.of(wallpaperPrefs().getString("crop.${spot.key}", null))
+
+fun Context.saturationOf(spot: WallpaperSpot): Int =
+    wallpaperPrefs().let { it.getInt("saturation.${spot.key}", it.getInt("saturation", 100)) }
+
+/**
+ * The home spot whose picture the screen shows now, by Android's number of the wallpaper: this screen's, or the other
+ * one's where the phone keeps one for both. Null: not set from here, or set before the spots.
+ */
+private fun Context.shownSpot(): WallpaperSpot? {
+    val id = WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+    val inner = onInnerScreen()
+    return listOf(WallpaperSpot.of(false, inner), WallpaperSpot.of(false, !inner)).firstOrNull {
+        shownOn(it).exists() && wallpaperPrefs().getInt("id.${it.key}", -1) == id
+    }
 }
 
-private fun SettingsActivity.pickWallpaperImage() {
-    val intent = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-    if (!handOffs.launch(this, REQ_WALLPAPER, intent)) toast(R.string.no_app_handles)
+/** The picture home shows, as set from here ([ownWallpaper]). */
+fun Context.wallpaperSource(): File = shownSpot()?.let(::shownOn) ?: oldPicture()
+
+/** True while the home screen still shows the picture set from here: only then can weather fall on it. */
+fun Context.ownWallpaper(): Boolean =
+    shownSpot() != null ||
+        oldPicture().exists() &&
+            wallpaperPrefs().getInt("setId", -1) ==
+                WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+
+/** The saturation still to be given to [wallpaperSource]: a cropped picture is kept with its own. */
+fun Context.wallpaperSaturation() = if (shownSpot() != null) 100 else wallpaperPrefs().getInt("saturation", 100)
+
+/** The key of the outline drawn on the picture home shows: each screen's picture has its own. */
+fun Context.outlineKey() = outlineKey(shownSpot()?.inner == true)
+
+private fun outlineKey(inner: Boolean) = if (inner) "outline.inner" else "outline"
+
+/** Placing a photo as the wallpaper ([WallpaperActivity]). */
+fun SettingsActivity.chooseWallpaper() = startActivity(Intent(this, WallpaperActivity::class.java))
+
+/** [uri] turned upright, scaled to [MAX_SIDE] and saved as [pickedPhoto]. Off the main thread. */
+fun Context.keepPicked(uri: Uri) {
+    val bitmap = decode(uri)
+    pickedPhoto().outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
 }
 
-/** [uri] turned upright, scaled to [MAX_SIDE] and saved; then the sheet. */
-fun SettingsActivity.wallpaperPicked(uri: Uri) {
-    Thread {
-            val saved = runCatching {
-                val bitmap = decode(uri)
-                source().outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-                // Until it is set, this picture is not the one on the home screen.
-                wallpaperPrefs().edit().remove(SET_ID).apply()
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                newPicture = newPicture || saved.isSuccess
-                if (saved.isSuccess) showWallpaperSheet() else toast(R.string.wallpaper_failed)
-            }
-        }
-        .start()
-}
-
-private fun SettingsActivity.decode(uri: Uri): Bitmap {
+private fun Context.decode(uri: Uri): Bitmap {
     if (android.os.Build.VERSION.SDK_INT >= 28)
         return ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val long = maxOf(info.size.width, info.size.height)
             if (long > MAX_SIDE)
-                decoder.setTargetSize(info.size.width * MAX_SIDE / long, info.size.height * MAX_SIDE / long)
+                decoder.setTargetSize(
+                    maxOf(1, info.size.width * MAX_SIDE / long),
+                    maxOf(1, info.size.height * MAX_SIDE / long),
+                )
         }
     // ponytail: Android 8 ignores the picture's EXIF rotation.
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -90,76 +123,45 @@ private fun SettingsActivity.decode(uri: Uri): Bitmap {
     return contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, options)!! }
 }
 
-private fun saturationFilter(percent: Int) =
+fun saturationFilter(percent: Int) =
     ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(percent / 100f) })
 
-private fun SettingsActivity.showWallpaperSheet() {
-    val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-    val small = BitmapFactory.decodeFile(source().path, options) ?: return pickWallpaperImage()
-    var saturation = wallpaperPrefs().getInt(SATURATION, 100)
-    var alsoLock = false
-    val preview =
-        ImageView(this).apply {
-            setImageBitmap(small)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            colorFilter = saturationFilter(saturation)
+/** Sets [photo], read from [file], on [spots] of the screen of [w]×[h] px that is open now. Off the main thread. */
+fun Context.setWallpaper(
+    photo: Bitmap,
+    file: File,
+    spots: List<WallpaperSpot>,
+    crop: Crop,
+    saturation: Int,
+    w: Int,
+    h: Int,
+) {
+    val at = place(crop, photo.width, photo.height, w, h)
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val matrix = Matrix().apply {
+        setScale(at.scale, at.scale)
+        postTranslate(at.x, at.y)
+    }
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = saturationFilter(saturation) }
+    Canvas(out).drawBitmap(photo, matrix, paint)
+    val manager = WallpaperManager.getInstance(this)
+    var which = 0
+    for (spot in spots) which = which or if (spot.lock) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+    manager.setBitmap(out, null, true, which)
+    val prefs = wallpaperPrefs()
+    for (spot in spots) {
+        val kept = photoOf(spot)
+        val same = kept == file && cropOf(spot) == crop
+        if (kept != file) file.copyTo(kept, overwrite = true)
+        val edit = prefs.edit().putString("crop.${spot.key}", crop.toString())
+        edit.putInt("saturation.${spot.key}", saturation)
+        if (!spot.lock) {
+            shownOn(spot).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            edit.putInt("id.${spot.key}", manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
+            // The outline was drawn on another picture.
+            if (!same)
+                getSharedPreferences("weather", Context.MODE_PRIVATE).edit().remove(outlineKey(spot.inner)).apply()
         }
-    val body =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(preview, LinearLayout.LayoutParams(-1, (220 * dp).toInt()))
-            addView(
-                sheetSlider(
-                    getString(R.string.wallpaper_saturation),
-                    "$saturation%",
-                    MAX_SATURATION / STEP,
-                    saturation / STEP,
-                ) { i, value ->
-                    saturation = i * STEP
-                    value.text = "$saturation%"
-                    preview.colorFilter = saturationFilter(saturation)
-                },
-            )
-            addView(sheetToggle(getString(R.string.wallpaper_lock_too), checked = alsoLock) { alsoLock = it })
-        }
-    sheet()
-        .setTitle(R.string.wallpaper_saturation_title)
-        .setView(body)
-        .setNegativeButton(R.string.cancel, null)
-        .setNeutralButton(R.string.wallpaper_other) { _, _ -> pickWallpaperImage() }
-        .setPositiveButton(R.string.wallpaper_set) { _, _ -> setSaturated(saturation, alsoLock) }
-        .show()
-}
-
-private fun SettingsActivity.setSaturated(saturation: Int, alsoLock: Boolean) {
-    wallpaperPrefs().edit().putInt(SATURATION, saturation).apply()
-    val file = source()
-    val manager = WallpaperManager.getInstance(applicationContext)
-    val context = applicationContext
-    Thread {
-            val done = runCatching {
-                val picture = BitmapFactory.decodeFile(file.path)!!
-                val out = Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)
-                val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = saturationFilter(saturation) }
-                Canvas(out).drawBitmap(picture, 0f, 0f, paint)
-                val which =
-                    WallpaperManager.FLAG_SYSTEM or (if (alsoLock) WallpaperManager.FLAG_LOCK else 0)
-                manager.setBitmap(out, null, true, which)
-                context.wallpaperPrefs()
-                    .edit()
-                    .putInt(SET_ID, manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
-                    .apply()
-                if (newPicture) context.getSharedPreferences("weather", Context.MODE_PRIVATE).edit().remove("outline").apply()
-                newPicture = false
-            }
-            android.os.Handler(context.mainLooper).post {
-                android.widget.Toast.makeText(
-                        context,
-                        if (done.isSuccess) R.string.wallpaper_done else R.string.wallpaper_failed,
-                        android.widget.Toast.LENGTH_SHORT,
-                    )
-                    .show()
-            }
-        }
-        .start()
+        edit.apply()
+    }
 }

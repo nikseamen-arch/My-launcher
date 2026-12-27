@@ -1410,4 +1410,13 @@
     <string name="wifi_sample_info">Voici l’aspect de la fenêtre. Les boutons ferment seulement l’exemple.</string>
     <string name="wifi_sample_app">Application %1$d</string>
     <string name="wifi_sample_connect">Connecter</string>
+    <string name="wallpaper_home">Écran d’accueil</string>
+    <string name="wallpaper_lock">Écran de verrouillage</string>
+    <string name="wallpaper_cover">Écran externe</string>
+    <string name="wallpaper_inner">Écran interne</string>
+    <string name="wallpaper_zoom">Taille</string>
+    <string name="wallpaper_cover_ready">Le fond d’écran externe est en place</string>
+    <string name="wallpaper_inner_ready">Le fond d’écran interne est en place</string>
+    <string name="wallpaper_unfold">Dépliez le téléphone pour placer cette photo sur l’écran interne</string>
+    <string name="wallpaper_fold">Pliez le téléphone pour placer cette photo sur l’écran externe</string>
 </resources>

@@ -1418,4 +1418,13 @@
     <string name="wifi_sample_info">Assim será a janela. Os botões apenas fecham o exemplo.</string>
     <string name="wifi_sample_app">App %1$d</string>
     <string name="wifi_sample_connect">Conectar</string>
+    <string name="wallpaper_home">Tela inicial</string>
+    <string name="wallpaper_lock">Tela de bloqueio</string>
+    <string name="wallpaper_cover">Tela externa</string>
+    <string name="wallpaper_inner">Tela interna</string>
+    <string name="wallpaper_zoom">Tamanho</string>
+    <string name="wallpaper_cover_ready">O papel de parede da tela externa está pronto</string>
+    <string name="wallpaper_inner_ready">O papel de parede da tela interna está pronto</string>
+    <string name="wallpaper_unfold">Abra o telefone para posicionar esta foto na tela interna</string>
+    <string name="wallpaper_fold">Feche o telefone para posicionar esta foto na tela externa</string>
 </resources>

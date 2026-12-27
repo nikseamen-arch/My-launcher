@@ -1410,4 +1410,13 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="wifi_sample_info">So wird das Fenster aussehen. Die Tasten schließen nur das Beispiel.</string>
     <string name="wifi_sample_app">App %1$d</string>
     <string name="wifi_sample_connect">Verbinden</string>
+    <string name="wallpaper_home">Startbildschirm</string>
+    <string name="wallpaper_lock">Sperrbildschirm</string>
+    <string name="wallpaper_cover">Außendisplay</string>
+    <string name="wallpaper_inner">Innendisplay</string>
+    <string name="wallpaper_zoom">Größe</string>
+    <string name="wallpaper_cover_ready">Das Hintergrundbild des Außendisplays ist eingestellt</string>
+    <string name="wallpaper_inner_ready">Das Hintergrundbild des Innendisplays ist eingestellt</string>
+    <string name="wallpaper_unfold">Klappe das Telefon auf, um dieses Foto auf dem Innendisplay zu platzieren</string>
+    <string name="wallpaper_fold">Klappe das Telefon zu, um dieses Foto auf dem Außendisplay zu platzieren</string>
 </resources>
