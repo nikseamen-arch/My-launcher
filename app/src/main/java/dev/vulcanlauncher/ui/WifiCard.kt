@@ -2,23 +2,28 @@ package dev.vulcanlauncher.ui
 
 import android.app.Dialog
 import android.content.res.ColorStateList
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.VulcanActivity
+import dev.vulcanlauncher.model.GlassStyle
 
 /** A button of the card: its words and what it does. */
 class CardButton(val label: String, val run: () -> Unit)
 
 /**
- * The card of a warning or a question from WiFi Traffic, in the theme of the Wi-Fi page. The words come from WiFi
- * Traffic. [main] is on the right, under the thumb, in the accent colour when it is a question's ([asks]); a warning's
- * stay alike, so neither is pressed in haste. [quiet] is a line of text under the two.
+ * The card of a warning or a question from WiFi Traffic, in the theme of home's menus. The words come from WiFi
+ * Traffic. [main] is on the right, under the thumb, the brighter one when it is a question's ([asks]); a warning's stay
+ * alike, so neither is pressed in haste. [quiet] is a line of text under the two.
  */
 fun VulcanActivity.wifiCard(
     title: String,
@@ -29,7 +34,7 @@ fun VulcanActivity.wifiCard(
     quiet: CardButton? = null,
     asks: Boolean = false,
 ): LinearLayout {
-    val glass = home.glassFor("news")
+    val glass = cardGlass()
     val paint = surfacePalette("now")
     val ink = glass?.ink ?: paint.onSurface
     val soft = glass?.inkQuiet ?: paint.onSurfaceVariant
@@ -37,8 +42,7 @@ fun VulcanActivity.wifiCard(
     val pad = (18 * dp).toInt()
     return LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        // Without blur behind it the glass is nearly opaque, so the words read over any wallpaper.
-        background = glass?.let { home.glassPane(it, radius, it.tint(false)) } ?: rounded(paint.surfaceContainer, radius)
+        if (glass != null) dress(this, glass, radius) else background = rounded(paint.surfaceContainer, radius)
         setPadding(pad, pad, pad, pad)
         isClickable = true
         addView(text(title, 18f, ink, medium = true))
@@ -46,12 +50,13 @@ fun VulcanActivity.wifiCard(
         for (row in rows) addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 4 })
         addView(
             LinearLayout(context).apply {
-                addView(tonalButton(other.label, paint, other.run), LinearLayout.LayoutParams(0, -2, 1f))
+                // By their first lines, a button with two lines slid down and was cut off.
+                isBaselineAligned = false
+                addView(cardButton(other, false, glass, paint), LinearLayout.LayoutParams(0, -1, 1f))
                 main?.let {
-                    val accent = glass?.inkAccent ?: paint.primary
                     addView(
-                        if (asks) accentButton(it, accent) else tonalButton(it.label, paint, it.run),
-                        LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = pad / 2 },
+                        cardButton(it, asks, glass, paint),
+                        LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = pad / 2 },
                     )
                 }
             },
@@ -71,15 +76,52 @@ fun VulcanActivity.wifiCard(
     }
 }
 
-private fun VulcanActivity.accentButton(button: CardButton, fill: Int): View {
-    val ink = onColor(fill)
+/**
+ * A button of the card in the theme's own fills, the brighter one when [chosen]. Long words take two lines, and the row
+ * keeps both buttons one height.
+ */
+private fun VulcanActivity.cardButton(button: CardButton, chosen: Boolean, glass: GlassStyle?, paint: Palette): View {
+    val fill =
+        when {
+            glass == null -> if (chosen) paint.primary else paint.secondaryContainer
+            chosen -> chosenFill(glass.dark)
+            else -> (if (glass.dark) 0x1FFFFFFF else 0x66FFFFFF)
+        }
+    val ink = glass?.ink ?: if (chosen) paint.onPrimary else paint.onSecondaryContainer
+    val face = rounded(fill, 20 * dp, glass?.let { rimColor(it.dark) } ?: 0)
     return text(button.label, 14f, ink, medium = true).apply {
         gravity = Gravity.CENTER
         minHeight = (48 * dp).toInt()
-        setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), 0)
-        background = pressable(rounded(fill, 20 * dp), 20 * dp, ink)
+        setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
+        background = pressable(face, 20 * dp, ink)
         setOnClickListener { button.run() }
     }
+}
+
+/** The glass of the launcher's menus, which the cards wear too; null with Glass off. */
+private fun VulcanActivity.cardGlass() = home.glassFor("menu")
+
+/** The blur under a window of its own that holds a card, in px; 0 where the phone or the theme has none. */
+private fun VulcanActivity.windowBlur(): Int {
+    if (Build.VERSION.SDK_INT < 31 || !windowManager.isCrossWindowBlurEnabled) return 0
+    return ((cardGlass()?.blur ?: 0) * dp).toInt()
+}
+
+/** Blurs what is behind [window], as the theme's glass does: a card in it would show it through. */
+fun VulcanActivity.blurBehind(window: Window) {
+    val radius = windowBlur()
+    if (radius <= 0 || Build.VERSION.SDK_INT < 31) return
+    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+    window.attributes = window.attributes.apply { blurBehindRadius = radius }
+}
+
+/** Dresses [card] as the launcher's menus. Without a blur it is all but solid, so nothing shows through the words. */
+private fun VulcanActivity.dress(card: View, glass: GlassStyle, radius: Float) {
+    val solid = glass.copy(opacity = maxOf(glass.opacity, 97))
+    if (this is MainActivity) return home.glassSurface(card, if (home.viewBlur && glass.blur > 0) glass else solid, radius)
+    val blurred = windowBlur() > 0
+    val worn = if (blurred) glass else solid
+    card.background = home.glassPane(worn, radius, worn.tint(blurred))
 }
 
 /** Where on the screen the cards stand: one place for the question and the warnings, as the owner chose. */
@@ -145,13 +187,16 @@ fun VulcanActivity.showSampleCard(place: CardPlace) {
             setOnClickListener { close() }
         },
     )
-    dialog.window?.setLayout(-1, -1)
+    dialog.window?.let {
+        it.setLayout(-1, -1)
+        blurBehind(it)
+    }
     dialog.show()
 }
 
 /** A ticked line of the question: an application and what it spends. */
 fun VulcanActivity.wifiCheck(name: String, value: String): CheckBox {
-    val glass = home.glassFor("news")
+    val glass = cardGlass()
     val paint = surfacePalette("now")
     return CheckBox(this).apply {
         text = "$name · $value"

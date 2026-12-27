@@ -6,6 +6,7 @@ import dev.vulcanlauncher.home.TRAFFIC
 import dev.vulcanlauncher.home.wifiPlace
 import dev.vulcanlauncher.ui.CardButton
 import dev.vulcanlauncher.ui.CardFrame
+import dev.vulcanlauncher.ui.blurBehind
 import dev.vulcanlauncher.ui.wifiCard
 import dev.vulcanlauncher.ui.wifiCheck
 
@@ -56,5 +57,6 @@ class WifiAskActivity : VulcanActivity() {
             )
         root = CardFrame(this, card, h.wifiPlace).apply { fitsSystemWindows = true }
         setContentView(root)
+        blurBehind(window)
     }
 }
