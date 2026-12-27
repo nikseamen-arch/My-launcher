@@ -104,10 +104,10 @@ class FreeSizeTest {
         assertEquals(150f, edgeStop(150f, 90f, true, listOf(60f), lines, 8f))
     }
 
-    private val clock = Box(0f, 0f, 1000f, 616f)
+    private val clock = PageBox(0f, 0f, 1000f, 616f)
 
     private fun drop(x: Float, y: Float, w: Float = 600f, h: Float = 250f, overlapOk: Boolean = false) =
-        looseSpot(Box(x, y, x + w, y + h), 1000f, 2000f, listOf(clock), 18f, overlapOk)?.let { it.l to it.t }
+        looseSpot(PageBox(x, y, x + w, y + h), 1000f, 2000f, listOf(clock), 18f, overlapOk)?.let { it.l to it.t }
 
     @Test
     fun aWidgetLandsWhereItIsLetGo() {

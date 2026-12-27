@@ -25,11 +25,11 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SPRING_SCALE
 import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.model.App
-import dev.vulcanlauncher.model.Box
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.MAX_PAGES
 import dev.vulcanlauncher.model.Motion
+import dev.vulcanlauncher.model.PageBox
 import dev.vulcanlauncher.model.clearedFor
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.looseSpot
@@ -1022,14 +1022,14 @@ class DragController(private val a: MainActivity) {
     /** Where the widget [moving], held at [grip], lands when let go at ([px], [py]) (px in [cell]); null: no room. */
     private fun spotOf(cell: CellLayout, px: Float, py: Float, moving: Item): RectF? {
         val size = cell.drawn(CellLayout.CellParams(moving.x, moving.y, moving.w, moving.h, moving.free))
-        val at = Box(px - grip.x, py - grip.y, px - grip.x + size.width(), py - grip.y + size.height())
+        val at = PageBox(px - grip.x, py - grip.y, px - grip.x + size.width(), py - grip.y + size.height())
         val spot =
             looseSpot(
                 at,
                 (cell.cols * cell.cellW).toFloat(),
                 (cell.rows * cell.cellH).toFloat(),
                 // Icons make room for it; other widgets don't.
-                cell.widgets(ignore = a.views[moving]).map { Box(it.left, it.top, it.right, it.bottom) },
+                cell.widgets(ignore = a.views[moving]).map { PageBox(it.left, it.top, it.right, it.bottom) },
                 PULL_DP * a.dp,
                 a.looks.on("widgetOverlap"),
             ) ?: return null

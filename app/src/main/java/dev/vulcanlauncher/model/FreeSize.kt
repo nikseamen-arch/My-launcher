@@ -45,21 +45,21 @@ fun Fine.sameSize(o: Fine) =
     Math.abs((r - l) - (o.r - o.l)) < FINE / 4 && Math.abs((b - t) - (o.b - o.t)) < FINE / 4
 
 /** A rectangle in px. */
-data class Box(val l: Float, val t: Float, val r: Float, val b: Float) {
-    fun hits(o: Box) = l < o.r - 1f && o.l < r - 1f && t < o.b - 1f && o.t < b - 1f
+data class PageBox(val l: Float, val t: Float, val r: Float, val b: Float) {
+    fun hits(o: PageBox) = l < o.r - 1f && o.l < r - 1f && t < o.b - 1f && o.t < b - 1f
 }
 
 /**
  * Where a widget let go at [at] lands on a [width]×[height] page: just there, but whole on the page, its edges caught
  * by the page's and the [others]' within [pull], and off the others: the nearest place beside them. Null: no place.
  */
-fun looseSpot(at: Box, width: Float, height: Float, others: List<Box>, pull: Float, overlapOk: Boolean): Box? {
+fun looseSpot(at: PageBox, width: Float, height: Float, others: List<PageBox>, pull: Float, overlapOk: Boolean): PageBox? {
     val w = at.r - at.l
     val h = at.b - at.t
     val maxX = width - w
     val maxY = height - h
     if (maxX < -1f || maxY < -1f) return null
-    fun box(x: Float, y: Float) = Box(x, y, x + w, y + h)
+    fun box(x: Float, y: Float) = PageBox(x, y, x + w, y + h)
     fun caught(v: Float, size: Float, max: Float, lines: List<Float>): Float {
         val spots = lines.flatMap { listOf(it, it - size) } + 0f + max
         return (spots.minByOrNull { Math.abs(it - v) }?.takeIf { Math.abs(it - v) <= pull } ?: v)
