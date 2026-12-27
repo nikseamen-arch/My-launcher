@@ -174,6 +174,7 @@ import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.setSemBlurWithAlpha
 import dev.vulcanlauncher.ui.systemInsets
 import dev.vulcanlauncher.ui.viewBlur

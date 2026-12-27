@@ -83,7 +83,6 @@ import dev.vulcanlauncher.model.actionName
 import dev.vulcanlauncher.model.checked
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
-import dev.vulcanlauncher.model.editLayout
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
 import dev.vulcanlauncher.model.groupsToJson

@@ -1274,6 +1274,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     override fun updateAppWidget(views: android.widget.RemoteViews?) {
         val recovering = fallback != null
+        val old = if (!recovering && android.os.SystemClock.uptimeMillis() < fadeUntil) snapshot(this) else null
         fallback?.let {
             fallback = null
             removeView(it)
@@ -1291,6 +1292,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
         } finally {
             if (exec != null && Build.VERSION.SDK_INT >= 28) setExecutor(exec)
         }
+        if (fallback == null) old?.let { crossfadeFrom(this, it) }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -1324,11 +1326,6 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
     /** Until this uptime, a redraw from the widget's app fades in (after a resize). */
     var fadeUntil = 0L
 
-    override fun updateAppWidget(remoteViews: android.widget.RemoteViews?) {
-        val old = if (android.os.SystemClock.uptimeMillis() < fadeUntil) snapshot(this) else null
-        super.updateAppWidget(remoteViews)
-        old?.let { crossfadeFrom(this, it) }
-    }
     private var lockedOutline: android.view.ViewOutlineProvider? = null
 
     fun setLockedOutline(provider: android.view.ViewOutlineProvider) {

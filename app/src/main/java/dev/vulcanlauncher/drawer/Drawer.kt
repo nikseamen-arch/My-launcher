@@ -2636,7 +2636,7 @@ class Drawer(private val a: MainActivity) {
                 closeOnStop = true
             }
             row("hide", a.getString(R.string.choose_hidden_apps)) { a.hideAppsMenu() }
-            row("apps", a.getString(R.string.sheet_drawer_grid)) { settings(DRAWER) }
+            row("apps", a.getString(R.string.group_drawer)) { settings(DRAWER) }
             row("palette", a.getString(R.string.group_look)) { settings(LOOK) }
             row("settings", a.getString(R.string.launcher_settings)) { settings() }
         }
