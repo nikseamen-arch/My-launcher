@@ -835,6 +835,8 @@ val LOOKS =
         ),
         // Nova's Icon style › Android 7.1 icons: an app's older bitmap, where it ships one (icons/OlderIcons.kt).
         onOff(LOOK, "legacyIcons", R.string.set_legacyIcons, false, R.string.set_legacyIcons_info),
+        // Vulcan's own ticks and its long-press buzz; Android's Touch feedback still wins when that is off.
+        onOff(LOOK, "haptics", R.string.set_haptics, true, R.string.set_haptics_info, reload = Reload.LIVE),
         // Off; the held icon's picture sways in its shape (Nova's adaptive-icon animation, home/SwayShadow.kt); every
         // icon on the page rocks ("on", the old switch's value).
         Choice(
@@ -1030,8 +1032,6 @@ val LOOKS =
                 action = true,
                 reload = Reload.LIVE,
             ),
-            // Vulcan's own ticks and its long-press buzz; Android's Touch feedback still wins when that is off.
-            onOff(GESTURES, "haptics", R.string.set_haptics, true, R.string.set_haptics_info, reload = Reload.LIVE),
         )
 
 /** Trimmed from the screens too, but "Show all settings" brings these back. */
@@ -1110,7 +1110,8 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                 R.string.sec_drawer_appearance to
                     listOf(
                         "drawerStyle+drawerAlpha+drawerTheme",
-                        "drawerCols+drawerRows+drawerGridLand+drawerIconSize+drawerLabels+drawerLabelSize",
+                        "drawerCols+drawerRows+drawerGridLand",
+                        "drawerIconSize+drawerLabels+drawerLabelSize",
                         "drawerSearch+pullToSearch+showKeyboard",
                         "drawerAnim",
                     ),
@@ -1153,7 +1154,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
                 R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
                 R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassParts"),
-                R.string.sec_motion_blur to listOf("effects", "launchAnim", "blur"),
+                R.string.sec_motion_blur to listOf("effects", "launchAnim", "blur", "haptics"),
                 R.string.sec_popups to
                     listOf("popupShortcuts", "popupNotifications", "popupStyle", "popupItems", "undoBar"),
                 R.string.sec_advanced to listOf("wiggle", "dragZoom"),
@@ -1175,7 +1176,6 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "g_swipeRight",
                         "g_swipeUp2",
                         "g_swipeDown2",
-                        "haptics",
                     ),
                 R.string.sec_taps to listOf("g_doubleTap", "g_doubleTapUp", "g_doubleTapDown"),
                 R.string.sec_pinch_rotate to listOf("g_pinchIn", "g_pinchOut", "g_rotateCw", "g_rotateCcw"),
@@ -1194,6 +1194,10 @@ val FOCUS_TARGET: Map<String, String> =
         .flatMap { token -> token.split('+').map { member -> member to token } }
         .toMap()
 
+/** Rows that fold away while their master setting is off: search lands on the master row instead. */
+val FOCUS_FALLBACK: Map<String, String> =
+    listOf("badgePos", "badgeShape", "badgeSize", "badgeColor").associateWith { "badges" }
+
 /**
  * Defaults before 0.16, for settings whose default changed then. "glance" on becomes a clock item
  * ([MainActivity.build]).
@@ -1210,21 +1214,26 @@ val PRE_NOVA_DEFAULTS =
 
 /** Settings in their own SharedPreferences. Changing one rebuilds home (MainActivity.rebuild). */
 class Looks(context: Context) {
+    private val app = context.applicationContext ?: context
     /** Where the page settings live since layout version 3 ([Store.adoptPages]). */
     private val layout = context.getSharedPreferences("layout", Context.MODE_PRIVATE)
     private val prefs =
         context.getSharedPreferences("looks", Context.MODE_PRIVATE).apply {
             // Before 0.16 the home button had its own values; "default" is now the "defaultpage" action.
-            if (getString("homeButton", null) == "default") edit().putString("homeButton", "defaultpage").apply()
+            if (getString("homeButton", null) == "default")
+                app.editSaved { looks.putString("homeButton", "defaultpage") }
             // folderNames grew from on/off to off/top/bottom; legacy "on" sits at the bottom as before.
-            if (getString("folderNames", null) == "on") edit().putString("folderNames", "bottom").apply()
+            if (getString("folderNames", null) == "on") app.editSaved { looks.putString("folderNames", "bottom") }
             // The news and menu opacity became parts of glassParts.
             for ((old, part) in listOf("glassNews" to "news", "glassMenu" to "menu")) {
                 val opacity = getString(old, null)?.toIntOrNull()
                 if (opacity != null) {
                     val parts = glassParts(getString("glassParts", "theme")!!)
                     val moved = parts + ("$part.glassAlpha" to 100 - opacity)
-                    edit().putString("glassParts", glassPartsText(moved)).remove(old).apply()
+                    app.editSaved {
+                        looks.putString("glassParts", glassPartsText(moved))
+                        looks.remove(old)
+                    }
                 }
             }
         }
@@ -1236,7 +1245,10 @@ class Looks(context: Context) {
     fun adoptDefaults(upgrade: Boolean) {
         if (listOf("defaults", "defaults032", "defaults0362", "defaults0362Dock", "colors0362").all(prefs::contains))
             return
-        val e = prefs.edit()
+        app.editSaved { adoptDefaults(looks, upgrade) }
+    }
+
+    private fun adoptDefaults(e: android.content.SharedPreferences.Editor, upgrade: Boolean) {
         if (!prefs.contains("defaults")) {
             e.putString("defaults", "nova")
             if (upgrade)
@@ -1267,7 +1279,6 @@ class Looks(context: Context) {
             e.putString("colors0362", "on")
             nightColorCopy(prefs.all).forEach { (k, v) -> e.putString(k, v) }
         }
-        e.apply()
     }
 
     private fun at(key: String) = screenKey(inner, key)
@@ -1278,10 +1289,11 @@ class Looks(context: Context) {
 
     operator fun set(c: Choice, value: String) = set(c.key, value)
 
-    operator fun set(key: String, value: String) = prefs.edit().putString(at(key), value).apply()
+    operator fun set(key: String, value: String) = app.editSaved { looks.putString(at(key), value) }
 
-    fun applyStyle(settings: Map<String, String>) =
-        prefs.edit().apply { settings.forEach { (k, v) -> putString(at(k), v) } }.apply()
+    fun applyStyle(settings: Map<String, String>) = app.editSaved {
+        settings.forEach { (k, v) -> looks.putString(at(k), v) }
+    }
 
     /** Every stored value, to tell whether any changed. */
     fun all(): Map<String, *> = prefs.all
@@ -1289,7 +1301,7 @@ class Looks(context: Context) {
     /** A stored value that isn't a [Choice] (cached location), or null. */
     fun raw(key: String): String? = stored(key)
 
-    fun remove(keys: List<String>) = prefs.edit().apply { keys.forEach { remove(at(it)) } }.apply()
+    fun remove(keys: List<String>) = app.editSaved { keys.forEach { looks.remove(at(it)) } }
 
     /** The user's colours ([COLOR_ROLES], [SURFACE_ROLES]) set for the light look, or the dark one ([dark]). */
     fun colors(dark: Boolean) =
@@ -1336,9 +1348,10 @@ class Looks(context: Context) {
     /** The first time, the unfolded screen's settings start as a copy of the usual ones. */
     private fun adoptInner() {
         if (prefs.contains("innerLooks")) return
-        val e = prefs.edit().putString("innerLooks", "on")
-        for (key in PER_SCREEN) prefs.getString(key, null)?.let { e.putString(screenKey(true, key), it) }
-        e.commit()
+        app.editSaved(sync = true) {
+            looks.putString("innerLooks", "on")
+            for (key in PER_SCREEN) prefs.getString(key, null)?.let { looks.putString(screenKey(true, key), it) }
+        }
     }
 
     val cols

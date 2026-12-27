@@ -102,7 +102,7 @@ private fun VulcanActivity.json(key: String) =
     runCatching { JSONObject(store.data.getString(key, "{}")!!) }.getOrElse { JSONObject() }
 
 private fun VulcanActivity.put(key: String, name: String, value: String) =
-    store.data.edit().putString(key, json(key).put(name, value).toString()).apply()
+    store.edit { data.putString(key, json(key).put(name, value).toString()) }
 
 private fun VulcanActivity.strings(key: String): Map<String, String> {
     val o = json(key)
@@ -196,14 +196,14 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
         null,
         listOf(
             switchRow(R.string.smart_protect, R.string.smart_protect_info, !on(SMART_KEEP_FOLDERS_OFF)) {
-                store.data.edit().putBoolean(SMART_KEEP_FOLDERS_OFF, !it).apply()
+                store.edit { data.putBoolean(SMART_KEEP_FOLDERS_OFF, !it) }
                 refresh()
             },
             switchRow(R.string.smart_ask_new, R.string.smart_ask_new_info, !on(NO_ASK)) {
-                store.data.edit().putBoolean(NO_ASK, !it).apply()
+                store.edit { data.putBoolean(NO_ASK, !it) }
             },
             switchRow(R.string.smart_keep, R.string.smart_keep_info, on(SMART_KEEP_IN_DRAWER)) {
-                store.data.edit().putBoolean(SMART_KEEP_IN_DRAWER, it).apply()
+                store.edit { data.putBoolean(SMART_KEEP_IN_DRAWER, it) }
             },
         ),
     )
@@ -276,7 +276,7 @@ fun SettingsActivity.smartFoldersPage(list: LinearLayout) {
     button(R.string.smart_new_category) { newCategory(null) }
     if (strings(MERGED).isNotEmpty())
         button(R.string.smart_unmerge) {
-            store.data.edit().remove(MERGED).apply()
+            store.edit { data.remove(MERGED) }
             refresh()
         }
     byCat[null]?.let { panel(list, getString(R.string.smart_unknown), listOf(row(getString(R.string.smart_unknown), it, null))) }
@@ -309,7 +309,7 @@ private fun SettingsActivity.resetManual() =
         .setTitle(R.string.smart_reset)
         .setMessage(R.string.smart_reset_info)
         .setPositiveButton(R.string.smart_reset_yes) { _, _ ->
-            store.data.edit().remove(MANUAL).apply()
+            store.edit { data.remove(MANUAL) }
             toast(R.string.smart_cleared)
             refresh()
         }
@@ -344,7 +344,7 @@ private fun SettingsActivity.editCategory(cat: String) {
                     val all = json(CUSTOM).apply { remove(cat) }
                     val merged = json(MERGED)
                     strings(MERGED).filter { it.value == cat }.keys.forEach { merged.remove(it) }
-                    store.data.edit().putString(CUSTOM, all.toString()).putString(MERGED, merged.toString()).apply()
+                    store.edit { data.putString(CUSTOM, all.toString()).putString(MERGED, merged.toString()) }
                     refresh()
                 }
             }
@@ -378,7 +378,7 @@ private fun SettingsActivity.moveApp(app: App) {
                 1 -> put(MANUAL, app.key, SMART_SKIP)
                 2 -> {
                     val all = json(MANUAL).apply { remove(app.key) }
-                    store.data.edit().putString(MANUAL, all.toString()).apply()
+                    store.edit { data.putString(MANUAL, all.toString()) }
                 }
                 else -> put(MANUAL, app.key, cats[i])
             }
@@ -430,7 +430,7 @@ private fun SettingsActivity.applySmart(byName: Map<String, List<String>>) {
     previewing = false
     asking = 0
     saveGroups(out)
-    store.data.edit().putString(UNDO, undo.put("applied", groupsToJson(store.groups())).toString()).apply()
+    store.edit { data.putString(UNDO, undo.put("applied", groupsToJson(store.groups())).toString()) }
     toast(getString(R.string.smart_done, made, added))
     refresh()
 }
@@ -440,7 +440,7 @@ private fun SettingsActivity.undoSmart() {
     val undo = json(UNDO)
     fun restore() {
         saveGroups(dev.vulcanlauncher.model.groupsFromJson(undo.optString("groups", "[]")))
-        store.data.edit().putString("drawerOrder", undo.optString("order", "[]")).remove(UNDO).apply()
+        store.edit { data.putString("drawerOrder", undo.optString("order", "[]")).remove(UNDO) }
         home.drawerOrNull?.invalidate()
         refresh()
     }
@@ -584,7 +584,7 @@ private fun SettingsActivity.aiSection(list: LinearLayout) {
                 refresh()
             },
             listItem(null, getString(R.string.smart_clear_cache), getString(R.string.smart_clear_cache_info)) {
-                store.data.edit().remove(AI_CACHE).apply()
+                store.edit { data.remove(AI_CACHE) }
                 toast(R.string.smart_cleared)
                 refresh()
             },
@@ -714,7 +714,7 @@ fun MainActivity.offerNewAppFolder() {
     val since =
         store.data.getString(SINCE, null)?.toLongOrNull()
             ?: run {
-                store.data.edit().putString(SINCE, System.currentTimeMillis().toString()).apply()
+                store.edit { data.putString(SINCE, System.currentTimeMillis().toString()) }
                 return
             }
     val asked = json(ASKED)

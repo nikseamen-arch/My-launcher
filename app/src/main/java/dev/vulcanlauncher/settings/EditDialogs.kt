@@ -284,11 +284,17 @@ fun MainActivity.editItem(
         ),
         default,
         // The day icon, even at night: the night one has its own row.
-        { ic -> resolve(item.copy(icon = ic, nightIcon = ""))?.second },
+        { ic ->
+            resolve(item.copy(icon = ic, nightIcon = ""))?.second?.let { d ->
+                if (item.folder) d
+                else dev.vulcanlauncher.icons.withProfileBadge(this, d, repo.badgeKey(item.pkg, item.user))
+            }
+        },
         item.folder,
         own,
         item.pkg.takeIf { item.isApp },
     ) { e ->
+        var clearedDrawerCustom = false
         if (own.isNotEmpty() && e.icon == own)
             synchronized(repo.customs) {
                     repo.customs
@@ -300,19 +306,21 @@ fun MainActivity.editItem(
                         }
                 }
                 ?.let {
+                    clearedDrawerCustom = true
                     repo.loadApps(listOf(item.pkg))
                     drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
                 }
         e.badge?.let { setBadge(item.appKey, item.pkg, it) }
-        replace(
+        val next =
             item.copy(
                 label = e.label,
                 icon = if (e.icon == own) "" else e.icon,
                 swipe = e.swipe ?: item.swipe,
                 swipeDown = e.swipeDown ?: item.swipeDown,
                 nightIcon = e.nightIcon ?: item.nightIcon,
-            ),
-        )
+            )
+        replace(next)
+        if (clearedDrawerCustom && next == item) render()
     }
 }
 
@@ -328,7 +336,13 @@ fun MainActivity.editApp(app: App) {
             badge = badgeOn(app.key),
         ),
         app.info.label.toString(),
-        { ic -> icons.get(app.pkg, app.cls, ic, older = { repo.older(app) }) { app.info.getBadgedIcon(0) } },
+        { ic ->
+            dev.vulcanlauncher.icons.withProfileBadge(
+                this,
+                icons.get(app.pkg, app.cls, ic, older = { repo.older(app) }) { app.info.getIcon(0) },
+                repo.badgeKey(app.pkg, app.serial),
+            )
+        },
         pkg = app.pkg,
     ) { e ->
         synchronized(repo.customs) {
@@ -379,12 +393,13 @@ private fun MainActivity.pickPackIcon(pkg: String, onPicked: (String) -> Unit) {
         toast(getString(R.string.icon_pack_unreadable))
         return
     }
-    IconGridActivity.onPicked = onPicked
+    val token = IconGridActivity.setPick(onPicked)
     // Its own task, as settings: as a dialog in home's task, the Home gesture faded it out and back in together with
     // home before home was told to close it (#100).
     startActivity(
         Intent(this, IconGridActivity::class.java)
             .putExtra("pack", pkg)
+            .putExtra("pickToken", token)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
     )
 }

@@ -110,11 +110,14 @@ fun VulcanActivity.appSwitches(
     title: String,
     on: Collection<String>,
     others: Map<String, List<String>> = emptyMap(),
+    includePrivate: Boolean = false,
     onSave: (List<String>) -> Unit,
 ) {
     // Ticked apps first, as Supernova's app checklist: what's chosen is in view without searching.
     val all =
-        home.repo.apps.values.sortedWith(compareBy<App> { it.key !in on }.thenBy(labelOrder()) { home.repo.label(it) })
+        home.repo.apps.values
+            .filter { includePrivate || !home.repo.spaces.isPrivate(it) }
+            .sortedWith(compareBy<App> { it.key !in on }.thenBy(labelOrder()) { home.repo.label(it) })
     var list = all
     val chosen = on.toMutableSet()
     val adapter =
@@ -141,7 +144,11 @@ fun VulcanActivity.appSwitches(
                             )
                     }
                 return listItem(
-                        home.repo.icon(app),
+                        dev.vulcanlauncher.icons.withProfileBadge(
+                            this@appSwitches,
+                            home.repo.icon(app),
+                            home.repo.badgeKey(app.pkg, app.serial),
+                        ),
                         if (home.repo.spaces.isWork(app)) getString(R.string.work_app, home.repo.label(app))
                         else home.repo.label(app),
                         others[app.key]?.let { getString(R.string.in_groups, it.joinToString()) },
@@ -314,14 +321,23 @@ fun VulcanActivity.arrangeApps(
             a11yLabel = getString(R.string.a11y_folder_item, label)
             icon = drawerFolderIcon(g)
         }
-        iv = IconView(this, label, icon, iconStyle, offBadges, "")
+        iv =
+            IconView(
+                this,
+                label,
+                icon,
+                iconStyle,
+                offBadges,
+                app?.let { home.repo.badgeKey(it.pkg, it.serial) } ?: "",
+                showProfile = app != null,
+            )
         if (listMode) {
             LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = (56 * dp).toInt()
                 setPaddingRelative((16 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
                 isFocusable = true
-                contentDescription = a11yLabel
+                contentDescription = if (app != null) iv.contentDescription else a11yLabel
                 iv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(iv, LinearLayout.LayoutParams(0, -2, 1f))
                 if (order.size > 1) {
@@ -334,7 +350,7 @@ fun VulcanActivity.arrangeApps(
             iv.apply {
                 setPadding((4 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
                 isFocusable = true
-                contentDescription = a11yLabel
+                if (app == null) contentDescription = a11yLabel
             }
         }
     }
@@ -437,13 +453,13 @@ fun VulcanActivity.saveGroups(saved: List<Group>, renamed: Pair<String, String>?
     val newAt = workAtAfter(tabs(store.groups()), tabs(groups), at)
     val order = store.strings("drawerOrder").toList()
     val newOrder = foldersInOrder(order, groups, renamed)
-    store.data
-        .edit()
-        .putString("groups", groupsToJson(groups))
-        .apply { if (newAt != at) putInt(WORK_AT, newAt) }
-        .apply { if (newOrder != order) putString("drawerOrder", org.json.JSONArray(newOrder).toString()) }
-        .apply { if (groups.none { it.type == GroupType.TAB && !it.hidden }) remove(ALL_HIDDEN) }
-        .apply()
+    store.edit {
+        data
+            .putString("groups", groupsToJson(groups))
+            .apply { if (newAt != at) putInt(WORK_AT, newAt) }
+            .apply { if (newOrder != order) putString("drawerOrder", org.json.JSONArray(newOrder).toString()) }
+            .apply { if (groups.none { it.type == GroupType.TAB && !it.hidden }) remove(ALL_HIDDEN) }
+    }
     home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
     (this as? SettingsActivity)?.takeIf { it.page == TABS_GROUP || it.page == DRAWER_FOLDERS }?.refresh()
 }
@@ -692,7 +708,13 @@ fun SettingsActivity.tabsLink(): View {
     val summary =
         if (names.size <= 3) names.joinToString()
         else getString(R.string.names_and_more, names.take(3).joinToString(), names.size - 3)
-    return listItem(symbol("tabs", m3.onPrimaryContainer), getString(R.string.group_tabs), summary, tonalIcon = true) {
+    return listItem(
+        symbol("tabs", m3.onPrimaryContainer),
+        getString(R.string.group_tabs),
+        summary,
+        pageArrow(),
+        tonalIcon = true,
+    ) {
         showPage(TABS_GROUP)
     }
 }
@@ -704,6 +726,7 @@ fun SettingsActivity.foldersLink(): View {
         getString(R.string.group_drawer_folders),
         if (folders.isEmpty()) getString(R.string.folders_none)
         else resources.getQuantityString(R.plurals.folders_count, folders.size, folders.size),
+        pageArrow(),
         tonalIcon = folders.isEmpty(),
         appIcon = folders.isNotEmpty(),
     ) {
@@ -957,7 +980,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 {
                     if (allShown && !hasVisibleTab) toast(getString(R.string.tab_all_needs_tab))
                     else {
-                        store.data.edit().putBoolean(ALL_HIDDEN, allShown).apply()
+                        store.edit { data.putBoolean(ALL_HIDDEN, allShown) }
                         home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
                         refresh()
                     }
@@ -988,7 +1011,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 null,
                 workShown,
                 {
-                    store.data.edit().putBoolean(WORK_HIDDEN, workShown).apply()
+                    store.edit { data.putBoolean(WORK_HIDDEN, workShown) }
                     home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
                     refresh()
                 },
@@ -1022,7 +1045,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
             else
                 moveWithWork(now.filter { it.type == GroupType.TAB }.map { it.name }, workAt, from, to).let {
                     (order, at) ->
-                    store.data.edit().putInt(WORK_AT, at).apply()
+                    store.edit { data.putInt(WORK_AT, at) }
                     saveGroups(withTabOrder(now, order))
                 }
         }
@@ -1055,7 +1078,15 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
     val cells =
         previewSlice(home.drawer.homeList(), { it is Drawer.Entry.FolderE }, 4, 2).mapNotNull {
             when (it) {
-                is Drawer.Entry.AppE -> Cell(home.repo.label(it.app), home.repo.icon(it.app))
+                is Drawer.Entry.AppE ->
+                    Cell(
+                        home.repo.label(it.app),
+                        dev.vulcanlauncher.icons.withProfileBadge(
+                            this,
+                            home.repo.icon(it.app),
+                            home.repo.badgeKey(it.app.pkg, it.app.serial),
+                        ),
+                    )
                 is Drawer.Entry.FolderE -> Cell(it.group.name, groupIcon(it.group.apps))
                 else -> null
             }
@@ -1095,7 +1126,7 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
         }
     panel(
         list,
-        null,
+        getString(R.string.sec_preview),
         listOf(
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1570,7 +1601,7 @@ fun VulcanActivity.editAllTab() {
     if (!allHidden && hasVisibleTab)
         rows.addView(
             listItem(symbol("hide"), getString(R.string.tab_all_hide), getString(R.string.tab_all_hide_info)) {
-                store.data.edit().putBoolean(ALL_HIDDEN, true).apply()
+                store.edit { data.putBoolean(ALL_HIDDEN, true) }
                 d.dismiss()
             },
         )
@@ -1595,13 +1626,12 @@ fun VulcanActivity.editAllTab() {
     d.setOnDismissListener {
         if (isDestroyed) return@setOnDismissListener
         val typed = name.text.toString().trim()
-        store.data
-            .edit()
-            .also {
+        store.edit {
+            data.also {
                 it.putData(ALL_NAME, typed.takeIf { t -> t.isNotEmpty() && t != getString(R.string.tab_all) })
                 it.putData(ALL_COLOR, color)
             }
-            .apply()
+        }
         home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
         (this as? SettingsActivity)?.refresh()
     }
@@ -1621,7 +1651,15 @@ fun VulcanActivity.deleteGroup(g: Group) {
                 .take(6)
                 .forEach { app ->
                     addView(
-                        ImageView(context).apply { setImageDrawable(home.repo.icon(app)) },
+                        ImageView(context).apply {
+                            setImageDrawable(
+                                dev.vulcanlauncher.icons.withProfileBadge(
+                                    context,
+                                    home.repo.icon(app),
+                                    home.repo.badgeKey(app.pkg, app.serial),
+                                ),
+                            )
+                        },
                         LinearLayout.LayoutParams((28 * dp).toInt(), (28 * dp).toInt()).apply {
                             marginEnd = (6 * dp).toInt()
                         },

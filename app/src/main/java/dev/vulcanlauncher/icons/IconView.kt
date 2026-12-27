@@ -19,6 +19,7 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.home.CellLayout
 import dev.vulcanlauncher.model.BadgeMode
 import dev.vulcanlauncher.model.Motion
+import dev.vulcanlauncher.model.badgeKeyProfile
 import dev.vulcanlauncher.ui.onColor
 
 /** How an icon looks on one surface (home, dock, drawer, folder). */
@@ -111,8 +112,16 @@ fun fitIcon(size: Int, w: Int, h: Int, labelH: Int): Pair<Int, Boolean> {
     return if (labelH == 0) bare to true else if (withLabel >= size / 2) aired to true else bare to false
 }
 
-/** TalkBack can't drag: an item offers its menu (and on home "Move to page") as accessibility actions instead. */
-fun accessibleActions(v: View, menu: () -> Unit, move: (() -> Unit)? = null) {
+/**
+ * TalkBack can't drag: an item offers its menu, "Move to page", and optional directional cell/slot moves ([moveDirs]:
+ * map of action ID → handler returning whether it moved) as accessibility actions instead.
+ */
+fun accessibleActions(
+    v: View,
+    menu: () -> Unit,
+    move: (() -> Unit)? = null,
+    moveDirs: Map<Int, () -> Boolean> = emptyMap(),
+) {
     v.accessibilityDelegate =
         object : View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
@@ -120,6 +129,16 @@ fun accessibleActions(v: View, menu: () -> Unit, move: (() -> Unit)? = null) {
                 info.addAction(AccessibilityAction(R.id.action_menu, host.context.getString(R.string.a11y_menu)))
                 if (move != null)
                     info.addAction(AccessibilityAction(R.id.action_move, host.context.getString(R.string.move_to_page)))
+                val dirLabels =
+                    listOf(
+                        R.id.action_move_up to R.string.move_up,
+                        R.id.action_move_down to R.string.move_down,
+                        R.id.action_move_left to R.string.move_left,
+                        R.id.action_move_right to R.string.move_right,
+                    )
+                for ((id, label) in dirLabels) {
+                    if (id in moveDirs) info.addAction(AccessibilityAction(id, host.context.getString(label)))
+                }
             }
 
             override fun performAccessibilityAction(host: View, action: Int, args: Bundle?) =
@@ -130,6 +149,10 @@ fun accessibleActions(v: View, menu: () -> Unit, move: (() -> Unit)? = null) {
                     }
                     action == R.id.action_move && move != null -> {
                         move()
+                        true
+                    }
+                    action in moveDirs -> {
+                        moveDirs.getValue(action).invoke()
                         true
                     }
                     else -> super.performAccessibilityAction(host, action, args)
@@ -234,6 +257,14 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
             invalidate()
         }
 
+    /** The work (or other) profile's badge, drawn over the icon's bottom corner at its edge (#320). */
+    var profile: Drawable? = null
+        set(v) {
+            if (field === v) return
+            field = v
+            invalidate()
+        }
+
     private val badgeOutline = badgeOutline(badgeStyle.shape, badgeStyle.pos)
     private val badgeRect = android.graphics.Rect()
     private var badgePath: android.graphics.Path? = null // rebuilt only when the badge moves or resizes
@@ -274,22 +305,41 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
         }
         icon.setBounds(l, t, l + s, t + s)
         if (swayX == 0f && swayY == 0f) icon.draw(canvas) else drawSwayed(canvas, l, t, s)
+        profile?.let {
+            val b = (s * 0.4f).toInt()
+            val hasBadge = badgeCount > 0 && badgeStyle.style != BadgeMode.OFF
+            val onLeft = profileBadgeOnLeft(layoutDirection == LAYOUT_DIRECTION_RTL, hasBadge, badgeStyle.pos)
+            val x = if (onLeft) l else l + s - b
+            it.setBounds(x, t + s - b, x + b, t + s)
+            it.draw(canvas)
+        }
         if (badgeCount <= 0 || badgeStyle.style == BadgeMode.OFF) return
         val r = s * 0.16f * badgeStyle.scale * (if (badgeStyle.style == BadgeMode.DOTS) 0.8f else 1.25f)
+        val dyn = badgeIcon
+        val showsDyn = badgeStyle.style == BadgeMode.DYNAMIC && dyn != null
+        val text =
+            if (!showsDyn && badgeStyle.style != BadgeMode.DOTS) (if (badgeCount > 99) "99+" else "$badgeCount")
+            else null
+        val halfW =
+            if (text != null) {
+                paint.textSize = r * 1.2f
+                paint.typeface = Typeface.DEFAULT_BOLD
+                maxOf(r, paint.measureText(text) / 2f + r * 0.45f)
+            } else r
         // Sits half off the icon's corner; IconView lets it draw past the image (#82).
         // In the first or last column a 64 dp icon is 4 dp from the screen edge, which cut the badge off: it moves in
         // to fit.
         val over = r * 0.55f
         val cx =
-            if (badgeStyle.pos.endsWith("Right")) l + s - r + minOf(over, width - l - s + roomRight.toFloat())
-            else l + r - minOf(over, l + roomLeft.toFloat())
+            if (badgeStyle.pos.endsWith("Right")) l + s - halfW + minOf(over, width - l - s + roomRight.toFloat())
+            else l + halfW - minOf(over, l + roomLeft.toFloat())
         // Vertically only as far as its own view's blank space, or it covers the label of the row above (or its own).
         val cy =
             if (badgeStyle.pos.startsWith("top")) t + r - minOf(r * 0.55f, roomUp.toFloat())
             else t + s - r + minOf(r * 0.55f, roomDown.toFloat())
-        val l2 = (cx - r).toInt()
+        val l2 = (cx - halfW).toInt()
         val t2 = (cy - r).toInt()
-        val r2 = (cx + r).toInt()
+        val r2 = (cx + halfW).toInt()
         val b2 = (cy + r).toInt()
         if (
             badgePath == null ||
@@ -299,19 +349,23 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
                 badgeRect.bottom != b2
         ) {
             badgeRect.set(l2, t2, r2, b2)
-            badgePath = outlinePath(badgeOutline, badgeRect)
+            badgePath =
+                if (halfW > r + 0.5f)
+                    android.graphics.Path().apply {
+                        addRoundRect(android.graphics.RectF(badgeRect), r, r, android.graphics.Path.Direction.CW)
+                    }
+                else outlinePath(badgeOutline, badgeRect)
         }
         val path = badgePath!!
-        val dyn = badgeIcon
-        if (badgeStyle.style == BadgeMode.DYNAMIC && dyn != null) {
-            dyn.bounds = badgeRect
+        if (showsDyn) {
+            dyn!!.bounds = badgeRect
             canvas.save()
             canvas.clipPath(path)
             dyn.draw(canvas)
             canvas.restore()
             return
         }
-        val fill = if (badgeStyle.fromIcon) iconColor() else badgeStyle.color
+        val fill = if (badgeStyle.fromIcon) iconColorAsync(badgeStyle.color) else badgeStyle.color
         paint.color = fill
         canvas.drawPath(path, paint)
         if (badgeStyle.fromIcon) {
@@ -322,13 +376,13 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
             canvas.drawPath(path, paint)
             paint.style = Paint.Style.FILL
         }
-        if (badgeStyle.style != BadgeMode.DOTS) {
+        if (text != null) {
             paint.color = onColor(fill) // readable on a bright badge (#82), by the same contrast rule as the rest
             paint.textAlign = Paint.Align.CENTER
             paint.textSize = r * 1.2f
             paint.typeface = Typeface.DEFAULT_BOLD
             canvas.drawText(
-                if (badgeCount > 99) "99+" else "$badgeCount",
+                text,
                 cx,
                 cy - (paint.ascent() + paint.descent()) / 2,
                 paint,
@@ -369,8 +423,47 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
     /** [icon]'s [mainColor], found once per icon drawable (icons are shared) from a 16 px copy. UI thread only. */
     fun iconColor(): Int = iconColors.getOrPut(icon) { mainColor(pixels16()) }
 
+    /**
+     * Non-blocking [iconColor] for [onDraw]: returns the cached colour or fast-paths software bitmaps immediately, and
+     * offloads GPU-backed `HARDWARE` icons to [shadowWorker] so [onDraw] never blocks on
+     * `HardwareRenderer.syncAndDraw`.
+     */
+    private fun iconColorAsync(fallback: Int): Int {
+        iconColors[icon]?.let {
+            return it
+        }
+        val bmp = (icon as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        if (bmp != null && !bmp.isRecycled && bmp.config != Bitmap.Config.HARDWARE) {
+            return mainColor(bitmapPixels16(bmp)).also { iconColors[icon] = it }
+        }
+        val d = icon
+        if (colorWaiters.containsKey(d)) {
+            val list = colorWaiters[d]!!
+            if (list.none { it.get() === this }) list += java.lang.ref.WeakReference(this)
+            return fallback
+        }
+        val list = ArrayList<java.lang.ref.WeakReference<IconImage>>(2)
+        list += java.lang.ref.WeakReference(this)
+        colorWaiters[d] = list
+        if (bmp != null && !bmp.isRecycled) {
+            shadowWorker.execute {
+                val c = runCatching { mainColor(bitmapPixels16(bmp)) }.getOrNull() ?: fallback
+                ui.post { finishColor(d, c) }
+            }
+        } else {
+            // Non-BitmapDrawable (e.g. FolderDrawable): defer past the active draw pass so onDraw stays unblocked.
+            ui.post {
+                val c = runCatching { mainColor(pixels16()) }.getOrNull() ?: fallback
+                finishColor(d, c)
+            }
+        }
+        return fallback
+    }
+
     /** [icon] as 16×16 pixels. */
     private fun pixels16(): IntArray {
+        val bmp = (icon as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        if (bmp != null && !bmp.isRecycled) return bitmapPixels16(bmp)
         val old = android.graphics.Rect(icon.bounds)
         // A software canvas refuses icons held by the GPU only (HARDWARE_ICONS), a folder's too: drawn as a window is.
         val shot =
@@ -379,11 +472,11 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
                 icon.draw(it)
             }
         icon.bounds = old
-        val bmp =
+        val sw =
             if (shot.config != Bitmap.Config.HARDWARE) shot
             else shot.copy(Bitmap.Config.ARGB_8888, false).also { shot.recycle() }
-        val px = IntArray(16 * 16).also { bmp.getPixels(it, 0, 16, 0, 0, 16, 16) }
-        bmp.recycle()
+        val px = IntArray(16 * 16).also { sw.getPixels(it, 0, 16, 0, 0, 16, 16) }
+        sw.recycle()
         return px
     }
 
@@ -394,6 +487,22 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
             Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN) }
         private const val SHADOW_PX = 64
         private val iconColors = java.util.WeakHashMap<Drawable, Int>()
+        private val colorWaiters =
+            java.util.WeakHashMap<Drawable, MutableList<java.lang.ref.WeakReference<IconImage>>>()
+
+        private fun bitmapPixels16(src: Bitmap): IntArray {
+            val sw = if (src.config == Bitmap.Config.HARDWARE) src.copy(Bitmap.Config.ARGB_8888, false) else src
+            val small = Bitmap.createScaledBitmap(sw, 16, 16, true)
+            val px = IntArray(16 * 16).also { small.getPixels(it, 0, 16, 0, 0, 16, 16) }
+            if (small !== sw) small.recycle()
+            if (sw !== src) sw.recycle()
+            return px
+        }
+
+        private fun finishColor(d: Drawable, color: Int) {
+            iconColors[d] = color
+            colorWaiters.remove(d)?.forEach { it.get()?.invalidate() }
+        }
 
         /**
          * Blurred ALPHA_8 shadow plus the offset returned by [Bitmap.extractAlpha] relative to the [SHADOW_PX] core.
@@ -526,19 +635,14 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
                 ?.let {
                     return makeShadowFromBitmap(it)
                 }
-            // Drawables without constantState (e.g. FolderIcon holding hardware child bitmaps) need snapshot() on
-            // API 35+, because Picture-based rendered() drops hardware bitmaps on Android 17.
+            // Use snapshot() on API 35+ for all non-BitmapDrawable drawables too (e.g. LayerDrawable /
+            // AdaptiveIconDrawable wrapping hardware bitmaps), because Picture-based rendered() drops hardware
+            // bitmaps on Android 17.
             val r =
-                if (icon.constantState == null)
-                    snapshot(SHADOW_PX, SHADOW_PX) {
-                        icon.setBounds(0, 0, SHADOW_PX, SHADOW_PX)
-                        icon.draw(it)
-                    }
-                else
-                    rendered(SHADOW_PX, SHADOW_PX) {
-                        icon.setBounds(0, 0, SHADOW_PX, SHADOW_PX)
-                        icon.draw(it)
-                    }
+                snapshot(SHADOW_PX, SHADOW_PX) {
+                    icon.setBounds(0, 0, SHADOW_PX, SHADOW_PX)
+                    icon.draw(it)
+                }
             makeShadowFromBitmap(r, recycleInput = true)
         }
             .getOrNull()
@@ -563,6 +667,7 @@ class IconView(
     style: IconStyle,
     badge: BadgeStyle,
     badgeKey: String,
+    private val showProfile: Boolean = true,
 ) : LinearLayout(context) {
     var badgeKey = badgeKey
         private set
@@ -596,10 +701,12 @@ class IconView(
     init {
         orientation = if (style.horizontal) HORIZONTAL else VERTICAL
         gravity = if (style.horizontal) Gravity.CENTER_VERTICAL else Gravity.CENTER
-        contentDescription = label
+        val profileKey = if (showProfile) badgeKey else ""
+        contentDescription = profileLabel(context, label, profileKey)
         clipChildren = false // the badge pokes past the icon's corner
         addView(image, LayoutParams(sizePx, sizePx))
         text?.let { addView(it) }
+        image.profile = profileBadge(context, profileKey)
     }
 
     /** TalkBack reads the badge's count too, which is otherwise only pixels. */
@@ -637,9 +744,11 @@ class IconView(
         if (image.scaleX != 1f) image.scaleX = 1f
         if (image.scaleY != 1f) image.scaleY = 1f
         text?.let { if (it.text != label) it.text = label }
-        contentDescription = label
+        val profileKey = if (showProfile) badgeKey else ""
+        contentDescription = profileLabel(context, label, profileKey)
         image.icon = icon
         this.badgeKey = badgeKey
+        image.profile = profileBadge(context, profileKey)
         if (visibility != VISIBLE) visibility = VISIBLE
     }
 
@@ -670,9 +779,32 @@ class IconView(
         super.onMeasure(widthSpec, heightSpec)
     }
 
+    /**
+     * Tactile 8 dp vertical nudge played when an icon's swipe-up ([dir] = -1) or swipe-down ([dir] = 1) action fires.
+     */
+    fun nudge(dir: Int) {
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val dy = dir * 8f * resources.displayMetrics.density
+        image
+            .animate()
+            .translationY(dy)
+            .setDuration(110)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withEndAction {
+                image
+                    .animate()
+                    .translationY(0f)
+                    .setDuration(100)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
+            }
+            .start()
+    }
+
     /** Press feedback: the icon dips to 95% and comes back softly. */
     override fun dispatchSetPressed(pressed: Boolean) {
         super.dispatchSetPressed(pressed)
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
         val s = if (pressed && !Motion.off) 0.95f else 1f
         image
             .animate()
@@ -681,5 +813,141 @@ class IconView(
             .setDuration(Motion.ms(if (pressed) 100 else 150))
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
+    }
+}
+
+/**
+ * Whether the profile badge sits at the bottom-left corner of an icon: bottom-end by default (right in LTR, left in
+ * RTL), flipped to the opposite bottom corner when an active notification badge occupies that corner (#320).
+ */
+fun profileBadgeOnLeft(rtl: Boolean, hasBadge: Boolean, badgePos: String): Boolean =
+    if (rtl) !(hasBadge && badgePos == "bottomLeft") else (hasBadge && badgePos == "bottomRight")
+
+/**
+ * Each profile's badge by `(serial, densityDpi, uiModeNight)`, shared by every icon in it (UI thread). Cleared on
+ * memory pressure ([clearProfileCaches]).
+ */
+private val profileBadges = HashMap<Triple<Long, Int, Int>, Drawable?>()
+
+/**
+ * Each profile's TalkBack label template `(prefix, suffix)` by `(serial, localeTag)` (UI thread), so [IconView.bind]
+ * never runs UserManager / PackageManager Binder IPCs while scrolling the drawer.
+ */
+private val profileLabelTemplates = HashMap<Pair<Long, String>, Pair<String, String>?>()
+
+/** Releases cached profile badges and TalkBack label templates under memory pressure. UI thread only. */
+fun clearProfileCaches() {
+    profileBadges.clear()
+    profileLabelTemplates.clear()
+}
+
+private const val PROFILE_LABEL_SENTINEL = "__VULCAN_LABEL__"
+
+/**
+ * Splits Android's badged sentinel [formatted] into `(prefix, suffix)` around [sentinel], or null when [formatted]
+ * leaves it unchanged or omits [sentinel].
+ */
+fun parseProfileLabelTemplate(
+    formatted: CharSequence,
+    sentinel: String = PROFILE_LABEL_SENTINEL,
+): Pair<String, String>? {
+    val s = formatted.toString()
+    val at = s.indexOf(sentinel)
+    if (at < 0) return null
+    val prefix = s.substring(0, at)
+    val suffix = s.substring(at + sentinel.length)
+    return if (prefix.isEmpty() && suffix.isEmpty()) null else prefix to suffix
+}
+
+/** Applies a cached `(prefix, suffix)` [template] to [label], returning [label] unchanged when null or empty. */
+fun formatProfileLabel(label: CharSequence, template: Pair<String, String>?): CharSequence =
+    if (template == null || label.isEmpty()) label else "${template.first}$label${template.second}"
+
+/** The badge of the profile [badgeKey] names ([badgeKeyProfile]), null for the user's own. */
+private fun profileBadge(context: Context, badgeKey: String): Drawable? {
+    val serial = badgeKeyProfile(badgeKey) ?: return null
+    val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+    val key = Triple(serial, context.resources.displayMetrics.densityDpi, night)
+    if (key !in profileBadges)
+        profileBadges[key] =
+            context.getSystemService(android.os.UserManager::class.java).getUserForSerialNumber(serial)?.let { user ->
+                // The badge alone: Android draws it into a blank square's bitmap, filling it.
+                val n = 128
+                val blank =
+                    android.graphics.drawable.BitmapDrawable(
+                        context.resources,
+                        Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888),
+                    )
+                context.packageManager.getUserBadgedDrawableForDensity(
+                    blank,
+                    user,
+                    android.graphics.Rect(0, 0, n, n),
+                    0,
+                )
+            }
+    return profileBadges[key]
+}
+
+/** TalkBack label badged for [badgeKey]'s profile (e.g. "Work Chrome"), or [label] for the user's own profile. */
+private fun profileLabel(context: Context, label: CharSequence, badgeKey: String): CharSequence {
+    if (label.isEmpty()) return label
+    val serial = badgeKeyProfile(badgeKey) ?: return label
+    val key = serial to context.resources.configuration.locales.toLanguageTags()
+    if (key !in profileLabelTemplates) {
+        profileLabelTemplates[key] =
+            context.getSystemService(android.os.UserManager::class.java).getUserForSerialNumber(serial)?.let { user ->
+                runCatching { context.packageManager.getUserBadgedLabel(PROFILE_LABEL_SENTINEL, user) }
+                    .getOrNull()
+                    ?.let(::parseProfileLabelTemplate)
+            }
+    }
+    return formatProfileLabel(label, profileLabelTemplates[key])
+}
+
+/**
+ * Draws [icon] with [badgeKey]'s profile badge over its bottom-end corner, for surfaces outside [IconView] (widget
+ * picker headers, app pickers, edit previews, #320). Returns [icon] unchanged for the user's own profile. Clones both
+ * drawables when possible so alpha, colorFilter and bounds never mutate shared cache entries.
+ */
+fun withProfileBadge(context: Context, icon: Drawable, badgeKey: String): Drawable {
+    val sharedBadge = profileBadge(context, badgeKey) ?: return icon
+    val res = context.resources
+    val ownIcon = icon.constantState?.newDrawable(res)?.mutate()
+    val base = ownIcon ?: icon
+    val ownBadge = sharedBadge.constantState?.newDrawable(res)?.mutate()
+    val badge = ownBadge ?: sharedBadge
+    val rtl = res.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return object : Drawable() {
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val s = minOf(b.width(), b.height())
+            if (s <= 0) return
+            val oldIconBounds = if (ownIcon == null) android.graphics.Rect(base.bounds) else null
+            val oldBadgeBounds = if (ownBadge == null) android.graphics.Rect(badge.bounds) else null
+            base.bounds = b
+            base.draw(canvas)
+            val size = (s * 0.4f).toInt()
+            val x = if (rtl) b.left else b.right - size
+            badge.setBounds(x, b.bottom - size, x + size, b.bottom)
+            badge.draw(canvas)
+            if (oldIconBounds != null) base.bounds = oldIconBounds
+            if (oldBadgeBounds != null) badge.bounds = oldBadgeBounds
+        }
+
+        override fun getIntrinsicWidth() = base.intrinsicWidth
+
+        override fun getIntrinsicHeight() = base.intrinsicHeight
+
+        override fun setAlpha(alpha: Int) {
+            ownIcon?.alpha = alpha
+            ownBadge?.alpha = alpha
+        }
+
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) {
+            ownIcon?.colorFilter = filter
+            ownBadge?.colorFilter = filter
+        }
+
+        @Deprecated("Required override") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 }

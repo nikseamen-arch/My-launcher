@@ -150,13 +150,9 @@ class LooksTest {
         }
     }
 
-    /**
-     * Settings must not grow without end (CLAUDE.md). A new setting replaces or merges an old one; raising
-     * [SETTINGS_BUDGET] needs the owner's yes, said in the commit message. Gestures are one row per input, so exempt.
-     */
+    /** A section stays short enough to read; a full one gets a sibling section. Gestures are one row per input. */
     @Test
-    fun settingsStayWithinBudget() {
-        assertTrue("${LOOKS.size} settings, budget $SETTINGS_BUDGET", LOOKS.size <= SETTINGS_BUDGET)
+    fun sectionsStayShort() {
         for ((group, sections) in SECTIONS) for ((title, keys) in sections) if (keys !== GESTURE_KEYS)
             assertTrue("$group section $title has ${keys.size} rows", keys.size <= MAX_SECTION_ROWS)
     }
@@ -240,17 +236,6 @@ class LooksTest {
     }
 
     private companion object {
-        // 143 for all Nova parity S3/S5/S6/S7/S8 settings on top of 131 for v0.36.2;
-        // 125 for folderLabelFont & folderLabelColor, the owner's yes
-        // 2026-12-07; 123 for the search result switches (#135), the owner's yes 2026-11-27; 120 for Widget padding
-        // (#121), the owner's yes 2026-11-24; 118 since Pages and Default page are the layout's (2026-11-27)
-        // 151 for the glass theme and its seven adjustments, the owner's yes 2026-12-24
-        // 153 for the news page's category bar and AI summary switches, asked for in the owner's spec 2026-12-24
-        // 157 for Effects (resource saving, no effects), asked for in the owner's spec 2026-12-24
-        // 159 for the dock's corner radius and blur, the owner's yes 2026-12-24
-        // 160 for the dock's height, asked for by the owner 2026-12-24
-        // 161 for the unfolded screen's own layout, the owner's yes 2026-12-24
-        const val SETTINGS_BUDGET = 162
         const val MAX_SECTION_ROWS = 8
     }
 

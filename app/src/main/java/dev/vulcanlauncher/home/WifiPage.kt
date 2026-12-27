@@ -196,12 +196,12 @@ val MainActivity.wifiHidden
 
 fun MainActivity.showWifiBlock(block: String, on: Boolean) {
     val off = if (on) wifiHidden - block else wifiHidden + block
-    store.data.edit().putString(HIDDEN_KEY, off.joinToString(",")).apply()
+    store.edit { data.putString(HIDDEN_KEY, off.joinToString(",")) }
 }
 
 /** Adds or removes the page to the right of the home screens. */
 fun MainActivity.setWifiPage(on: Boolean) {
-    store.data.edit().putBoolean(PAGE_KEY, on).apply()
+    store.edit { data.putBoolean(PAGE_KEY, on) }
     workspace.onEndPull = if (on) ::pullWifi else null
     prefetchWifi()
     root.tick()
@@ -703,7 +703,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
                         isSelected = chosen
                         setOnClickListener {
                             if (key == period()) return@setOnClickListener
-                            store.data.edit().putString(PERIOD_KEY, key).apply()
+                            store.edit { data.putString(PERIOD_KEY, key) }
                             apps = WifiCache.apps[key]
                             waiting = false
                             listScroll = null

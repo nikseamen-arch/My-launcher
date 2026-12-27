@@ -18,6 +18,8 @@ class WifiAskActivity : VulcanActivity() {
     override val home
         get() = checkNotNull(MainActivity.running?.get())
 
+    override val handOffs = dev.vulcanlauncher.home.HandOffs(read = { null }, write = {}, ended = { _, _, _ -> })
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (callingPackage !in TRAFFIC) return finish()

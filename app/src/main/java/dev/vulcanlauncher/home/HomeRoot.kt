@@ -8,6 +8,7 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.icons.IconView
+import dev.vulcanlauncher.ui.systemInsets
 
 /**
  * Home's root: the pages, the drawer, the drop bar and whatever is open over them. It decides who owns each touch
@@ -28,7 +29,15 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             override fun lift() = a.drag.lift()
 
             override fun swipeAt(x: Float, y: Float, down: Boolean) =
-                (item(x, y)?.first as? IconView)?.let { if (down) it.onSwipeDown else it.onSwipe }
+                (item(x, y)?.first as? IconView)?.let { iv ->
+                    val run = if (down) iv.onSwipeDown else iv.onSwipe
+                    run?.let {
+                        {
+                            iv.nudge(if (down) 1 else -1)
+                            it()
+                        }
+                    }
+                }
 
             override fun scrollsAt(x: Float, y: Float, dir: Int) =
                 item(x, y)?.let { (v, p) -> v is WidgetFrame && scrollsAt(v, p[0], p[1], dir) } == true
@@ -73,6 +82,13 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
         )
     private val pointer = PointerTrack()
     private var velocity: VelocityTracker? = null
+    private var tapDownX = 0f
+    private var tapDownY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var lastDownTime = 0L
+    private var tapOnHome = false
+    private val tapSlop = ViewConfiguration.get(a).scaledTouchSlop.toFloat()
 
     /** The home or dock item under the point, and the point in the item's own coordinates. */
     private fun item(x: Float, y: Float) = a.workspace.itemAt(this, x, y) ?: a.dock.itemAt(this, x, y)
@@ -96,10 +112,26 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             velocity?.recycle()
             velocity = VelocityTracker.obtain()
             a.drawerOrNull?.prepareTouch(this, ev.x, ev.y)
+            tapDownX = ev.x
+            tapDownY = ev.y
+            tapOnHome = env.shows() == HomeShows.HOME && env.tapsHome(ev.x, ev.y)
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            tapOnHome = false
         }
         velocity?.addMovement(ev)
         pointer.onEvent(ev)
-        val two = ev.pointerCount >= 2
+        lastX = pointer.x
+        lastY = pointer.y
+        lastDownTime = ev.downTime
+        var secondIdx = -1
+        if (ev.pointerCount >= 2) {
+            for (i in 0 until ev.pointerCount) {
+                if (ev.getPointerId(i) != pointer.id) {
+                    secondIdx = i
+                    break
+                }
+            }
+        }
         touch.feed(
             Touch(
                 action,
@@ -107,8 +139,8 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
                 pointer.y,
                 ev.eventTime,
                 ev.pointerCount,
-                if (two) ev.getX(1) else 0f,
-                if (two) ev.getY(1) else 0f,
+                if (secondIdx >= 0) ev.getX(secondIdx) else 0f,
+                if (secondIdx >= 0) ev.getY(secondIdx) else 0f,
             ),
             blocked = action == MotionEvent.ACTION_DOWN && (inGestureStrip(ev) || a.welcoming),
         ) // the welcome or an import's review covers home: none of its gestures
@@ -121,6 +153,16 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) cancelChildren()
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (
+                action == MotionEvent.ACTION_UP &&
+                    tapOnHome &&
+                    !touch.arbiter.cut &&
+                    touch.owner == null &&
+                    kotlin.math.hypot(ev.x - tapDownX, ev.y - tapDownY) <= tapSlop
+            ) {
+                a.wallpaperTap(ev.x.toInt(), ev.y.toInt())
+            }
+            tapOnHome = false
             touch.arbiter.ended(action == MotionEvent.ACTION_UP)
             velocity?.recycle()
             velocity = null
@@ -143,9 +185,13 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
 
     private fun cancelChildren() {
         val now = android.os.SystemClock.uptimeMillis()
-        val e = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
-        super.dispatchTouchEvent(e)
-        e.recycle()
+        val down = if (lastDownTime > 0L) lastDownTime else now
+        val e = MotionEvent.obtain(down, now, MotionEvent.ACTION_CANCEL, lastX, lastY, 0)
+        try {
+            super.dispatchTouchEvent(e)
+        } finally {
+            e.recycle()
+        }
     }
 
     /**
@@ -208,14 +254,22 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
 
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(exclude)
+        velocity?.recycle()
+        velocity = null
         super.onDetachedFromWindow()
     }
 
-    /** A DOWN in the strips where the system's gestures always win (API 30+): no claimant, the system takes it. */
+    /**
+     * A DOWN in the strips where the system's gestures always win (API 30+): no claimant, the system takes it. When
+     * default home is showing normally, Vulcan excludes the full screen from system Back, so left/right edges stay
+     * active for home swipes.
+     */
     private fun inGestureStrip(ev: MotionEvent): Boolean {
-        if (android.os.Build.VERSION.SDK_INT < 30) return false
-        val m = rootWindowInsets?.getInsets(android.view.WindowInsets.Type.mandatorySystemGestures()) ?: return false
-        return ev.x < m.left || ev.x >= width - m.right || ev.y < m.top || ev.y >= height - m.bottom
+        val m = systemInsets()
+        val verticalEdge = ev.y < m.gestureTop || ev.y >= height - m.gestureBottom
+        if (verticalEdge) return true
+        val ownsHorizontalEdges = defaultHome && lastExclNormal == true
+        return !ownsHorizontalEdges && (ev.x < m.gestureLeft || ev.x >= width - m.gestureRight)
     }
 
     // A claimant owns the touch: Android cancels every child that had it.

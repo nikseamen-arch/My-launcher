@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.os.Bundle
 import android.os.Process
 import android.speech.RecognizerIntent
 import android.util.TypedValue
@@ -33,6 +32,7 @@ import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.LEGACY_INTENT
 import dev.vulcanlauncher.model.Outcome
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.name
@@ -178,18 +178,10 @@ class HomeMenus(private val a: MainActivity) {
                                 android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0)
                 if (reconfigurable)
                     tile("settings", a.getString(R.string.settings)) {
-                        runCatching {
-                            a.host.startAppWidgetConfigureActivityForResult(
-                                a,
-                                a.widgetFlow.shownWidget(item),
-                                0,
-                                MainActivity.REQ_RECONFIG,
-                                balActivityOptions(),
-                            )
-                        }
-                            .onFailure { a.toast(R.string.cant_open, widget!!.loadLabel(a.packageManager)) }
+                        if (!a.handOffs.launchWidgetSetup(a, a.host, a.widgetFlow.shownWidget(item), REQ_RECONFIG))
+                            a.toast(R.string.cant_open, widget!!.loadLabel(a.packageManager))
                     }
-                if (!locked && item.isWidget && item.children.isNotEmpty())
+                if (!locked && item.isWidget && item.children.isNotEmpty() && a.widgetFlow.shownWidget(item) != -1)
                     tile("widgets", a.getString(R.string.unstack)) { a.widgetFlow.unstack(item) }
                 if (!locked && item.isWidget) {
                     tile("padding", a.getString(R.string.widget_padding)) { a.padWidget(item) }
@@ -200,7 +192,7 @@ class HomeMenus(private val a: MainActivity) {
                         tile("palette", a.getString(R.string.menu_color)) { a.tintWidget(item) }
                 }
                 // Only where it shows: overlap on, and another item sharing its cells.
-                if (!locked && item.isWidget && a.looks.on("widgetOverlap"))
+                if (!locked && item.isBlock && a.looks.on("widgetOverlap"))
                     drawnUnder(a.items, item)?.let { under ->
                         tile("layers", a.getString(if (under) R.string.bring_to_front else R.string.send_to_back)) {
                             a.restack(item, front = under)
@@ -626,64 +618,41 @@ class HomeMenus(private val a: MainActivity) {
         return page.takeIf { pm.resolveActivity(it, 0) != null }
     }
 
-    /** The app Save APK's picker is open for (pkg, user, name): kept across a restart, as home's saved state. */
-    private var savingApk: Bundle? = null
-
-    fun save(out: Bundle) = out.putBundle("savingApk", savingApk)
-
-    fun restore(state: Bundle?) {
-        savingApk = state?.getBundle("savingApk")
-    }
-
     /**
      * Save APK: Android's own "Save to" picker with the name filled in, so no storage permission; [apkPicked] writes.
+     * The hand-off holds the app (package, user serial) and the name, so a home restarted meanwhile still saves it.
      */
-    @Suppress("DEPRECATION")
     private fun saveApk(app: App) {
         val split = !app.info.applicationInfo.splitSourceDirs.isNullOrEmpty()
         val version = runCatching { a.packageManager.getPackageInfo(app.pkg, 0).versionName }.getOrNull()
         val name = apkFileName(a.repo.label(app), version, split)
-        savingApk =
-            Bundle().apply {
-                putString("pkg", app.pkg)
-                putParcelable("user", app.info.user)
-                putString("name", name)
-            }
         // An .apks under the APK type would get ".apk" added by the picker; a plain binary keeps its name.
         val type = if (split) "application/octet-stream" else "application/vnd.android.package-archive"
-        runCatching {
-            a.startActivityForResult(
-                Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(type)
-                    .putExtra(Intent.EXTRA_TITLE, name),
-                MainActivity.REQ_SAVE_APK,
-            )
-        }
-            .onFailure {
-                savingApk = null
-                a.toast(R.string.apk_not_saved, name)
-            }
+        a.handOffs.launch(
+            a,
+            REQ_SAVE_APK,
+            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type)
+                .putExtra(Intent.EXTRA_TITLE, name),
+            "${app.pkg} ${app.serial} $name",
+        )
     }
 
     /**
-     * The picker's answer: copies the app's installed files to [uri] off the main thread. The app is looked up again
-     * (it may have gone, or home restarted before its apps loaded); any failure removes the empty file and says so.
+     * The picker's answer for Save APK's [payload]: copies the app's installed files to [uri] off the main thread. The
+     * app is looked up again (it may have gone, or home restarted before its apps loaded); any failure removes the
+     * empty file and says so.
      */
-    @Suppress("DEPRECATION")
-    fun apkPicked(uri: android.net.Uri?) {
-        val saving = savingApk.also { savingApk = null }
+    fun apkPicked(payload: String, uri: android.net.Uri?, end: HandOffEnd) {
+        val (pkg, serial, name) = payload.split(" ", limit = 3).takeIf { it.size == 3 } ?: return
+        if (end == HandOffEnd.FAILED) return a.toast(R.string.apk_not_saved, name)
         if (uri == null) return
-        val name = saving?.getString("name").orEmpty()
+        val user = a.repo.userOf(serial.toLongOrNull() ?: 0L)
         val resolver = a.contentResolver
         Thread {
             val ok = runCatching {
-                val info =
-                    a.launcherApps.getApplicationInfo(
-                        saving!!.getString("pkg")!!,
-                        0,
-                        saving.getParcelable<android.os.UserHandle>("user")!!,
-                    )
+                val info = a.launcherApps.getApplicationInfo(pkg, 0, user)
                 val base = info.sourceDir ?: info.publicSourceDir ?: error("missing sourceDir")
                 resolver.openOutputStream(uri, "wt")!!.use {
                     writeApk(it, File(base), info.splitSourceDirs.orEmpty().filterNotNull().map(::File))
@@ -968,7 +937,7 @@ class HomeMenus(private val a: MainActivity) {
                             }
                                 .getOrNull()
                                 .orEmpty()
-                                .filter { it.exported }
+                                .filter { it.exported && it.isEnabled }
                             // An activity without a label of its own shows the app's ("Settings" a hundred times): name
                             // it from its class.
                             val appLabel = acts.firstOrNull()?.applicationInfo?.loadLabel(a.packageManager)?.toString()
@@ -1016,7 +985,12 @@ class HomeMenus(private val a: MainActivity) {
                                 summaries = named.map { it.first.name.substringAfterLast('.').substringAfterLast('$') },
                                 search = true,
                                 keys = named.map { it.first.name },
-                                headerIcon = a.repo.icon(app),
+                                headerIcon =
+                                    dev.vulcanlauncher.icons.withProfileBadge(
+                                        a,
+                                        a.repo.icon(app),
+                                        a.repo.badgeKey(app.pkg, app.serial),
+                                    ),
                                 count = { n ->
                                     if (n == rows.size) a.resources.getQuantityString(R.plurals.screens, n, n)
                                     else
@@ -1057,6 +1031,7 @@ class HomeMenus(private val a: MainActivity) {
                     ?: a.toast(R.string.app_not_installed)
             action.startsWith("shortcut:") ->
                 shortcutAction(action)?.let { (p, id, u) -> a.startShortcut(p, id, a.repo.userOf(u), null) }
+            action.startsWith(LEGACY_INTENT) -> a.startLegacyShortcut(action)
             action.startsWith("url:") ->
                 urlAction(action)?.let { url ->
                     runCatching {
@@ -1212,14 +1187,10 @@ class HomeMenus(private val a: MainActivity) {
      */
     private fun voice() {
         if (started(Intent(RecognizerIntent.ACTION_WEB_SEARCH), Intent(Intent.ACTION_VOICE_COMMAND))) return
-        try {
-            a.startActivityForResult(
-                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM),
-                MainActivity.REQ_VOICE,
-            )
-            return
-        } catch (_: ActivityNotFoundException) {}
+        val speech =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        if (a.handOffs.launch(a, REQ_VOICE, speech)) return
         if (!started(Intent("android.intent.action.VOICE_ASSIST"), Intent(Intent.ACTION_ASSIST)))
             a.toast(R.string.no_voice_app)
     }

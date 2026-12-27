@@ -13,9 +13,10 @@ import android.graphics.Paint
 import android.net.Uri
 import android.widget.ImageView
 import android.widget.LinearLayout
-import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
+import dev.vulcanlauncher.home.REQ_WALLPAPER
+import dev.vulcanlauncher.home.launch
 import java.io.File
 
 /** The longest side kept of a picked picture: enough for a foldable's inner screen. */
@@ -51,8 +52,7 @@ fun SettingsActivity.chooseWallpaper() {
 
 private fun SettingsActivity.pickWallpaperImage() {
     val intent = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-    runCatching { startActivityForResult(intent, MainActivity.REQ_WALLPAPER) }
-        .onFailure { toast(R.string.no_app_handles) }
+    if (!handOffs.launch(this, REQ_WALLPAPER, intent)) toast(R.string.no_app_handles)
 }
 
 /** [uri] turned upright, scaled to [MAX_SIDE] and saved; then the sheet. */

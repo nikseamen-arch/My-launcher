@@ -1,7 +1,5 @@
 package dev.vulcanlauncher.home
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -23,6 +21,7 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
+import dev.vulcanlauncher.model.LEGACY_INTENT
 import dev.vulcanlauncher.model.folderSwipeOpens
 import dev.vulcanlauncher.model.shortcutCode
 import kotlin.math.hypot
@@ -147,16 +146,18 @@ fun MainActivity.launchOptions(v: View?): Bundle? =
         else -> null
     }
 
-/** The Circle disc's animator while the disc is over home. */
-private var circle: ValueAnimator? = null
+/** Active Circle launch overlay cleanup (cancels the expand animator and removes the disc). */
+private var clearCircle: (() -> Unit)? = null
 
 /** Home is covered (stopped) or back (resumed): the Circle disc comes off. */
-fun endCircle() = circle?.end()
+fun endCircle() {
+    clearCircle?.invoke()
+}
 
 /**
  * Circle (Nova's CIRCLE): a disc in the colour of [v]'s icon grows from it over home while the app fades in on top
- * ([R.anim.circle_in]). On the window's overlay, which outlives a rebuild, so the animator's end takes it off: at
- * [endCircle], or after [CIRCLE_HOLD_MS] if home is never covered.
+ * ([R.anim.circle_in]). Runs a 250 ms expand animator and holds via a zero-cost delayed cleanup until [endCircle] or
+ * [CIRCLE_HOLD_MS] so it never spins a 4-second per-frame animator.
  */
 private fun MainActivity.circleFrom(v: View) {
     endCircle()
@@ -169,25 +170,27 @@ private fun MainActivity.circleFrom(v: View) {
     val to = hypot(maxOf(cx, root.width - cx).toFloat(), maxOf(cy, root.height - cy).toFloat())
     val disc = ShapeDrawable(OvalShape()).apply { paint.color = (icon as? IconImage)?.iconColor() ?: m3.signal }
     root.overlay.add(disc)
-    // Grows for 250 ms, then holds under the app until it covers home: a cold app can take seconds.
     val grow = DecelerateInterpolator()
-    circle =
+    lateinit var cleanup: () -> Unit
+    val timeout = Runnable { cleanup() }
+    val anim =
         ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = CIRCLE_HOLD_MS
+            duration = 250L
+            interpolator = grow
             addUpdateListener {
-                val r = (from + (to - from) * grow.getInterpolation(minOf(1f, it.currentPlayTime / 250f))).toInt()
+                val r = (from + (to - from) * (it.animatedValue as Float)).toInt()
                 disc.setBounds(cx - r, cy - r, cx + r, cy + r)
             }
-            addListener(
-                object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        root.overlay.remove(disc)
-                        if (circle === animation) circle = null
-                    }
-                },
-            )
             start()
         }
+    cleanup = {
+        root.removeCallbacks(timeout)
+        anim.cancel()
+        root.overlay.remove(disc)
+        if (clearCircle === cleanup) clearCircle = null
+    }
+    clearCircle = cleanup
+    root.postDelayed(timeout, CIRCLE_HOLD_MS)
 }
 
 private const val CIRCLE_HOLD_MS = 4000L
@@ -195,4 +198,129 @@ private const val CIRCLE_HOLD_MS = 4000L
 private fun bounds(v: View?): Rect? = v?.let {
     val loc = IntArray(2).also { l -> it.getLocationOnScreen(l) }
     Rect(loc[0], loc[1], loc[0] + it.width, loc[1] + it.height)
+}
+
+/** A shortcut made the way apps did before Android 8 (Tasker's tasks): its "intent:" action, name and icon (#260). */
+data class LegacyShortcut(val code: String, val label: String, val icon: String)
+
+/**
+ * The pre-Android 8 shortcut in an "add a shortcut" screen's answer [data]: EXTRA_SHORTCUT_INTENT, its name and its
+ * icon, which is copied into Vulcan's files. Null without one, or when it would open one of Vulcan's own screens.
+ */
+@Suppress("DEPRECATION")
+fun android.content.Context.legacyShortcut(data: Intent): LegacyShortcut? {
+    val target =
+        runCatching { data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT) }.getOrNull()?.let(::untrusted)
+            ?: return null
+    if (target.component?.packageName == packageName || target.`package` == packageName) return null
+    val name = runCatching { data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) }.getOrNull().orEmpty().take(200)
+    val icon = runCatching {
+        data.getParcelableExtra<android.graphics.Bitmap>(Intent.EXTRA_SHORTCUT_ICON)
+            ?: data.getParcelableExtra<Intent.ShortcutIconResource>(Intent.EXTRA_SHORTCUT_ICON_RESOURCE)?.let {
+                val res = packageManager.getResourcesForApplication(it.packageName)
+                res.getDrawable(res.getIdentifier(it.resourceName, null, null), null).toBitmap()
+            }
+    }
+        .getOrNull()
+        ?.let(::saveShortcutIcon)
+    return LegacyShortcut(
+        LEGACY_INTENT + target.toUri(0),
+        name.ifEmpty { getString(R.string.app_shortcut) },
+        icon.orEmpty(),
+    )
+}
+
+/**
+ * [i] as it may be started: what the other app returned and nothing more, so no URI grants, selector or clip data ride
+ * along, and it starts in a task of its own.
+ */
+private fun untrusted(i: Intent) =
+    Intent(i).apply {
+        selector = null
+        clipData = null
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    }
+
+private const val SHORTCUT_ICON_MAX_PX = 192
+
+/**
+ * Target `(width, height)` for a saved shortcut icon capped at [maxPx] on its longer side while preserving aspect
+ * ratio; null for non-positive dimensions.
+ */
+fun scaledShortcutSize(width: Int, height: Int, maxPx: Int = SHORTCUT_ICON_MAX_PX): Pair<Int, Int>? {
+    if (width <= 0 || height <= 0 || maxPx <= 0) return null
+    val max = maxOf(width, height)
+    if (max <= maxPx) return width to height
+    val w = (width.toLong() * maxPx / max).toInt().coerceAtLeast(1)
+    val h = (height.toLong() * maxPx / max).toInt().coerceAtLeast(1)
+    return w to h
+}
+
+/**
+ * Writes a shortcut PNG into [dir] using [write], deleting the file and returning null if [write] returns false or
+ * throws so failed saves never leave 0-byte orphan PNGs behind.
+ */
+fun writeShortcutPng(dir: java.io.File, write: (java.io.OutputStream) -> Boolean): java.io.File? {
+    dir.mkdirs()
+    val f = java.io.File(dir, "${java.util.UUID.randomUUID()}.png")
+    return try {
+        val ok = f.outputStream().use(write)
+        if (!ok) {
+            f.delete()
+            null
+        } else f
+    } catch (_: Exception) {
+        f.delete()
+        null
+    }
+}
+
+private fun android.graphics.drawable.Drawable.toBitmap(): android.graphics.Bitmap {
+    val side = SHORTCUT_ICON_MAX_PX
+    val b = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    setBounds(0, 0, side, side)
+    draw(android.graphics.Canvas(b))
+    return b
+}
+
+/** Writes a legacy shortcut's icon into Vulcan's files, as a custom icon ("uri:file://…") the item wears. */
+// ponytail: the file stays when its shortcut is removed (a few KB each); sweep files/shortcut-icons against the
+// layout if people add many.
+private fun android.content.Context.saveShortcutIcon(b: android.graphics.Bitmap): String? = runCatching {
+    if (b.isRecycled) return@runCatching null
+    val (w, h) = scaledShortcutSize(b.width, b.height) ?: return@runCatching null
+    val sw =
+        if (b.config == android.graphics.Bitmap.Config.HARDWARE)
+            b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return@runCatching null
+        else b
+    try {
+        val out =
+            if (w != sw.width || h != sw.height) android.graphics.Bitmap.createScaledBitmap(sw, w, h, true) else sw
+        try {
+            writeShortcutPng(java.io.File(filesDir, "shortcut-icons")) {
+                    out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                ?.let { "uri:" + android.net.Uri.fromFile(it) }
+        } finally {
+            if (out !== sw) out.recycle()
+        }
+    } finally {
+        if (sw !== b) sw.recycle()
+    }
+}
+    .getOrNull()
+
+/** Opens a legacy shortcut's "intent:" [code], read again as untrusted (it may come from a backup). */
+fun MainActivity.startLegacyShortcut(code: String) {
+    val i =
+        runCatching { Intent.parseUri(code.removePrefix(LEGACY_INTENT), 0) }.getOrNull()?.let(::untrusted)
+            ?: return toast(R.string.shortcut_unavailable)
+    val target = i.component?.packageName ?: i.`package` ?: i.resolveActivity(packageManager)?.packageName
+    if (target == null || target == packageName) return toast(R.string.shortcut_unavailable)
+    runCatching { startActivity(i) }
+        .onSuccess { leftForApp() }
+        .onFailure {
+            android.util.Log.w("Vulcan", "can't start legacy shortcut", it)
+            toast(R.string.shortcut_unavailable)
+        }
 }

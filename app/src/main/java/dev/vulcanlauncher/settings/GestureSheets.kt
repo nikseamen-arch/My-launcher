@@ -20,6 +20,7 @@ import dev.vulcanlauncher.model.ACTIONS
 import dev.vulcanlauncher.model.ACTION_NAMES
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.Choice
+import dev.vulcanlauncher.model.LEGACY_INTENT
 import dev.vulcanlauncher.model.actionName
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.urlAction
@@ -86,7 +87,7 @@ private fun actionSymbolName(code: String): String =
     when {
         code.startsWith("page:") -> "carousel"
         code.startsWith("app:") -> "apps"
-        code.startsWith("shortcut:") -> "link"
+        code.startsWith("shortcut:") || code.startsWith(LEGACY_INTENT) -> "link"
         code.startsWith("url:") -> "globe"
         else -> ACTION_SYMBOLS[code] ?: "close"
     }
@@ -107,7 +108,6 @@ fun SettingsActivity.homeFirstRow(): View {
             applyChoice(c, if (on) "on" else "off")
         }
         .apply {
-            if (!active) applyGatedRowStyle(this)
             tag = c.key
         }
 }
@@ -208,6 +208,7 @@ private fun SettingsActivity.openGestureActionSheet(c: Choice) {
             current in GESTURE_SYSTEM_ACTIONS -> 1
             current.startsWith("app:") ||
                 current.startsWith("shortcut:") ||
+                current.startsWith(LEGACY_INTENT) ||
                 current.startsWith("page:") ||
                 current.startsWith("url:") -> 2
             else -> 0
@@ -303,7 +304,7 @@ private fun SettingsActivity.openGestureActionSheet(c: Choice) {
                                         (8 * dp).roundToInt(),
                                     )
                                     val bg =
-                                        if (selected) rounded(m3.raised, 14 * dp, m3.on, 2f * dp)
+                                        if (selected) rounded(m3.raised, 14 * dp, m3.onSurface, 2f * dp)
                                         else if (m3.housing) housingFace(m3.surfaceContainer, 14 * dp)
                                         else rounded(m3.surfaceContainer, 14 * dp, m3.outlineVariant, dp)
                                     background = pressable(bg, 14 * dp)
@@ -359,7 +360,10 @@ private fun SettingsActivity.openGestureActionSheet(c: Choice) {
                         if (pair.size == 1) {
                             addView(
                                 View(context),
-                                LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = gap },
+                                // Match the card's height: a 1 px spacer collapsed the row, and the last card with it.
+                                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                                    marginStart = gap
+                                },
                             )
                         }
                     },
