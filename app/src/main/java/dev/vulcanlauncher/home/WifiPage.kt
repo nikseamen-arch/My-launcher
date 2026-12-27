@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.ui.CardPlace
 import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.glassRim
@@ -46,6 +47,7 @@ import java.util.concurrent.Executors
 internal val TRAFFIC = listOf("app.steklo.traffic", "app.steklo.traffic.test", "app.steklo.traffic.debug")
 private const val PAGE_KEY = "wifiPage"
 private const val HIDDEN_KEY = "wifiHidden"
+private const val PLACE_KEY = "wifiPlace"
 private const val PERIOD_KEY = "wifiPeriod"
 private val PERIODS = listOf("now", "TODAY", "YESTERDAY", "WEEK", "MONTH")
 internal val WIFI_BLOCKS = listOf("limit", "apps", "week")
@@ -193,6 +195,11 @@ val MainActivity.wifiPageOn
 /** The Wi-Fi page's blocks the owner switched off. */
 val MainActivity.wifiHidden
     get() = csv(store.data.getString(HIDDEN_KEY, null)).toSet()
+
+/** Where WiFi Traffic's question and warnings stand on the screen. */
+var MainActivity.wifiPlace: CardPlace
+    get() = CardPlace.of(store.data.getString(PLACE_KEY, null))
+    set(v) = store.edit { data.putString(PLACE_KEY, v.key) }
 
 fun MainActivity.showWifiBlock(block: String, on: Boolean) {
     val off = if (on) wifiHidden - block else wifiHidden + block

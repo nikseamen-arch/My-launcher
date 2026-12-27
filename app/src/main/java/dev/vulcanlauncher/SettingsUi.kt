@@ -2,6 +2,7 @@ package dev.vulcanlauncher
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.text.Editable
@@ -31,9 +32,11 @@ import dev.vulcanlauncher.home.readForReviewAsync
 import dev.vulcanlauncher.home.setWifiPage
 import dev.vulcanlauncher.home.showImport
 import dev.vulcanlauncher.home.showWifiBlock
+import dev.vulcanlauncher.home.trafficPackage
 import dev.vulcanlauncher.home.weatherInstalled
 import dev.vulcanlauncher.home.wifiHidden
 import dev.vulcanlauncher.home.wifiPageOn
+import dev.vulcanlauncher.home.wifiPlace
 import dev.vulcanlauncher.icons.SHAPES
 import dev.vulcanlauncher.icons.SHAPE_NAMES
 import dev.vulcanlauncher.icons.customCorners
@@ -97,8 +100,10 @@ import dev.vulcanlauncher.model.scheduleName
 import dev.vulcanlauncher.settings.COLORS
 import dev.vulcanlauncher.settings.CONTRIBUTORS_PAGE
 import dev.vulcanlauncher.settings.ICON_PACK_PAGE
+import dev.vulcanlauncher.settings.VisualCardItem
 import dev.vulcanlauncher.settings.backupPage
 import dev.vulcanlauncher.settings.badgesPage
+import dev.vulcanlauncher.settings.canvasDrawable
 import dev.vulcanlauncher.settings.card
 import dev.vulcanlauncher.settings.chooseWallpaper
 import dev.vulcanlauncher.settings.colorsLink
@@ -156,8 +161,10 @@ import dev.vulcanlauncher.settings.analyzeSmart
 import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
+import dev.vulcanlauncher.settings.visualCardGrid
 import dev.vulcanlauncher.settings.wallpaperPicked
 import dev.vulcanlauncher.settings.weatherPage
+import dev.vulcanlauncher.ui.CardPlace
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.housing
@@ -165,6 +172,7 @@ import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.readAsSwitch
+import dev.vulcanlauncher.ui.showSampleCard
 import dev.vulcanlauncher.ui.symbol
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tonalButton
@@ -1183,7 +1191,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
 }
 
 /** The page to the right of home: on or off, and which blocks it shows. */
-internal fun SettingsActivity.wifiPageRows(): List<View> {
+internal fun SettingsActivity.wifiPageRows(): List<List<View>> {
     fun switch(title: Int, on: Boolean, set: (Boolean) -> Unit): View {
         val toggle = Toggle(this, on)
         return listItem(null, getString(title), null, trailing = toggle) {
@@ -1197,12 +1205,57 @@ internal fun SettingsActivity.wifiPageRows(): List<View> {
             home.setWifiPage(it)
             refresh()
         }
-    if (!home.wifiPageOn) return listOf(page)
+    // The cards come up without the page too.
+    val place = if (home.trafficPackage() != null) listOf(listOf(wifiPlaceRow())) else emptyList()
+    if (!home.wifiPageOn) return listOf(listOf(page)) + place
     val names = listOf(R.string.wifi_block_limit, R.string.wifi_block_apps, R.string.wifi_block_week)
-    return listOf(page) +
-        WIFI_BLOCKS.mapIndexed { i, block ->
-            switch(names[i], block !in home.wifiHidden) { home.showWifiBlock(block, it) }
+    val blocks = WIFI_BLOCKS.mapIndexed { i, block ->
+        switch(names[i], block !in home.wifiHidden) { home.showWifiBlock(block, it) }
+    }
+    return listOf(listOf(page)) + place + listOf(blocks)
+}
+
+/** Where WiFi Traffic's cards stand, as three small screens, and a sample card there. */
+private fun SettingsActivity.wifiPlaceRow(): View {
+    val places = CardPlace.entries
+    val names = listOf(R.string.wifi_place_top, R.string.wifi_place_center, R.string.wifi_place_bottom)
+    fun screen(place: CardPlace) =
+        canvasDrawable(44f, 84f) { c, w, h ->
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = m3.outlineVariant
+            c.drawRoundRect(0f, 0f, w, h, 8 * dp, 8 * dp, p)
+            val inset = 4 * dp
+            val tall = 26 * dp
+            val y =
+                when (place) {
+                    CardPlace.TOP -> inset
+                    CardPlace.CENTER -> (h - tall) / 2
+                    CardPlace.BOTTOM -> h - inset - tall
+                }
+            p.color = if (place == home.wifiPlace) m3.primary else m3.onSurfaceVariant
+            c.drawRoundRect(inset, y, w - inset, y + tall, 5 * dp, 5 * dp, p)
         }
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val pad = (16 * dp).toInt()
+        setPadding(pad, pad * 3 / 4, pad, pad)
+        addView(text(getString(R.string.wifi_place), 16f, m3.onSurface))
+        addView(text(getString(R.string.wifi_place_info), 14f, m3.onSurfaceVariant))
+        addView(
+            visualCardGrid(
+                places.mapIndexed { i, it -> VisualCardItem(getString(names[i]), screen(it)) },
+                places.indexOf(home.wifiPlace),
+            ) { i ->
+                home.wifiPlace = places[i]
+                refresh()
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad * 3 / 4 },
+        )
+        addView(
+            tonalButton(getString(R.string.wifi_place_try)) { showSampleCard(home.wifiPlace) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad * 3 / 4 },
+        )
+    }
 }
 
 /** A section's title without the part whose rows are trimmed away. */

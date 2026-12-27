@@ -5,12 +5,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.ui.CardButton
-import dev.vulcanlauncher.ui.scrolled
+import dev.vulcanlauncher.ui.CardFrame
 import dev.vulcanlauncher.ui.wifiCard
 import org.json.JSONArray
 import org.json.JSONObject
@@ -97,7 +95,6 @@ class WifiWarnings(private val a: MainActivity) {
     }
 
     private fun card(p: String, event: Warning): View {
-        val pad = (12 * a.dp).toInt()
         val card =
             a.wifiCard(
                 event.title,
@@ -105,16 +102,7 @@ class WifiWarnings(private val a: MainActivity) {
                 other = CardButton(event.secondary) { answer(p, event.id, false) },
                 main = event.primary.takeIf { it.isNotEmpty() }?.let { CardButton(it) { answer(p, event.id, true) } },
             )
-        return FrameLayout(a).apply {
-            setBackgroundColor(0x66000000)
-            isClickable = true
-            addView(
-                a.scrolled(card),
-                FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
-                    setMargins(pad, a.insets.top + pad, pad, a.insets.bottom + pad)
-                },
-            )
-        }
+        return CardFrame(a, card, a.wifiPlace, a.insets.top, a.insets.bottom)
     }
 }
 

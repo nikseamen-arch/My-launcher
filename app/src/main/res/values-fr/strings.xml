@@ -1400,4 +1400,14 @@
         <item quantity="one">%1$d élément de l\'écran d\'accueil était hors de la grille et y a été replacé</item>
         <item quantity="other">%1$d éléments de l\'écran d\'accueil étaient hors de la grille et y ont été replacés</item>
     </plurals>
+    <string name="wifi_place">Position des fenêtres</string>
+    <string name="wifi_place_info">La question avant la connexion et les alertes de consommation</string>
+    <string name="wifi_place_top">En haut</string>
+    <string name="wifi_place_center">Au centre</string>
+    <string name="wifi_place_bottom">En bas</string>
+    <string name="wifi_place_try">Afficher un exemple</string>
+    <string name="wifi_sample_title">Exemple : connecter Starlink ?</string>
+    <string name="wifi_sample_info">Voici l’aspect de la fenêtre. Les boutons ferment seulement l’exemple.</string>
+    <string name="wifi_sample_app">Application %1$d</string>
+    <string name="wifi_sample_connect">Connecter</string>
 </resources>

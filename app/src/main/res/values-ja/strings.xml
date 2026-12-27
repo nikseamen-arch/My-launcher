@@ -1407,4 +1407,14 @@
     <plurals name="restore_repaired">
         <item quantity="other">グリッド外にあったホームの%1$d件の項目をグリッド内に移動しました</item>
     </plurals>
+    <string name="wifi_place">ウィンドウの位置</string>
+    <string name="wifi_place_info">接続前の確認と通信量の警告</string>
+    <string name="wifi_place_top">上</string>
+    <string name="wifi_place_center">中央</string>
+    <string name="wifi_place_bottom">下</string>
+    <string name="wifi_place_try">例を表示</string>
+    <string name="wifi_sample_title">例：Starlink に接続しますか？</string>
+    <string name="wifi_sample_info">ウィンドウはこのように表示されます。ボタンは例を閉じるだけです。</string>
+    <string name="wifi_sample_app">アプリ %1$d</string>
+    <string name="wifi_sample_connect">接続</string>
 </resources>

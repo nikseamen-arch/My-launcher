@@ -2,11 +2,10 @@ package dev.vulcanlauncher
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.FrameLayout
 import dev.vulcanlauncher.home.TRAFFIC
+import dev.vulcanlauncher.home.wifiPlace
 import dev.vulcanlauncher.ui.CardButton
-import dev.vulcanlauncher.ui.scrolled
+import dev.vulcanlauncher.ui.CardFrame
 import dev.vulcanlauncher.ui.wifiCard
 import dev.vulcanlauncher.ui.wifiCheck
 
@@ -53,17 +52,9 @@ class WifiAskActivity : VulcanActivity() {
                 other = CardButton(word("cancel")) { done(null) },
                 main = CardButton(word("primary")) { done(pkgs.filterIndexed { i, _ -> checks.getOrNull(i)?.isChecked == true }) },
                 quiet = CardButton(word("skip")) { done(emptyList()) },
+                asks = true,
             )
-        val pad = (12 * dp).toInt()
-        root =
-            FrameLayout(this).apply {
-                setBackgroundColor(0x66000000)
-                fitsSystemWindows = true
-                addView(
-                    scrolled(card),
-                    FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(pad, pad, pad, pad) },
-                )
-            }
+        root = CardFrame(this, card, h.wifiPlace).apply { fitsSystemWindows = true }
         setContentView(root)
     }
 }

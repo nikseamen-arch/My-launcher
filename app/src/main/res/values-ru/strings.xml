@@ -1819,4 +1819,14 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wifi_port_time">время</string>
     <string name="wifi_open_in">Открыть в WiFi Traffic</string>
     <string name="wifi_close">Закрыть</string>
+    <string name="wifi_place">Место окон</string>
+    <string name="wifi_place_info">Вопрос перед подключением и предупреждения о расходе</string>
+    <string name="wifi_place_top">Сверху</string>
+    <string name="wifi_place_center">По центру</string>
+    <string name="wifi_place_bottom">Снизу</string>
+    <string name="wifi_place_try">Показать пример</string>
+    <string name="wifi_sample_title">Пример: подключить Starlink?</string>
+    <string name="wifi_sample_info">Так будет выглядеть окно. Кнопки только закрывают пример.</string>
+    <string name="wifi_sample_app">Приложение %1$d</string>
+    <string name="wifi_sample_connect">Подключить</string>
 </resources>

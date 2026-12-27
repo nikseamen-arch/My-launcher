@@ -142,7 +142,9 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                     .apply { tag = c.key }
             }
     panel(list, null, listOfNotNull(masterRow, content) + newsRows)
-    panel(list, getString(R.string.sec_right_page), wifiPageRows())
+    wifiPageRows().forEachIndexed { i, rows ->
+        panel(list, if (i == 0) getString(R.string.sec_right_page) else null, rows)
+    }
 
     val cardRows = NOW_CARD_KEYS.flatMap { key ->
         val c = choiceOf(key)!!

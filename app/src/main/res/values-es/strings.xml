@@ -1420,4 +1420,14 @@
         <item quantity="one">%1$d elemento de inicio estaba fuera de la cuadrícula y se movió dentro</item>
         <item quantity="other">%1$d elementos de inicio estaban fuera de la cuadrícula y se movieron dentro</item>
     </plurals>
+    <string name="wifi_place">Posición de las ventanas</string>
+    <string name="wifi_place_info">La pregunta antes de conectar y los avisos de consumo</string>
+    <string name="wifi_place_top">Arriba</string>
+    <string name="wifi_place_center">Centro</string>
+    <string name="wifi_place_bottom">Abajo</string>
+    <string name="wifi_place_try">Mostrar un ejemplo</string>
+    <string name="wifi_sample_title">Ejemplo: ¿conectar Starlink?</string>
+    <string name="wifi_sample_info">Así se verá la ventana. Los botones solo cierran el ejemplo.</string>
+    <string name="wifi_sample_app">Aplicación %1$d</string>
+    <string name="wifi_sample_connect">Conectar</string>
 </resources>

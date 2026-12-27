@@ -1407,4 +1407,14 @@
         <item quantity="one">Ripristinare %d icona personalizzata?</item>
         <item quantity="other">Ripristinare %d icone personalizzate?</item>
     </plurals>
+    <string name="wifi_place">Posizione delle finestre</string>
+    <string name="wifi_place_info">La domanda prima della connessione e gli avvisi di consumo</string>
+    <string name="wifi_place_top">In alto</string>
+    <string name="wifi_place_center">Al centro</string>
+    <string name="wifi_place_bottom">In basso</string>
+    <string name="wifi_place_try">Mostra un esempio</string>
+    <string name="wifi_sample_title">Esempio: connettere Starlink?</string>
+    <string name="wifi_sample_info">Ecco come apparirà la finestra. I pulsanti chiudono solo l’esempio.</string>
+    <string name="wifi_sample_app">App %1$d</string>
+    <string name="wifi_sample_connect">Connetti</string>
 </resources>

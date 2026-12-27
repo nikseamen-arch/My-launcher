@@ -1406,4 +1406,14 @@
         <item quantity="one">%1$d startschermitem viel buiten het raster en is erin geplaatst</item>
         <item quantity="other">%1$d startschermitems vielen buiten het raster en zijn erin geplaatst</item>
     </plurals>
+    <string name="wifi_place">Plaats van de vensters</string>
+    <string name="wifi_place_info">De vraag vóór het verbinden en de verbruikswaarschuwingen</string>
+    <string name="wifi_place_top">Boven</string>
+    <string name="wifi_place_center">Midden</string>
+    <string name="wifi_place_bottom">Onder</string>
+    <string name="wifi_place_try">Voorbeeld tonen</string>
+    <string name="wifi_sample_title">Voorbeeld: Starlink verbinden?</string>
+    <string name="wifi_sample_info">Zo ziet het venster eruit. De knoppen sluiten alleen het voorbeeld.</string>
+    <string name="wifi_sample_app">App %1$d</string>
+    <string name="wifi_sample_connect">Verbinden</string>
 </resources>

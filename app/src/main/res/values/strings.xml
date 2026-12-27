@@ -1752,4 +1752,14 @@
     <string name="wifi_port_time">time</string>
     <string name="wifi_open_in">Open in WiFi Traffic</string>
     <string name="wifi_close">Close</string>
+    <string name="wifi_place">Place of the windows</string>
+    <string name="wifi_place_info">The question before connecting and the usage warnings</string>
+    <string name="wifi_place_top">Top</string>
+    <string name="wifi_place_center">Center</string>
+    <string name="wifi_place_bottom">Bottom</string>
+    <string name="wifi_place_try">Show a sample</string>
+    <string name="wifi_sample_title">Sample: connect Starlink?</string>
+    <string name="wifi_sample_info">This is how the window will look. The buttons only close the sample.</string>
+    <string name="wifi_sample_app">App %1$d</string>
+    <string name="wifi_sample_connect">Connect</string>
 </resources>

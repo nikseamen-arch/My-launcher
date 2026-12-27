@@ -1502,4 +1502,14 @@
         <item quantity="many">%1$d elementów ekranu głównego znajdowało się poza siatką i zostało na nią przeniesionych</item>
         <item quantity="other">%1$d elementów ekranu głównego znajdowało się poza siatką i zostało na nią przeniesionych</item>
     </plurals>
+    <string name="wifi_place">Położenie okien</string>
+    <string name="wifi_place_info">Pytanie przed połączeniem i ostrzeżenia o zużyciu</string>
+    <string name="wifi_place_top">Na górze</string>
+    <string name="wifi_place_center">Na środku</string>
+    <string name="wifi_place_bottom">Na dole</string>
+    <string name="wifi_place_try">Pokaż przykład</string>
+    <string name="wifi_sample_title">Przykład: połączyć Starlink?</string>
+    <string name="wifi_sample_info">Tak będzie wyglądać okno. Przyciski tylko zamykają przykład.</string>
+    <string name="wifi_sample_app">Aplikacja %1$d</string>
+    <string name="wifi_sample_connect">Połącz</string>
 </resources>

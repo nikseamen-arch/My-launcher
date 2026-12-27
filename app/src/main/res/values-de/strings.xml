@@ -1400,4 +1400,14 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
         <item quantity="one">%1$d Startbildschirm-Element lag außerhalb des Rasters und wurde hineinverschoben</item>
         <item quantity="other">%1$d Startbildschirm-Elemente lagen außerhalb des Rasters und wurden hineinverschoben</item>
     </plurals>
+    <string name="wifi_place">Position der Fenster</string>
+    <string name="wifi_place_info">Die Frage vor dem Verbinden und die Verbrauchswarnungen</string>
+    <string name="wifi_place_top">Oben</string>
+    <string name="wifi_place_center">Mitte</string>
+    <string name="wifi_place_bottom">Unten</string>
+    <string name="wifi_place_try">Beispiel zeigen</string>
+    <string name="wifi_sample_title">Beispiel: Starlink verbinden?</string>
+    <string name="wifi_sample_info">So wird das Fenster aussehen. Die Tasten schließen nur das Beispiel.</string>
+    <string name="wifi_sample_app">App %1$d</string>
+    <string name="wifi_sample_connect">Verbinden</string>
 </resources>
