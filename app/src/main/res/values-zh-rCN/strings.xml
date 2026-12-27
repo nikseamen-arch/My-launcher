@@ -1048,7 +1048,6 @@
     <string name="backup_style_paste_info">从剪贴板粘贴</string>
     <string name="backup_style_review_btn">查看更改</string>
     <string name="backup_style_review_info">应用前先预览</string>
-    <string name="backup_quick_start_summary">颜色、夜间模式与抽屉</string>
     <string name="backup_reset_summary">清除布局与所有设置</string>
     <plurals name="backup_chip_pages">
         <item quantity="other">%1$d 页</item>
@@ -1203,8 +1202,6 @@
     <string name="send_to_back">置于底层</string>
     <string name="open_backup_label">在 My Launcher 中恢复</string>
     <string name="backup_send">发送备份</string>
-    <string name="quick_start">快速开始</string>
-    <string name="quick_start_info">重新选择颜色、浅色或深色模式以及应用抽屉</string>
     <string name="quick_start_title">按你喜欢的方式定制</string>
     <string name="quick_start_body">之后随时可以在“设置”中修改。</string>
     <string name="quick_colors">颜色</string>

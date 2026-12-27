@@ -1082,8 +1082,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="colors_parts">Elemente · in beiden Modi gleich</string>
     <string name="color_on_dark">%1$s · für dunklen Hintergrund</string>
     <string name="color_on_light">%1$s · für hellen Hintergrund</string>
-    <string name="quick_start">Schnelleinrichtung</string>
-    <string name="quick_start_info">Wähle Farben, den Hell- oder Dunkelmodus und die Ansicht der App-Übersicht</string>
     <string name="quick_start_title">Gestalte My Launcher nach deinem Geschmack</string>
     <string name="quick_start_body">Du kannst alles später in den Einstellungen ändern.</string>
     <string name="quick_colors">Farben</string>
@@ -1345,7 +1343,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="backup_style_paste_info">Aus der Zwischenablage</string>
     <string name="backup_style_review_btn">Änderungen prüfen</string>
     <string name="backup_style_review_info">Vorschau vor Übernahme</string>
-    <string name="backup_quick_start_summary">Farben, Nachtmodus und App-Drawer</string>
     <string name="backup_reset_summary">Löscht Layout und alle Einstellungen</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d Seite</item>

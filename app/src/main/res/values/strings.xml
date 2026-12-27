@@ -963,7 +963,6 @@
         <item quantity="other">Apply %1$d settings from this link? Your home screen items stay saved, though grid changes can move them.</item>
     </plurals>
     <string name="import_launcher_backup">Import from another launcher</string>
-    <string name="backup_quick_start_summary">Colors, night mode and drawer</string>
     <string name="backup_reset_summary">Clears layout and all settings</string>
     <string name="perm_intro">The network is used only by Smart folders\' AI. These let it do more, and each one works only after you allow it in Android settings.</string>
     <string name="perm_count">%1$d of %2$d allowed</string>
@@ -1001,8 +1000,6 @@
     <string name="welcome_import">Import from another launcher</string>
     <string name="welcome_restore">Restore a My Launcher backup</string>
     <string name="welcome_fresh">Start fresh</string>
-    <string name="quick_start">Quick start</string>
-    <string name="quick_start_info">Pick colors, light or dark and the drawer again</string>
     <string name="quick_start_title">Make it yours</string>
     <string name="quick_start_body">Change any of it later in Settings.</string>
     <string name="quick_colors">Colors</string>

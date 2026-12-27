@@ -4,6 +4,7 @@
 
 ## 2026-12-27
 
+- Backup & restore: "Quick start" is removed, it did nothing on a Fold; the first run keeps its "Make it yours" step.
 - Page dots: a tap on a dot opens its page, with a touch area larger than the dot (never over an icon or a widget); quick taps along the dots no longer count as a double tap, and a tap far from the dots does nothing. Also in the drawer's pages and in folders with pages. Not checked on a device.
 - App menu: the search bar at the bottom rises with the keyboard; it no longer shows for a moment at the end of its way.
 - App menu: folders no longer shake while the keyboard closes; with the search bar at the bottom an app can be dropped into the first row of folders, and leaves for home only at the very top of the screen. Checked on a Fold.

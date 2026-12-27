@@ -916,8 +916,6 @@
     <string name="welcome_import">Importuj z innego launchera</string>
     <string name="welcome_restore">Przywróć kopię zapasową My Launcher</string>
     <string name="welcome_fresh">Zacznij od nowa</string>
-    <string name="quick_start">Szybki start</string>
-    <string name="quick_start_info">Wybierz ponownie kolory, jasny lub ciemny motyw oraz szufladę</string>
     <string name="quick_start_title">Dostosuj do siebie</string>
     <string name="quick_start_body">Możesz to później zmienić w Ustawieniach.</string>
     <string name="quick_colors">Kolory</string>
@@ -1420,7 +1418,6 @@
     <string name="backup_style_paste_info">Ze schowka</string>
     <string name="backup_style_review_btn">Przejrzyj zmiany</string>
     <string name="backup_style_review_info">Podgląd przed zastosowaniem</string>
-    <string name="backup_quick_start_summary">Kolory, tryb nocny i szuflada</string>
     <string name="backup_reset_summary">Czyści układ i wszystkie ustawienia</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d strona</item>

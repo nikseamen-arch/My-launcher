@@ -930,7 +930,6 @@
         <item quantity="other">このリンクから%1$d件の設定を適用しますか？ホーム画面のアイテムは保存されたままですが、グリッドの変更で位置が移動する場合があります。</item>
     </plurals>
     <string name="import_launcher_backup">別のランチャーからインポート</string>
-    <string name="backup_quick_start_summary">色、ナイトモード、ドロワー</string>
     <string name="backup_reset_summary">レイアウトとすべての設定を消去します</string>
     <string name="perm_intro">My Launcherは決してオンラインに接続しません。以下の権限でできることが増えますが、いずれもAndroidの設定で許可してから有効になります。</string>
     <string name="perm_count">%2$d件中%1$d件を許可済み</string>
@@ -968,8 +967,6 @@
     <string name="welcome_import">別のランチャーからインポート</string>
     <string name="welcome_restore">My Launcherのバックアップを復元</string>
     <string name="welcome_fresh">最初から始める</string>
-    <string name="quick_start">クイックスタート</string>
-    <string name="quick_start_info">色、ライト／ダーク、ドロワーをもう一度選ぶ</string>
     <string name="quick_start_title">自分好みにしましょう</string>
     <string name="quick_start_body">あとから設定でいつでも変更できます。</string>
     <string name="quick_colors">色</string>

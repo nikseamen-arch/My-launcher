@@ -894,8 +894,6 @@
     <string name="welcome_import">Importer depuis un autre lanceur</string>
     <string name="welcome_restore">Restaurer une sauvegarde My Launcher</string>
     <string name="welcome_fresh">Partir de zéro</string>
-    <string name="quick_start">Démarrage rapide</string>
-    <string name="quick_start_info">Choisir à nouveau les couleurs, le mode clair ou sombre et le tiroir</string>
     <string name="quick_start_title">Personnalisez-le</string>
     <string name="quick_start_body">Tout reste modifiable plus tard dans les paramètres.</string>
     <string name="quick_colors">Couleurs</string>
@@ -1345,7 +1343,6 @@
     <string name="backup_style_paste_info">Depuis le presse-papiers</string>
     <string name="backup_style_review_btn">Vérifier les modifications</string>
     <string name="backup_style_review_info">Aperçu avant d’appliquer</string>
-    <string name="backup_quick_start_summary">Couleurs, mode nuit et tiroir</string>
     <string name="backup_reset_summary">Efface la disposition et tous les paramètres</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d page</item>

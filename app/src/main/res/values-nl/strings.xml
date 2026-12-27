@@ -898,8 +898,6 @@
     <string name="welcome_import">Importeren vanuit andere launcher</string>
     <string name="welcome_restore">Back-up herstellen</string>
     <string name="welcome_fresh">Een nieuwe start maken</string>
-    <string name="quick_start">Snelstart</string>
-    <string name="quick_start_info">Configureer opnieuw de kleuren, licht of donker en het app-overzicht</string>
     <string name="quick_start_title">Maak het eigen</string>
     <string name="quick_start_body">Dit is later aan te passen in de instellingen</string>
     <string name="quick_colors">Kleuren</string>
@@ -1351,7 +1349,6 @@
     <string name="backup_style_paste_info">Vanaf klembord</string>
     <string name="backup_style_review_btn">Wijzigingen bekijken</string>
     <string name="backup_style_review_info">Voorbeeld vóór toepassen</string>
-    <string name="backup_quick_start_summary">Kleuren, nachtmodus en app-lade</string>
     <string name="backup_reset_summary">Wist indeling en alle instellingen</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d pagina</item>

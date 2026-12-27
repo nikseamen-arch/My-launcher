@@ -36,7 +36,6 @@ import dev.vulcanlauncher.home.REQ_BACKUP_FOLDER
 import dev.vulcanlauncher.home.REQ_DOC
 import dev.vulcanlauncher.home.REQ_RESTORE
 import dev.vulcanlauncher.home.launch
-import dev.vulcanlauncher.home.showQuickStart
 import dev.vulcanlauncher.importer.importLaunchers
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
@@ -204,14 +203,6 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
         list,
         getString(R.string.backup_panel_reset),
         listOf(
-            thumbRow(
-                getString(R.string.quick_start),
-                getString(R.string.backup_quick_start_summary),
-                quickStartThumbDrawable(),
-            ) {
-                home.showQuickStart()
-                finish()
-            },
             thumbRow(
                 getString(R.string.reset_defaults),
                 getString(R.string.backup_reset_summary),
@@ -1277,27 +1268,6 @@ private fun SettingsActivity.importLauncherThumbDrawable(): Drawable =
         c.drawLine(25f * dp, cy, w - 5.5f * dp, cy, p)
         c.drawLine(w - 9f * dp, cy - 3.3f * dp, w - 5.5f * dp, cy, p)
         c.drawLine(w - 9f * dp, cy + 3.3f * dp, w - 5.5f * dp, cy, p)
-    }
-
-private fun SettingsActivity.quickStartThumbDrawable(): Drawable =
-    canvasDrawable(40f, 28f) { c, w, h ->
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.style = Paint.Style.FILL
-        p.color = 0xFF2A2A28.toInt()
-        c.drawRoundRect(5f * dp, 5f * dp, 18f * dp, h - 5f * dp, 3f * dp, 3f * dp, p)
-        p.color = 0xFFE8721C.toInt()
-        c.drawArc(RectF(8.5f * dp, 11f * dp, 14.5f * dp, 17f * dp), 180f, 180f, true, p)
-        p.color = 0xFFF3F2EE.toInt()
-        c.drawRoundRect(8.5f * dp, 15.5f * dp, 14.5f * dp, 16.8f * dp, 0.6f * dp, 0.6f * dp, p)
-
-        p.color = m3.raised
-        c.drawRoundRect(21f * dp, 5f * dp, w - 5f * dp, 13f * dp, 2.5f * dp, 2.5f * dp, p)
-        c.drawRoundRect(21f * dp, 15f * dp, w - 5f * dp, h - 5f * dp, 2.5f * dp, 2.5f * dp, p)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 1.1f * dp
-        p.color = m3.onSurfaceVariant
-        c.drawRoundRect(21f * dp, 5f * dp, w - 5f * dp, 13f * dp, 2.5f * dp, 2.5f * dp, p)
-        c.drawRoundRect(21f * dp, 15f * dp, w - 5f * dp, h - 5f * dp, 2.5f * dp, 2.5f * dp, p)
     }
 
 private fun SettingsActivity.resetThumbDrawable(): Drawable =

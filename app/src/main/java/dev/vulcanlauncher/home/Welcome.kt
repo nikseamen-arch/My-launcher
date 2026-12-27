@@ -105,20 +105,8 @@ fun MainActivity.showWelcome() {
     addWelcome(WelcomeView(this))
 }
 
-/** [WELCOME_STEP] of Quick start: stored as the first run's step is, so a recreate (rotation, dark mode) keeps it. */
-private const val QUICK_START = "quickStart"
 /** In Store.data: Make it yours' picks not applied yet, as JSON, kept across a recreate. */
 private const val WELCOME_PICKS = "welcomePicks"
-
-/** Quick start from Settings › Backup & restore: the first run's Make it yours step, over home. */
-fun MainActivity.showQuickStart() {
-    root.findViewWithTag<View>(WELCOME)?.let(root::removeView)
-    if (drawerOrNull?.visible == true) drawerOrNull?.hide(animate = false)
-    store.edit(sync = true) {
-        data.putBoolean(WELCOME, true).putString(WELCOME_STEP, QUICK_START).remove(WELCOME_PICKS)
-    }
-    addWelcome(WelcomeView(this))
-}
 
 /**
  * Make it yours: a setting, its legend, and the values offered with their names. The three that change the whole look
@@ -266,21 +254,17 @@ fun MainActivity.refreshWelcome() = welcome?.resumed()
 fun MainActivity.welcomeBack() = welcome?.back()
 
 /**
- * [import]: a Nova backup picked in Settings; the welcome is then just its review (and widget) steps. Quick start
- * ([showQuickStart]): just Make it yours.
+ * [import]: a Nova backup picked in Settings; the welcome is then just its review (and widget) steps.
  */
 class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) : FrameLayout(a) {
     private val dp = a.dp
 
     private fun px(v: Float) = (v * dp).roundToInt()
 
-    private val quickStart = import == null && a.store.data.getString(WELCOME_STEP, null) == QUICK_START
-
     /** Only the import's steps, without hello and setup: started from Settings, or its rebuild for the widget step. */
     private val importOnly = import != null || a.store.data.getBoolean(WELCOME_IMPORT, false)
     private val steps =
-        (if (quickStart) mutableListOf("style")
-            else if (importOnly) mutableListOf()
+        (if (importOnly) mutableListOf<String>()
             else
                 mutableListOf("hello").apply {
                     if (!a.isDefaultHome()) add("home")
@@ -310,7 +294,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
     // Becoming the home app relaunches Vulcan, and that step is gone from the list then; a review lost its file. Both
     // carry on from "setup".
     private var at =
-        if (importOnly || quickStart) 0
+        if (importOnly) 0
         else
             a.store.data.getString(WELCOME_STEP, "")!!.let { saved ->
                 steps.indexOf(saved).takeIf { it >= 0 } ?: if (saved.isEmpty()) 0 else steps.indexOf("setup")

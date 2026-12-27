@@ -1156,8 +1156,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="colors_parts">Элементы · одинаковые в обоих режимах</string>
     <string name="color_on_dark">%1$s · для тёмного фона</string>
     <string name="color_on_light">%1$s · для светлого фона</string>
-    <string name="quick_start">Быстрая настройка</string>
-    <string name="quick_start_info">Выбери цвета, светлый или тёмный режим и способ отображения приложений</string>
     <string name="quick_start_title">Настрой под себя</string>
     <string name="quick_start_body">Всё это можно изменить позже в настройках.</string>
     <string name="quick_colors">Цвета</string>
@@ -1431,7 +1429,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="backup_style_paste_info">Из буфера обмена</string>
     <string name="backup_style_review_btn">Просмотреть изменения</string>
     <string name="backup_style_review_info">Предпросмотр перед применением</string>
-    <string name="backup_quick_start_summary">Цвета, ночной режим и меню приложений</string>
     <string name="backup_reset_summary">Очистит макет и все настройки</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d страница</item>

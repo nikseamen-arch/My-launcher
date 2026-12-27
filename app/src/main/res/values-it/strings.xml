@@ -1102,7 +1102,6 @@
     <string name="backup_style_paste_info">Dagli appunti</string>
     <string name="backup_style_review_btn">Controlla modifiche</string>
     <string name="backup_style_review_info">Anteprima prima di applicare</string>
-    <string name="backup_quick_start_summary">Colori, modalità notte e drawer</string>
     <string name="backup_reset_summary">Cancella layout e tutte le impostazioni</string>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d pagina</item>
@@ -1264,8 +1263,6 @@
     <string name="send_to_back">Manda sullo sfondo</string>
     <string name="open_backup_label">Ripristina in My Launcher</string>
     <string name="backup_send">Invia un backup</string>
-    <string name="quick_start">Avvio rapido</string>
-    <string name="quick_start_info">Scegli di nuovo colori, tema chiaro o scuro e drawer</string>
     <string name="quick_start_title">Rendilo tuo</string>
     <string name="quick_start_body">Puoi cambiare tutto in seguito nelle Impostazioni.</string>
     <string name="quick_colors">Colori</string>
