@@ -613,7 +613,7 @@ class Drawer(private val a: MainActivity) {
     val cellArea
         get() = cols * cells.columnWidth to rows * cells.rowHeight
 
-    /** How much of the bottom inset is the keyboard's: see [applyInsets]. */
+    /** How much of [root]'s bottom padding is the keyboard's now, as it glides too: see [applyInsets]. */
     private var keyboard = 0
     private val index = LetterIndex()
     /** Search bar → Colour, when it sets one: the bar here wears it too, opacity and all, as the Now page's (#168). */
@@ -1103,6 +1103,9 @@ class Drawer(private val a: MainActivity) {
             imeAnimWired = true
             root.attachImeBottomAnimation({ restBottom }) { bottom ->
                 if (root.paddingBottom != bottom) {
+                    // With the padding, not at the end: the insets say "no keyboard" as it starts to leave, and the
+                    // rows were split anew over the room each frame left (folders shook on every close).
+                    keyboard = keyboardPart(bottom, restBottom)
                     root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, bottom)
                 }
             }
@@ -2398,6 +2401,12 @@ class Drawer(private val a: MainActivity) {
             v.getLocationOnScreen(at)
             x >= at[0] && x < at[0] + v.width && y >= at[1] && y < at[1] + v.height
         }
+    }
+
+    /** Above this (px on screen) a dragged app leaves the menu for home: [menuExit]. */
+    internal fun exitLine(): Float {
+        val at = IntArray(2).also(content::getLocationOnScreen)
+        return menuExit(a.insets.top, at[1], a.dp)
     }
 
     internal fun foldersShown() = folderTiles.keys.any { it.isAttachedToWindow && it.isShown }

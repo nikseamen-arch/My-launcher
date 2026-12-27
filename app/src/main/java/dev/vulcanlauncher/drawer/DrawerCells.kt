@@ -55,6 +55,16 @@ internal fun drawerRowHeight(
         else -> (area + keyboard) / rows
     }
 
+/** How much of a [bottom] padding is the keyboard's, over the [rest] the navigation bar keeps. */
+internal fun keyboardPart(bottom: Int, rest: Int): Int = maxOf(0, bottom - rest)
+
+/**
+ * Where a dragged app leaves the menu for home, in px from the screen's top: 72 dp under the status bar ([top]), but
+ * never over the list ([list], its top). With the search bar at the bottom the first row of folders stands there. A
+ * strip at the very edge always stays, so there is a way out.
+ */
+internal fun menuExit(top: Int, list: Int, dp: Float): Float = minOf(top + 72 * dp, maxOf(list.toFloat(), 16 * dp))
+
 /**
  * Columns across a list area [width] px wide with at least [side] px each side: (column width, start padding). The
  * columns take the whole width between the sides and what doesn't divide is split between the two, so the margins are

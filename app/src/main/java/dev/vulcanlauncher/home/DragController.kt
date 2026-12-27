@@ -326,7 +326,7 @@ class DragController(private val a: MainActivity) {
         sway?.moved(x, y)
         if (inDrawer) {
             val drawer = a.drawerOrNull ?: return
-            if (y > a.insets.top + 72 * a.dp) drawer.hoverFolder(x, y)
+            if (y > drawer.exitLine()) drawer.hoverFolder(x, y)
             else {
                 // Out through the top: on to home, as any drag from the menu.
                 inDrawer = false

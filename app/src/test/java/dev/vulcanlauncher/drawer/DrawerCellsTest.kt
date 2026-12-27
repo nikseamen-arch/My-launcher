@@ -268,4 +268,29 @@ class DrawerCellsTest {
         assertEquals(null, pagedTabSwipe(keys, "", "swipeLeft", isolated = true))
         assertEquals(null, pagedTabSwipe(keys, "Games", "swipeRight", isolated = true))
     }
+
+    @Test
+    fun rowsHoldStillWhileTheKeyboardGlides() {
+        val rest = 60
+        val full = 2400
+        val cells = DrawerCells(DrawerStyle.entries.first { it != DrawerStyle.LIST }, 6, 5)
+        cells.measure(1080, 0, full, 0, false)
+        val row = cells.rowHeight
+        // It leaves: the insets already say it is gone, the padding still follows it down.
+        for (bottom in listOf(rest, 900, 500, 120, rest)) {
+            val area = full - (bottom - rest)
+            assertEquals(false, cells.measure(1080, 0, area, keyboardPart(bottom, rest), false))
+            assertEquals(row, cells.rowHeight)
+        }
+    }
+
+    @Test
+    fun theFirstRowOfFoldersIsNotTheWayOut() {
+        // The search bar on top: 72 dp under the status bar, as before.
+        assertEquals(316f, menuExit(100, 420, 3f))
+        // At the bottom, the list starts right under the status bar.
+        assertEquals(124f, menuExit(100, 124, 3f))
+        // With no status bar a strip is left at the edge.
+        assertEquals(48f, menuExit(0, 0, 3f))
+    }
 }
