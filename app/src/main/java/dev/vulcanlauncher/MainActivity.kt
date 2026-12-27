@@ -2129,6 +2129,7 @@ class MainActivity : VulcanActivity() {
      */
     fun editLayout(redraw: Boolean = true, automatic: Boolean = false, edit: (PageLayout) -> PageLayout): PageLayout {
         val was = pageLayout
+        val (cols, rows) = looks.cols * sub to looks.rows * sub
         val next = store.edit {
             // Another activity (PinActivity, a restore) wrote since home last read it: the edit applies to what is
             // stored now, never to the copy held here.
@@ -2136,7 +2137,7 @@ class MainActivity : VulcanActivity() {
             val base = if (stored != null) fit(stored) else was
             val n =
                 edit(base).checked().let { l ->
-                    val items = l.items.map { it.onGrid(looks.cols * sub, looks.rows * sub) }
+                    val items = l.items.map { it.onGrid(cols, rows) }
                     l.copy(items = if (store.inner) packDock(items) else items)
                 }
             // Widgets with no size of their own yet get it now, on the grid they were put on: a later grid setting then
