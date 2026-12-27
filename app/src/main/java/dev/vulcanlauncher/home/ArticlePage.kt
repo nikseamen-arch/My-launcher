@@ -44,9 +44,16 @@ private fun MainActivity.newsGivesArticles(pkg: String) =
 
 /**
  * The story on the whole screen in home's theme, from what Premium News has; [openApp] shows it there instead. False:
- * this Premium News can't hand it over.
+ * this Premium News can't hand it over. [digest]: stories come retold, so the feed's own line isn't shown beside it and
+ * the whole text waits for a tap.
  */
-fun MainActivity.openArticle(pkg: String, feed: Uri, story: Story, openApp: () -> Unit): Boolean {
+fun MainActivity.openArticle(
+    pkg: String,
+    feed: Uri,
+    story: Story,
+    digest: Boolean,
+    openApp: () -> Unit,
+): Boolean {
     if (!newsGivesArticles(pkg)) return false
     val m3 = surfacePalette("now")
     val glass = glassFor("news")
@@ -82,13 +89,31 @@ fun MainActivity.openArticle(pkg: String, feed: Uri, story: Story, openApp: () -
         summary.text = s
         summaryCard.visibility = if (s.isBlank()) View.GONE else View.VISIBLE
     }
-    showSummary(story.summary)
-    val status = text(getString(R.string.news_loading), 13f, quiet)
+    if (!digest) showSummary(story.summary)
+    val status = text(getString(if (digest) R.string.news_retelling else R.string.news_loading), 13f, quiet)
     val body: TextView =
-        text(story.description, TEXT_SIZES[size], ink).apply {
+        text(if (digest) "" else story.description, TEXT_SIZES[size], ink).apply {
             setLineSpacing(5 * dp, 1f)
             setTextIsSelectable(true)
         }
+    val whole =
+        text(getString(R.string.news_whole), 15f, ink, medium = true).apply {
+            gravity = Gravity.CENTER
+            background = pressable(surface(24 * dp), 24 * dp, ink)
+            visibility = View.GONE
+        }
+
+    // Retold by AI: in its card. The start of a story, or all of a short one: as its text.
+    fun showDigest(text: String, type: String, label: String?) {
+        val ai = type == "ai"
+        showSummary(if (ai) text else "")
+        body.text = if (ai) "" else text
+        body.visibility = if (ai) View.GONE else View.VISIBLE
+        status.text = label.orEmpty()
+        status.visibility = if (ai || label.isNullOrEmpty()) View.GONE else View.VISIBLE
+        whole.visibility = if (type == "short") View.GONE else View.VISIBLE
+    }
+    if (story.digest.isNotBlank()) showDigest(story.digest, story.digestType, null)
 
     fun wide(top: Int, height: Int = -2) =
         LinearLayout.LayoutParams(-1, height).apply { topMargin = top }
@@ -112,6 +137,7 @@ fun MainActivity.openArticle(pkg: String, feed: Uri, story: Story, openApp: () -
             addView(summaryCard, wide(pad))
             addView(status, wide(pad))
             addView(body, wide(pad / 2))
+            addView(whole, wide(pad, (48 * dp).toInt()))
         }
 
     fun button(label: String, action: () -> Unit) =
@@ -191,11 +217,37 @@ fun MainActivity.openArticle(pkg: String, feed: Uri, story: Story, openApp: () -
             val answer = runCatching { contentResolver.call(feed, "article", story.id, null) }.getOrNull()
             runOnUiThread {
                 val text = answer?.getString("text").orEmpty()
+                val type = answer?.getString("digestType")
+                if (digest && type != null) {
+                    // The whole text may have been asked for already.
+                    if (whole.isEnabled) showDigest(text, type, answer.getString("status"))
+                    return@runOnUiThread
+                }
                 if (text.isNotBlank()) body.text = text
                 answer?.getString("summary")?.let(::showSummary)
                 status.text = answer?.getString("status") ?: getString(R.string.news_failed)
             }
         }
         .start()
+    whole.setOnClickListener {
+        whole.isEnabled = false
+        whole.text = getString(R.string.news_loading)
+        Thread {
+                val answer = runCatching { contentResolver.call(feed, "text", story.id, null) }.getOrNull()
+                runOnUiThread {
+                    val full = answer?.getBoolean("full") == true
+                    whole.isEnabled = !full
+                    whole.text = getString(R.string.news_whole)
+                    if (full) {
+                        body.text = answer?.getString("text")
+                        body.visibility = View.VISIBLE
+                        whole.visibility = View.GONE
+                    }
+                    status.text = answer?.getString("status") ?: getString(R.string.news_failed)
+                    status.visibility = View.VISIBLE
+                }
+            }
+            .start()
+    }
     return true
 }

@@ -52,6 +52,7 @@ private val NEWS_URI: Uri = Uri.parse("content://$NEWS_PACKAGE.feed")
 /** The last feed and its pictures, so the page opens filled while the new one loads. */
 private object NewsCache {
     var stories: List<Story> = emptyList()
+    var state: NewsState? = null
     var category: String? = null
     val images = LruCache<String, Bitmap>(30)
     val io = Executors.newFixedThreadPool(2)
@@ -84,6 +85,12 @@ fun MainActivity.buildNewsPage(): NowPanel {
             setPadding(pad, 0, pad, pad)
         }
     val status = text(getString(R.string.news_loading), 14f, quiet)
+    val lamp = LampView(this)
+    // When refresh was tapped, and what the feed's last update was then: yellow until a newer one comes.
+    var askedAt = 0L
+    var askedAfter = 0L
+    var working = false
+    var next: Runnable? = null
     var expanded = false
     // Unfolded (or a tablet): the lead and the summary stay put and only the list scrolls. A phone held sideways is
     // wide too, but too low for that.
@@ -127,7 +134,8 @@ fun MainActivity.buildNewsPage(): NowPanel {
     fun open(id: String?) {
         if (wide && id != null && openWindow(id)) return
         val story = if (wide) null else NewsCache.stories.firstOrNull { it.id == id }
-        if (story != null && openArticle(NEWS_PACKAGE, NEWS_URI, story) { openApp(id) }) return
+        val digest = NewsCache.state?.digest == true
+        if (story != null && openArticle(NEWS_PACKAGE, NEWS_URI, story, digest) { openApp(id) }) return
         openApp(id)
     }
 
@@ -266,7 +274,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
                         orientation = LinearLayout.VERTICAL
                         addView(lines(story.title, 16f, 2, titleColor(story), medium = true))
                         addView(
-                            lines(story.summary, 14.5f, 3, quiet).apply {
+                            lines(story.brief, 14.5f, 3, quiet).apply {
                                 setPadding(0, (3 * dp).toInt(), 0, 0)
                                 setLineSpacing(2 * dp, 1f)
                                 bodies += this
@@ -377,15 +385,38 @@ fun MainActivity.buildNewsPage(): NowPanel {
         NewsCache.io.execute {
             val result = runCatching { contentResolver.call(NEWS_URI, "feed", null, null)?.getString("json") }
             val stories = parseFeed(result.getOrNull())
+            val state = parseNewsState(result.getOrNull())
             runOnUiThread {
-                val fresh = result.isSuccess && stories != NewsCache.stories
-                if (fresh) NewsCache.stories = stories
+                // A story that only got its digest looks the same in the list: no rebuild under the finger for it.
+                fun looks(all: List<Story>) = all.map { it.copy(digest = "", digestType = "") }
+                val fresh = result.isSuccess && looks(stories) != looks(NewsCache.stories)
+                if (result.isSuccess) {
+                    NewsCache.stories = stories
+                    NewsCache.state = state
+                }
                 if (!alive()) return@runOnUiThread
+                val now = System.currentTimeMillis()
+                val asked =
+                    state != null &&
+                        now - askedAt < 30_000 &&
+                        state.updated <= askedAfter &&
+                        state.problem.isEmpty() &&
+                        askedAt - askedAfter > 30_000
+                val shown = state?.let { if (asked) it.copy(busy = true) else it }
+                val color = shown?.takeIf { stories.isNotEmpty() }?.let { newsLamp(it, now) }
+                lamp.show(color)
+                val finished = working && color != NewsLamp.YELLOW
+                working = color == NewsLamp.YELLOW
+                cancelLater(next)
+                next = if (working) later(4000) { if (list.isAttachedToWindow) load() } else null
+                // Pictures that came meanwhile.
+                if (finished) NewsCache.images.evictAll()
                 status.text =
                     when {
                         result.exceptionOrNull() is SecurityException -> getString(R.string.news_signature)
                         result.isFailure -> getString(R.string.news_failed)
                         stories.isEmpty() -> getString(R.string.news_empty)
+                        shown != null && color != null -> newsStatus(shown, color, now)
                         else ->
                             getString(
                                 R.string.news_updated,
@@ -394,7 +425,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
                             )
                     }
                 // The same stories again: leave the page and its pictures as they are.
-                if (fresh) show()
+                if (fresh || finished) show()
             }
         }
     }
@@ -409,8 +440,14 @@ fun MainActivity.buildNewsPage(): NowPanel {
                 .getOrNull() == true
             runOnUiThread {
                 if (!alive()) return@runOnUiThread
+                val state = NewsCache.state
                 if (!started) status.text = getString(R.string.news_refresh_blocked)
-                else
+                else if (state != null) {
+                    askedAt = System.currentTimeMillis()
+                    askedAfter = state.updated
+                    lamp.show(NewsLamp.YELLOW)
+                    later(1500) { load() }
+                } else
                     later(8000) {
                         NewsCache.images.evictAll()
                         load()
@@ -427,7 +464,18 @@ fun MainActivity.buildNewsPage(): NowPanel {
                 LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     addView(text(getString(R.string.news_title), 32f, ink, medium = true))
-                    addView(status)
+                    addView(
+                        LinearLayout(context).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            addView(
+                                lamp,
+                                LinearLayout.LayoutParams((10 * dp).toInt(), (10 * dp).toInt()).apply {
+                                    marginEnd = (8 * dp).toInt()
+                                },
+                            )
+                            addView(status)
+                        },
+                    )
                     background = pressable(null, 8 * dp)
                     setOnClickListener { open(null) }
                 },
@@ -444,6 +492,8 @@ fun MainActivity.buildNewsPage(): NowPanel {
     } else list.addView(body)
     show()
     load()
+    // Built ahead, the page comes on screen later than it was filled.
+    lamp.onShown = { load() }
 
     return NowPanel(this, m3).apply {
         if (glass == null) setBackgroundColor(m3.surface and 0xFFFFFF or 0xF2000000.toInt())
@@ -469,6 +519,96 @@ fun MainActivity.buildNewsPage(): NowPanel {
                     addView(list)
                 },
             )
+    }
+}
+
+/** The line by the lamp. */
+private fun MainActivity.newsStatus(state: NewsState, lamp: NewsLamp, now: Long): String {
+    val ready = getString(R.string.news_ready, state.ready, state.total)
+    val at = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(state.updated))
+    val reason =
+        when (state.problem) {
+            "offline" -> R.string.news_why_offline
+            "limit" -> R.string.news_why_limit
+            "wifi" -> R.string.news_why_wifi
+            "connection" -> R.string.news_why_connection
+            "worker" -> R.string.news_why_worker
+            "sources" -> R.string.news_why_sources
+            else -> null
+        }?.let(::getString)
+    return when (lamp) {
+        NewsLamp.YELLOW -> if (state.digest && state.ready < state.total) ready else getString(R.string.news_updating)
+        NewsLamp.GREEN ->
+            listOfNotNull(getString(R.string.news_updated_at, at), ready.takeIf { state.digest }).joinToString(" · ")
+        NewsLamp.RED -> {
+            val what =
+                when {
+                    state.updated == 0L -> getString(R.string.news_never)
+                    state.stale(now) ->
+                        getString(
+                            R.string.news_updated_ago,
+                            DateUtils.getRelativeTimeSpanString(state.updated, now, DateUtils.MINUTE_IN_MILLIS),
+                        )
+                    else -> ready
+                }
+            listOfNotNull(what, reason).joinToString(" · ")
+        }
+    }
+}
+
+/** The small lamp by the feed's status; yellow breathes while something is on its way. */
+private class LampView(context: android.content.Context) : View(context) {
+    var onShown: (() -> Unit)? = null
+    private var lamp: NewsLamp? = null
+    private var breath: android.animation.ObjectAnimator? = null
+
+    init {
+        visibility = GONE
+    }
+
+    fun show(next: NewsLamp?) {
+        visibility = if (next == null) GONE else VISIBLE
+        if (next == lamp) return
+        lamp = next
+        if (next != null)
+            background =
+                android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(
+                        when (next) {
+                            NewsLamp.GREEN -> 0xFF4CC38A
+                            NewsLamp.YELLOW -> 0xFFF2C230
+                            NewsLamp.RED -> 0xFFE5534B
+                        }.toInt(),
+                    )
+                }
+        breathe()
+    }
+
+    private fun breathe() {
+        breath?.cancel()
+        breath = null
+        alpha = 1f
+        val time = dev.vulcanlauncher.model.Motion.ms(700)
+        if (lamp != NewsLamp.YELLOW || time < 50 || !isAttachedToWindow) return
+        breath =
+            android.animation.ObjectAnimator.ofFloat(this, ALPHA, 1f, 0.3f).apply {
+                duration = time
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                start()
+            }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        breathe()
+        onShown?.invoke()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        breath?.cancel()
     }
 }
 
