@@ -995,6 +995,10 @@ class Store(private val context: Context) {
     val backupFolderSaved: Long
         get() = data.getString(BACKUP_FOLDER_SAVED, null)?.toLongOrNull() ?: 0
 
+    /** When [backupFolder] last took a whole copy (ms), also after a try that failed; 0 before the first. */
+    val backupFolderLast: Long
+        get() = data.getString(BACKUP_FOLDER_LAST, null)?.toLongOrNull() ?: maxOf(0, backupFolderSaved)
+
     /** Takes [tree] as [backupFolder], with access Android keeps across restarts; null stops and gives it back. */
     fun setBackupFolder(tree: android.net.Uri?) {
         val cr = context.contentResolver
@@ -1019,6 +1023,7 @@ class Store(private val context: Context) {
             data.putData(BACKUP_FOLDER, tree?.toString())
             data.putData(BACKUP_FOLDER_NAME, name)
             data.remove(BACKUP_FOLDER_SAVED)
+            data.remove(BACKUP_FOLDER_LAST)
         }
     }
 
@@ -1079,7 +1084,14 @@ class Store(private val context: Context) {
                 .onFailure { android.util.Log.w("Vulcan", "backup folder: not saved", it) }
                 .isSuccess
             // Not for a folder picked meanwhile: its copies are still to be written.
-            edit { if (backupFolder == folder) data.putString(BACKUP_FOLDER_SAVED, if (ok) "$started" else "-1") }
+            edit {
+                if (backupFolder == folder) {
+                    // The date a folder from before this key was last written, before "failed" takes its place.
+                    val last = if (ok) started else backupFolderLast
+                    data.putString(BACKUP_FOLDER_LAST, "$last")
+                    data.putString(BACKUP_FOLDER_SAVED, if (ok) "$started" else "-1")
+                }
+            }
             if (ok) copies.size else null
         }
 
@@ -1390,9 +1402,10 @@ val BACKUP_HOW_TO =
 const val BACKUP_FOLDER = "backupFolder"
 const val BACKUP_FOLDER_NAME = "backupFolderName"
 const val BACKUP_FOLDER_SAVED = "backupFolderSaved"
+const val BACKUP_FOLDER_LAST = "backupFolderLast"
 
 /** data keys of the folder the automatic backups also go to: access this phone was given, so never in a backup. */
-val BACKUP_FOLDER_KEYS = setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED)
+val BACKUP_FOLDER_KEYS = setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED, BACKUP_FOLDER_LAST)
 
 /**
  * The readable backup document. [apps]: (label, package, activity) to profile serial of each installed app. [text]

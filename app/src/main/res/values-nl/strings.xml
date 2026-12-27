@@ -842,7 +842,6 @@
     <string name="open_backup_label">Herstellen in My Launcher</string>
     <string name="backup_send">Back-up verzenden</string>
     <string name="restore_from_file">Herstellen vanuit een bestand</string>
-    <string name="restore_auto_info">%1$s opgeslagen</string>
     <string name="restore_auto_none">Er zijn nog geen automatische back-ups</string>
     <string name="restore_auto_none_info">My Launcher bewaart er één per dag op deze telefoon en bewaart de laatste drie</string>
     <string name="restore_auto_confirm">De lay-out en instellingen vervangen door de automatische back-up van %1$s?</string>
@@ -1310,7 +1309,6 @@
     <string name="backup_panel_manual">Handmatige back-up</string>
     <string name="backup_panel_style_migration">Stijl &amp; migratie</string>
     <string name="backup_daily_title">Dagelijkse back-ups</string>
-    <string name="backup_daily_none_summary">Nog geen kopieën · Slaat 1× per dag op</string>
     <string name="backup_daily_stage_policy">1/dag · bewaart laatste 3</string>
     <string name="backup_daily_mirrored">Gespiegeld naar %1$s</string>
     <string name="backup_daily_folder_err">Map vereist aandacht</string>
@@ -1323,30 +1321,12 @@
     <string name="backup_copy_latest">Nieuwste dagelijkse kopie</string>
     <string name="backup_copy_previous">Vorige kopie</string>
     <string name="backup_copy_oldest">Oudste bewaarde kopie</string>
-    <string name="backup_folder_title">Back-upmap</string>
-    <string name="backup_folder_off_summary">Uit · Extra kopieën voor een sync-app</string>
     <string name="backup_folder_on_summary">%1$s · Opgeslagen %2$s</string>
     <string name="backup_folder_err_summary">%1$s · Kon niet opslaan</string>
-    <string name="backup_folder_node_phone">Deze telefoon</string>
     <string name="backup_folder_none">Geen map</string>
-    <string name="backup_folder_stage_tap">Tik om te kiezen</string>
-    <string name="backup_folder_stage_pending">Klaar</string>
-    <string name="backup_folder_stage_err">Kon niet schrijven</string>
-    <string name="backup_folder_stage_note">Onversleutelde JSON · Voor sync-apps</string>
-    <string name="backup_status_synced">Gesynchroniseerd</string>
-    <string name="backup_status_reconnect">Opnieuw verbinden</string>
-    <string name="backup_status_ready">Klaar</string>
-    <string name="backup_status_off">Uit</string>
     <string name="backup_folder_choose">Kies een map</string>
-    <string name="backup_folder_choose_info">Android behoudt toegang na herstart</string>
-    <string name="backup_action_choose">Kiezen</string>
-    <string name="backup_folder_change_title">Kies een andere map</string>
-    <string name="backup_folder_reconnect">Map opnieuw verbinden</string>
-    <string name="backup_folder_change_info">Kies een nieuwe locatie voor dagelijkse kopieën</string>
     <string name="backup_action_change">Wijzigen</string>
-    <string name="backup_folder_stop_title">Stoppen met opslaan in map</string>
     <string name="backup_folder_stop_info">Bestaande bestanden in %1$s blijven staan</string>
-    <string name="backup_folder_stop">Stoppen</string>
     <string name="backup_folder_saved">Automatische back-ups opgeslagen in de map</string>
     <string name="backup_folder_failed">Kon niet opslaan in die map</string>
     <string name="backup_save_summary">Opslaan als bestand of verzenden naar een app</string>
@@ -1373,14 +1353,6 @@
     <string name="backup_style_review_info">Voorbeeld vóór toepassen</string>
     <string name="backup_quick_start_summary">Kleuren, nachtmodus en app-lade</string>
     <string name="backup_reset_summary">Wist indeling en alle instellingen</string>
-    <plurals name="backup_daily_summary">
-        <item quantity="one">%1$d kopie · Laatst opgeslagen %2$s</item>
-        <item quantity="other">%1$d kopieën · Laatst opgeslagen %2$s</item>
-    </plurals>
-    <plurals name="backup_folder_node_copies">
-        <item quantity="one">%1$d dagelijkse kopie</item>
-        <item quantity="other">%1$d dagelijkse kopieën</item>
-    </plurals>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d pagina</item>
         <item quantity="other">%1$d pagina’s</item>
@@ -1425,4 +1397,23 @@
     <string name="wallpaper_inner_ready">De achtergrond van het binnenscherm is ingesteld</string>
     <string name="wallpaper_unfold">Klap de telefoon open om deze foto op het binnenscherm te plaatsen</string>
     <string name="wallpaper_fold">Klap de telefoon dicht om deze foto op het buitenscherm te plaatsen</string>
+    <string name="wallpaper_hide_home">Startscherm verbergen</string>
+    <string name="wallpaper_show_home">Startscherm tonen</string>
+    <string name="wallpaper_hide_clock">Klok verbergen</string>
+    <string name="wallpaper_show_clock">Klok tonen</string>
+    <string name="wallpaper_hide_panel">Paneel verbergen</string>
+    <string name="wallpaper_show_panel">Paneel tonen</string>
+    <string name="backup_inside_title">In de launcher</string>
+    <string name="backup_inside_on">Altijd aan · %1$s</string>
+    <string name="backup_inside_none">Altijd aan · nog geen kopieën</string>
+    <string name="backup_inside_note">Eén keer per dag, de laatste 3 blijven bewaard. Uit deze kopie herstelt de launcher zelf je startscherm. Ze gaat verloren als je de launcher verwijdert.</string>
+    <string name="backup_inside_show">Kopieën tonen</string>
+    <string name="backup_folder_mine">Mijn map</string>
+    <string name="backup_folder_off_note">Een tweede kopie van dezelfde bestanden in je eigen map. Ze blijft als je de launcher verwijdert. De bestanden zijn niet versleuteld.</string>
+    <string name="backup_folder_on_note">Blijft als je de launcher verwijdert. De bestanden zijn niet versleuteld.</string>
+    <string name="backup_folder_err_note">De map is weg of de toegang is ingetrokken. De kopie in de launcher staat los hiervan en is niet geraakt.</string>
+    <string name="backup_folder_err_note_last">De map is weg of de toegang is ingetrokken. Laatste kopie daar: %1$s. De kopie in de launcher staat los hiervan en is niet geraakt.</string>
+    <string name="backup_folder_turn_off">Uitzetten</string>
+    <string name="backup_folder_again">Opnieuw kiezen</string>
+    <string name="backup_today">vandaag, %1$s</string>
 </resources>

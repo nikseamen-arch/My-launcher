@@ -10,13 +10,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RectF
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -34,7 +32,11 @@ import dev.vulcanlauncher.model.place
 import dev.vulcanlauncher.settings.MAX_SATURATION
 import dev.vulcanlauncher.settings.WallpaperSpot
 import dev.vulcanlauncher.settings.cropOf
+import dev.vulcanlauncher.settings.dockShot
+import dev.vulcanlauncher.settings.homeShot
 import dev.vulcanlauncher.settings.keepPicked
+import dev.vulcanlauncher.settings.keepShot
+import dev.vulcanlauncher.settings.keptShot
 import dev.vulcanlauncher.settings.onInnerScreen
 import dev.vulcanlauncher.settings.pickedPhoto
 import dev.vulcanlauncher.settings.saturationFilter
@@ -90,6 +92,10 @@ class WallpaperActivity : VulcanActivity() {
     private lateinit var picture: CropView
     private lateinit var marks: MarksView
     private lateinit var panel: FrameLayout
+    /** The two buttons at the top: home (or the clock) over the photo, and the panel, shown or not. */
+    private lateinit var switches: FrameLayout
+    private var marksOn = true
+    private var panelOn = true
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -218,16 +224,54 @@ class WallpaperActivity : VulcanActivity() {
                 )
                 .apply { setMargins(pad, 0, pad, s.bars + pad) },
         )
+        switches = FrameLayout(this)
+        root.addView(
+            switches,
+            FrameLayout.LayoutParams(
+                    cardWidth(resources.displayMetrics.widthPixels - 2 * pad, dp),
+                    -2,
+                    Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+                )
+                .apply { setMargins(pad, s.top + (8 * dp).toInt(), pad, 0) },
+        )
         fillPanel()
     }
 
     private fun fillPanel() {
         panel.removeAllViews()
+        panel.visibility = if (panelOn || ready) View.VISIBLE else View.GONE
         panel.addView(if (ready) readyCard() else controls())
         marks.lock = onLock && !onHome
-        marks.visibility = if (ready) View.GONE else View.VISIBLE
+        marks.visibility = if (ready || !marksOn) View.GONE else View.VISIBLE
         marks.invalidate()
+        switches.removeAllViews()
+        if (ready) return
+        val what =
+            when {
+                marks.lock -> if (marksOn) R.string.wallpaper_hide_clock else R.string.wallpaper_show_clock
+                else -> if (marksOn) R.string.wallpaper_hide_home else R.string.wallpaper_show_home
+            }
+        switches.addView(
+            row(
+                switch(what) { marksOn = !marksOn },
+                switch(if (panelOn) R.string.wallpaper_hide_panel else R.string.wallpaper_show_panel) {
+                    panelOn = !panelOn
+                },
+            ),
+        )
     }
+
+    /** A button straight on the photo: on a dense pane of its own, for its words to read over any picture. */
+    private fun switch(label: Int, flip: () -> Unit): View =
+        FrameLayout(this).apply {
+            background =
+                glass?.let { home.glassPaneOver(it, 20 * dp) } ?: rounded(m3.surfaceContainer, 20 * dp)
+            val press = {
+                flip()
+                fillPanel()
+            }
+            addView(button(label, false, press), FrameLayout.LayoutParams(-1, -1))
+        }
 
     private val glass
         get() = cardGlass()
@@ -393,6 +437,10 @@ class WallpaperActivity : VulcanActivity() {
             )
         }
 
+    /** The buttons step back while the photo is under a finger. */
+    private fun dim(alpha: Float) =
+        listOf(panel, switches).forEach { it.animate().alpha(alpha).setDuration(120).start() }
+
     /** The photo under a finger: one drags it, two zoom it. */
     private inner class CropView : View(this@WallpaperActivity) {
         var zoomBar: SeekBar? = null
@@ -461,43 +509,56 @@ class WallpaperActivity : VulcanActivity() {
             }
             fingers = n
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> panel.animate().alpha(0.2f).setDuration(120).start()
+                MotionEvent.ACTION_DOWN -> dim(0.2f)
                 MotionEvent.ACTION_UP,
                 MotionEvent.ACTION_CANCEL -> {
                     fingers = 0
-                    panel.animate().alpha(1f).setDuration(120).start()
+                    dim(1f)
                 }
             }
             return true
         }
     }
 
-    /** What will stand on the photo: home's own icons and widgets where they are, or the lock screen's clock. */
+    /** What will stand on the photo: home itself, its icons and widgets, or the lock screen's clock. */
     private inner class MarksView : View(this@WallpaperActivity) {
         var lock = false
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val at = IntArray(2)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private var desk: Bitmap? = null
+        private var dock: Bitmap? = null
 
         init {
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
-        /** The items of home's page and dock, if home is laid out for this very screen. */
-        private fun items(): List<RectF> {
-            val h = MainActivity.running?.get()?.takeUnless { it.isDestroyed } ?: return emptyList()
-            if (h.root.width != width || h.root.height != height) return emptyList()
-            val pages: List<ViewGroup> =
-                listOfNotNull(h.pages.getOrNull(h.workspace.current)) + h.dockPages.take(1)
-            return pages.flatMap { page ->
-                (0 until page.childCount).map(page::getChildAt).filter { it.visibility == VISIBLE && it.width > 0 }.map { v ->
-                    v.getLocationInWindow(at)
-                    RectF(at[0].toFloat(), at[1].toFloat(), (at[0] + v.width).toFloat(), (at[1] + v.height).toFloat())
+        override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
+            desk = null
+            dock = null
+            post { if (isAttachedToWindow && width == w && height == h) shoot() }
+        }
+
+        private fun shoot() {
+            val h = MainActivity.running?.get()?.takeUnless { it.isDestroyed } ?: return
+            val screen = inner
+            val (w, tall) = width to height
+            desk = h.homeShot(w, tall)
+            val live = desk
+            invalidate()
+            Thread {
+                    if (live != null) return@Thread h.keepShot(live, screen)
+                    // Folded or unfolded meanwhile: home as it was when last seen on this screen, else its dock.
+                    val kept = h.keptShot(screen, w, tall)
+                    runOnUiThread {
+                        if (!isAttachedToWindow || h.isDestroyed) return@runOnUiThread
+                        desk = kept
+                        if (kept == null) dock = h.dockShot()
+                        invalidate()
+                    }
                 }
-            }
+                .start()
         }
 
         private fun clock(canvas: Canvas, y: Float) {
-            paint.style = Paint.Style.FILL
             paint.color = Color.WHITE
             paint.textAlign = Paint.Align.CENTER
             paint.textSize = 72 * dp
@@ -508,33 +569,18 @@ class WallpaperActivity : VulcanActivity() {
             canvas.drawText(day, width / 2f, y + 32 * dp, paint)
         }
 
-        private fun mark(canvas: Canvas, r: RectF) {
-            val round = minOf(16 * dp, minOf(r.width(), r.height()) / 3)
-            paint.style = Paint.Style.FILL
-            paint.color = 0x33FFFFFF
-            canvas.drawRoundRect(r, round, round, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = dp
-            paint.color = 0x80FFFFFF.toInt()
-            canvas.drawRoundRect(r, round, round, paint)
-        }
-
         override fun onDraw(canvas: Canvas) {
-            if (lock) return clock(canvas, height * 0.22f)
-            val real = items()
-            if (real.isNotEmpty())
-                return real.forEach {
-                    it.inset(4 * dp, 4 * dp)
-                    mark(canvas, it)
-                }
-            // Home isn't laid out for this screen yet: just where icons usually are.
-            clock(canvas, height * 0.18f)
-            val columns = if (inner) 8 else 4
-            val cell = width / columns.toFloat()
-            for (row in 0..1) for (c in 0 until columns) {
-                val x = cell * (c + 0.5f)
-                val y = height * 0.52f + row * 88 * dp
-                mark(canvas, RectF(x - 26 * dp, y - 26 * dp, x + 26 * dp, y + 26 * dp))
+            // Under the buttons at the top.
+            if (lock) return clock(canvas, maxOf(height * 0.22f, 176 * dp))
+            paint.color = Color.WHITE
+            desk?.let {
+                return canvas.drawBitmap(it, 0f, 0f, paint)
+            }
+            dock?.let {
+                val fit = minOf(1f, (width - 24 * dp) / it.width)
+                val at = Matrix().apply { setScale(fit, fit) }
+                at.postTranslate((width - it.width * fit) / 2, height - it.height * fit - 24 * dp)
+                canvas.drawBitmap(it, at, paint)
             }
         }
     }

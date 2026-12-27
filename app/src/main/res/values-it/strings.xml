@@ -690,7 +690,6 @@
     <string name="backup_panel_reset">Ricomincia da capo</string>
     <string name="backup_to_file">Salva un backup</string>
     <string name="restore_from_file">Ripristina da un file</string>
-    <string name="restore_auto_info">Salvato %1$s</string>
     <string name="restore_auto_none">Nessun backup automatico disponibile</string>
     <string name="restore_auto_none_info">My Launcher ne salva uno al giorno su questo telefono e conserva gli ultimi tre</string>
     <string name="restore_auto_confirm">Sostituire il layout e le impostazioni con il backup automatico del %1$s?</string>
@@ -1061,7 +1060,6 @@
     <string name="backup_panel_manual">Backup manuale</string>
     <string name="backup_panel_style_migration">Stile e migrazione</string>
     <string name="backup_daily_title">Backup giornalieri</string>
-    <string name="backup_daily_none_summary">Nessuna copia · Salva una volta al giorno</string>
     <string name="backup_daily_stage_policy">1/giorno · conserva gli ultimi 3</string>
     <string name="backup_daily_mirrored">Copiato in %1$s</string>
     <string name="backup_daily_folder_err">Cartella da controllare</string>
@@ -1074,30 +1072,12 @@
     <string name="backup_copy_latest">Ultima copia giornaliera</string>
     <string name="backup_copy_previous">Copia precedente</string>
     <string name="backup_copy_oldest">Copia più vecchia conservata</string>
-    <string name="backup_folder_title">Cartella di backup</string>
-    <string name="backup_folder_off_summary">Disattivo · Copie extra per un’app di sincronizzazione</string>
     <string name="backup_folder_on_summary">%1$s · Salvato %2$s</string>
     <string name="backup_folder_err_summary">%1$s · Impossibile salvare</string>
-    <string name="backup_folder_node_phone">Questo telefono</string>
     <string name="backup_folder_none">Nessuna cartella</string>
-    <string name="backup_folder_stage_tap">Tocca per scegliere</string>
-    <string name="backup_folder_stage_pending">Pronto</string>
-    <string name="backup_folder_stage_err">Scrittura non riuscita</string>
-    <string name="backup_folder_stage_note">JSON non cifrato · Per app di sincronizzazione</string>
-    <string name="backup_status_synced">Sincronizzato</string>
-    <string name="backup_status_reconnect">Riconnetti</string>
-    <string name="backup_status_ready">Pronto</string>
-    <string name="backup_status_off">Disattivo</string>
     <string name="backup_folder_choose">Scegli una cartella</string>
-    <string name="backup_folder_choose_info">Android mantiene l’accesso dopo il riavvio</string>
-    <string name="backup_action_choose">Scegli</string>
-    <string name="backup_folder_change_title">Scegli un’altra cartella</string>
-    <string name="backup_folder_reconnect">Riconnetti cartella</string>
-    <string name="backup_folder_change_info">Scegli una nuova posizione per le copie giornaliere</string>
     <string name="backup_action_change">Cambia</string>
-    <string name="backup_folder_stop_title">Smetti di salvare nella cartella</string>
     <string name="backup_folder_stop_info">I file esistenti in %1$s restano al loro posto</string>
-    <string name="backup_folder_stop">Interrompi</string>
     <string name="backup_folder_saved">Backup automatici salvati nella cartella</string>
     <string name="backup_folder_failed">Impossibile salvare in quella cartella</string>
     <string name="backup_save_summary">Salva su file o invia a un’app</string>
@@ -1124,14 +1104,6 @@
     <string name="backup_style_review_info">Anteprima prima di applicare</string>
     <string name="backup_quick_start_summary">Colori, modalità notte e drawer</string>
     <string name="backup_reset_summary">Cancella layout e tutte le impostazioni</string>
-    <plurals name="backup_daily_summary">
-        <item quantity="one">%1$d copia · Ultimo salvataggio %2$s</item>
-        <item quantity="other">%1$d copie · Ultimo salvataggio %2$s</item>
-    </plurals>
-    <plurals name="backup_folder_node_copies">
-        <item quantity="one">%1$d copia giornaliera</item>
-        <item quantity="other">%1$d copie giornaliere</item>
-    </plurals>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d pagina</item>
         <item quantity="other">%1$d pagine</item>
@@ -1426,4 +1398,23 @@
     <string name="wallpaper_inner_ready">Lo sfondo dello schermo interno è impostato</string>
     <string name="wallpaper_unfold">Apri il telefono per posizionare questa foto sullo schermo interno</string>
     <string name="wallpaper_fold">Chiudi il telefono per posizionare questa foto sullo schermo esterno</string>
+    <string name="wallpaper_hide_home">Nascondi schermata Home</string>
+    <string name="wallpaper_show_home">Mostra schermata Home</string>
+    <string name="wallpaper_hide_clock">Nascondi orologio</string>
+    <string name="wallpaper_show_clock">Mostra orologio</string>
+    <string name="wallpaper_hide_panel">Nascondi pannello</string>
+    <string name="wallpaper_show_panel">Mostra pannello</string>
+    <string name="backup_inside_title">Nel launcher</string>
+    <string name="backup_inside_on">Sempre attiva · %1$s</string>
+    <string name="backup_inside_none">Sempre attiva · ancora nessuna copia</string>
+    <string name="backup_inside_note">Una volta al giorno, si conservano le ultime 3. Da questa copia il launcher ripristina da solo la schermata Home. Si perde se disinstalli il launcher.</string>
+    <string name="backup_inside_show">Mostra copie</string>
+    <string name="backup_folder_mine">La mia cartella</string>
+    <string name="backup_folder_off_note">Una seconda copia degli stessi file nella tua cartella. Resta se disinstalli il launcher. I file non sono cifrati.</string>
+    <string name="backup_folder_on_note">Resta se disinstalli il launcher. I file non sono cifrati.</string>
+    <string name="backup_folder_err_note">La cartella non c’è più o l’accesso è stato revocato. La copia nel launcher è separata e non ne risente.</string>
+    <string name="backup_folder_err_note_last">La cartella non c’è più o l’accesso è stato revocato. Ultima copia: %1$s. La copia nel launcher è separata e non ne risente.</string>
+    <string name="backup_folder_turn_off">Disattiva</string>
+    <string name="backup_folder_again">Scegli di nuovo</string>
+    <string name="backup_today">oggi, %1$s</string>
 </resources>

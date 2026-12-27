@@ -843,7 +843,6 @@
     <string name="open_backup_label">Restaurar no My Launcher</string>
     <string name="backup_send">Enviar um backup</string>
     <string name="restore_from_file">Restaurar de um arquivo</string>
-    <string name="restore_auto_info">Salvo %1$s</string>
     <string name="restore_auto_none">Nenhum backup automático ainda</string>
     <string name="restore_auto_none_info">O My Launcher salva um por dia neste telefone e mantém os três últimos</string>
     <string name="restore_auto_confirm">Substituir o layout e as configurações pelo backup automático de %1$s?</string>
@@ -1312,7 +1311,6 @@
     <string name="backup_panel_manual">Backup manual</string>
     <string name="backup_panel_style_migration">Estilo e migração</string>
     <string name="backup_daily_title">Backups diários</string>
-    <string name="backup_daily_none_summary">Nenhuma cópia ainda · Salva uma vez por dia</string>
     <string name="backup_daily_stage_policy">1/dia · mantém as últimas 3</string>
     <string name="backup_daily_mirrored">Espelhado em %1$s</string>
     <string name="backup_daily_folder_err">A pasta precisa de atenção</string>
@@ -1325,30 +1323,12 @@
     <string name="backup_copy_latest">Cópia diária mais recente</string>
     <string name="backup_copy_previous">Cópia anterior</string>
     <string name="backup_copy_oldest">Cópia mais antiga mantida</string>
-    <string name="backup_folder_title">Pasta de backup</string>
-    <string name="backup_folder_off_summary">Desativado · Cópias extras para um app de sincronização</string>
     <string name="backup_folder_on_summary">%1$s · Salvo %2$s</string>
     <string name="backup_folder_err_summary">%1$s · Não foi possível salvar</string>
-    <string name="backup_folder_node_phone">Este celular</string>
     <string name="backup_folder_none">Nenhuma pasta</string>
-    <string name="backup_folder_stage_tap">Toque para escolher</string>
-    <string name="backup_folder_stage_pending">Pronto</string>
-    <string name="backup_folder_stage_err">Não foi possível gravar</string>
-    <string name="backup_folder_stage_note">JSON sem criptografia · Para apps de sincronização</string>
-    <string name="backup_status_synced">Sincronizado</string>
-    <string name="backup_status_reconnect">Reconectar</string>
-    <string name="backup_status_ready">Pronto</string>
-    <string name="backup_status_off">Desativado</string>
     <string name="backup_folder_choose">Escolher uma pasta</string>
-    <string name="backup_folder_choose_info">O Android mantém o acesso após reiniciar</string>
-    <string name="backup_action_choose">Escolher</string>
-    <string name="backup_folder_change_title">Escolher outra pasta</string>
-    <string name="backup_folder_reconnect">Reconectar pasta</string>
-    <string name="backup_folder_change_info">Escolha um novo local para as cópias diárias</string>
     <string name="backup_action_change">Alterar</string>
-    <string name="backup_folder_stop_title">Parar de salvar na pasta</string>
     <string name="backup_folder_stop_info">Os arquivos existentes em %1$s permanecem no local</string>
-    <string name="backup_folder_stop">Parar</string>
     <string name="backup_folder_saved">Backups automáticos salvos na pasta</string>
     <string name="backup_folder_failed">Não foi possível salvar nessa pasta</string>
     <string name="backup_save_summary">Salvar em arquivo ou enviar para um app</string>
@@ -1375,14 +1355,6 @@
     <string name="backup_style_review_info">Prévia antes de aplicar</string>
     <string name="backup_quick_start_summary">Cores, modo noturno e gaveta</string>
     <string name="backup_reset_summary">Limpa o layout e todas as configurações</string>
-    <plurals name="backup_daily_summary">
-        <item quantity="one">%1$d cópia · Último salvo %2$s</item>
-        <item quantity="other">%1$d cópias · Último salvo %2$s</item>
-    </plurals>
-    <plurals name="backup_folder_node_copies">
-        <item quantity="one">%1$d cópia diária</item>
-        <item quantity="other">%1$d cópias diárias</item>
-    </plurals>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d página</item>
         <item quantity="other">%1$d páginas</item>
@@ -1427,4 +1399,23 @@
     <string name="wallpaper_inner_ready">O papel de parede da tela interna está pronto</string>
     <string name="wallpaper_unfold">Abra o telefone para posicionar esta foto na tela interna</string>
     <string name="wallpaper_fold">Feche o telefone para posicionar esta foto na tela externa</string>
+    <string name="wallpaper_hide_home">Ocultar tela inicial</string>
+    <string name="wallpaper_show_home">Mostrar tela inicial</string>
+    <string name="wallpaper_hide_clock">Ocultar relógio</string>
+    <string name="wallpaper_show_clock">Mostrar relógio</string>
+    <string name="wallpaper_hide_panel">Ocultar painel</string>
+    <string name="wallpaper_show_panel">Mostrar painel</string>
+    <string name="backup_inside_title">Dentro do launcher</string>
+    <string name="backup_inside_on">Sempre ativa · %1$s</string>
+    <string name="backup_inside_none">Sempre ativa · ainda sem cópias</string>
+    <string name="backup_inside_note">Uma vez por dia, as 3 últimas são mantidas. Com esta cópia o launcher restaura a tela inicial sozinho. Ela se perde se você desinstalar o launcher.</string>
+    <string name="backup_inside_show">Mostrar cópias</string>
+    <string name="backup_folder_mine">Minha pasta</string>
+    <string name="backup_folder_off_note">Uma segunda cópia dos mesmos arquivos na sua pasta. Ela permanece se você desinstalar o launcher. Os arquivos não são criptografados.</string>
+    <string name="backup_folder_on_note">Permanece se você desinstalar o launcher. Os arquivos não são criptografados.</string>
+    <string name="backup_folder_err_note">A pasta não existe mais ou o acesso foi retirado. A cópia dentro do launcher é separada e não foi afetada.</string>
+    <string name="backup_folder_err_note_last">A pasta não existe mais ou o acesso foi retirado. Última cópia nela: %1$s. A cópia dentro do launcher é separada e não foi afetada.</string>
+    <string name="backup_folder_turn_off">Desativar</string>
+    <string name="backup_folder_again">Escolher de novo</string>
+    <string name="backup_today">hoje, %1$s</string>
 </resources>

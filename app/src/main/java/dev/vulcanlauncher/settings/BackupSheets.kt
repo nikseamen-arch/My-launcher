@@ -14,12 +14,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.text.TextUtils
+import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -42,6 +43,8 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.restoreBackup
 import dev.vulcanlauncher.toastRestored
+import dev.vulcanlauncher.ui.CardButton
+import dev.vulcanlauncher.ui.cardButton
 import dev.vulcanlauncher.ui.field
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.pressable
@@ -56,11 +59,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Backup & restore page and its four zero-scroll visual bottom sheets (following docs/SETTINGS-PATTERNS.md and the Look
+ * Backup & restore page and its zero-scroll visual bottom sheets (following docs/SETTINGS-PATTERNS.md and the Look
  * & feel visual language).
  *
  * - 4 sections · 8 scannable [thumbRow] entries with live [android.graphics.Canvas] thumbnails:
- *     1. Automatic backups: Daily backups (3-slot ring sheet) + Backup folder (Phone -> Folder status sheet)
+ *     1. Automatic backups, two cards: inside the launcher (always on, 3-slot ring sheet) and the user's own folder
  *     2. Manual backup: Save a backup (setup snapshot + 2-up File / Send cards) + Restore from a file (confirmed)
  *     3. Style & migration: Style links (2-tab fixed-height [sheetTabDeck] for Share / Import) + Import from another
  *        launcher (1-tap to picker -> existing Import review)
@@ -154,41 +157,11 @@ internal fun SettingsActivity.confirmRestoreFile(uri: Uri) {
 
 internal fun SettingsActivity.backupPage(list: LinearLayout) {
     val autos = store.autoBackups.filter { it.exists() }
-    val (fState, fName, fSaved) = folderState()
     val changedStyleCount = shareableStyleCount { looks[it] }
 
-    val dailySummary =
-        if (autos.isEmpty()) getString(R.string.backup_daily_none_summary)
-        else
-            resources.getQuantityString(
-                R.plurals.backup_daily_summary,
-                autos.size,
-                autos.size,
-                formatBackupDate(autos[0].lastModified()),
-            )
-    val folderSummary =
-        when (fState) {
-            FolderState.OFF -> getString(R.string.backup_folder_off_summary)
-            FolderState.PENDING -> fName.orEmpty()
-            FolderState.SYNCED -> getString(R.string.backup_folder_on_summary, fName, formatBackupDate(fSaved))
-            FolderState.ERROR -> getString(R.string.backup_folder_err_summary, fName)
-        }
-    val folderRow =
-        thumbRow(getString(R.string.backup_folder_title), folderSummary, folderThumbDrawable(fState)) {
-                showBackupFolderSheet()
-            }
-            .apply { if (fState == FolderState.ERROR) tintRowSummary(m3.error) }
-
-    panel(
-        list,
-        getString(R.string.backup_panel_auto),
-        listOf(
-            thumbRow(getString(R.string.backup_daily_title), dailySummary, dailyThumbDrawable(autos.size)) {
-                showDailyBackupsSheet()
-            },
-            folderRow,
-        ),
-    )
+    // Two places side by side, so it is clear there are two copies and which one outlives the launcher.
+    panel(list, getString(R.string.backup_panel_auto), listOf(insideCard(autos)))
+    panel(list, null, listOf(folderCard()))
 
     panel(
         list,
@@ -248,11 +221,127 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
     )
 }
 
-private fun View.tintRowSummary(color: Int) {
-    val row = this as? ViewGroup ?: return
-    val textCol = row.getChildAt(0) as? ViewGroup ?: return
-    (textCol.getChildAt(1) as? TextView)?.setTextColor(color)
+/** The copy inside the launcher: always on, there to show and restore. */
+private fun SettingsActivity.insideCard(autos: List<File>): View =
+    placeCard(
+        getString(R.string.backup_inside_title),
+        if (autos.isEmpty()) getString(R.string.backup_inside_none)
+        else getString(R.string.backup_inside_on, whenSaved(autos[0].lastModified())),
+        m3.on,
+        getString(R.string.backup_inside_note),
+        dailyThumbDrawable(autos.size),
+        CardButton(getString(R.string.backup_inside_show)) { showDailyBackupsSheet() } to false,
+    )
+
+/** The same copies in a folder of the user's: chosen, changed, turned off, or why it couldn't be written. */
+private fun SettingsActivity.folderCard(): View {
+    val (state, name, saved) = folderState()
+    val folder = folderPath() ?: name.orEmpty()
+    val last = store.backupFolderLast
+    val status =
+        when (state) {
+            FolderState.OFF -> getString(R.string.backup_folder_none)
+            FolderState.PENDING -> folder
+            FolderState.SYNCED -> getString(R.string.backup_folder_on_summary, folder, whenSaved(saved))
+            FolderState.ERROR -> getString(R.string.backup_folder_err_summary, folder)
+        }
+    val note =
+        when {
+            state == FolderState.OFF -> getString(R.string.backup_folder_off_note)
+            state != FolderState.ERROR -> getString(R.string.backup_folder_on_note)
+            last > 0 -> getString(R.string.backup_folder_err_note_last, whenSaved(last))
+            else -> getString(R.string.backup_folder_err_note)
+        }
+    val color =
+        when (state) {
+            FolderState.SYNCED -> m3.on
+            FolderState.ERROR -> m3.error
+            else -> m3.onSurfaceVariant
+        }
+    val off =
+        CardButton(getString(R.string.backup_folder_turn_off)) {
+            store.setBackupFolder(null)
+            toast(R.string.backup_folder_stop_info, folder)
+            refresh()
+        }
+    val pick =
+        when (state) {
+            FolderState.OFF -> R.string.backup_folder_choose
+            FolderState.ERROR -> R.string.backup_folder_again
+            else -> R.string.backup_action_change
+        }
+    val picks = CardButton(getString(pick)) { pickFolder() } to (state == FolderState.OFF || state == FolderState.ERROR)
+    val buttons = if (state == FolderState.OFF) arrayOf(picks) else arrayOf(off to false, picks)
+    return placeCard(getString(R.string.backup_folder_mine), status, color, note, folderThumbDrawable(state), *buttons)
 }
+
+/** One place the automatic copies are kept in: what it is, how it stands, and its [buttons] (chosen or not). */
+private fun SettingsActivity.placeCard(
+    title: String,
+    status: String,
+    color: Int,
+    note: String,
+    thumb: Drawable,
+    vararg buttons: Pair<CardButton, Boolean>,
+): View =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding((16 * dp).toInt(), (10 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt())
+        val words =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(title, 16f, m3.onSurface, medium = true))
+                addView(text(status, 14f, color))
+            }
+        val picture =
+            ImageView(context).apply {
+                setImageDrawable(thumb)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                background = if (m3.housing) well(10 * dp) else rounded(m3.well, 10 * dp)
+                val pad = (2 * dp).roundToInt()
+                setPadding(pad, pad, pad, pad)
+            }
+        addView(
+            LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(
+                    picture,
+                    LinearLayout.LayoutParams((48 * dp).roundToInt(), (36 * dp).roundToInt()).apply {
+                        marginStart = (12 * dp).toInt()
+                    },
+                )
+            },
+        )
+        addView(
+            text(note, 14f, m3.onSurfaceVariant),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = (8 * dp).toInt() },
+        )
+        addView(
+            LinearLayout(context).apply {
+                isBaselineAligned = false
+                buttons.forEachIndexed { i, (button, chosen) ->
+                    addView(
+                        cardButton(button, chosen, null, m3),
+                        LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = (8 * dp).toInt() },
+                    )
+                }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * dp).toInt() },
+        )
+    }
+
+/** The backup folder's path on the phone's own storage ("Documents/My Launcher"); null for another app's folder. */
+private fun SettingsActivity.folderPath(): String? {
+    val tree = Uri.parse(store.backupFolder ?: return null)
+    if (tree.authority != "com.android.externalstorage.documents") return null
+    // fallback: a folder whose path can't be read goes by its name
+    val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: return null
+    return id.substringAfter(':', "").ifEmpty { null }
+}
+
+private fun SettingsActivity.whenSaved(ms: Long): String =
+    if (DateUtils.isToday(ms)) getString(R.string.backup_today, formatShortTime(ms)) else formatBackupDate(ms)
 
 private fun SettingsActivity.confirmReset() {
     dialog()
@@ -462,168 +551,7 @@ private fun SettingsActivity.confirmRestoreAuto(file: File, saved: String, onRes
         .show()
 }
 
-// ---- Sheet 2: Backup folder ----
-
-private fun SettingsActivity.showBackupFolderSheet() {
-    val autos = store.autoBackups.filter { it.exists() }
-    val (fState, fName, fSaved) = folderState()
-    var sheetDlg: AlertDialog? = null
-
-    val phoneNode =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(m3.raised, 12 * dp, m3.outlineVariant, dp)
-            val p = (10 * dp).roundToInt()
-            setPadding(p, (8 * dp).roundToInt(), p, (8 * dp).roundToInt())
-            addView(text(getString(R.string.backup_folder_node_phone), 12.5f, m3.onSurface, medium = true))
-            addView(
-                text(
-                    resources.getQuantityString(R.plurals.backup_folder_node_copies, autos.size, autos.size),
-                    11f,
-                    m3.onSurfaceVariant,
-                ),
-            )
-        }
-
-    val arrowColor =
-        when (fState) {
-            FolderState.SYNCED -> m3.on
-            FolderState.ERROR -> m3.error
-            else -> m3.onSurfaceVariant
-        }
-    val arrow =
-        text(if (fState == FolderState.ERROR) "✕" else "→", 16f, arrowColor, medium = true).apply {
-            gravity = Gravity.CENTER
-            setPadding((8 * dp).roundToInt(), 0, (8 * dp).roundToInt(), 0)
-        }
-
-    val folderNodeBg =
-        when (fState) {
-            FolderState.SYNCED -> rounded(m3.raised, 12 * dp, m3.on, 1.5f * dp)
-            FolderState.ERROR -> rounded(m3.raised, 12 * dp, m3.error, 1.5f * dp)
-            FolderState.PENDING -> rounded(m3.raised, 12 * dp, m3.outlineVariant, dp)
-            FolderState.OFF -> dashedCardDrawable(12 * dp, m3.outline)
-        }
-    val folderMeta =
-        when (fState) {
-            FolderState.SYNCED -> getString(R.string.restore_auto_info, formatBackupDate(fSaved))
-            FolderState.ERROR -> getString(R.string.backup_folder_stage_err)
-            FolderState.PENDING -> getString(R.string.backup_folder_stage_pending)
-            FolderState.OFF -> getString(R.string.backup_folder_stage_tap)
-        }
-    val folderNode =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = folderNodeBg
-            val p = (10 * dp).roundToInt()
-            setPadding(p, (8 * dp).roundToInt(), p, (8 * dp).roundToInt())
-            addView(
-                text(
-                        if (fState == FolderState.OFF) getString(R.string.backup_folder_none) else fName.orEmpty(),
-                        12.5f,
-                        if (fState == FolderState.OFF) m3.onSurfaceVariant else m3.onSurface,
-                        medium = true,
-                    )
-                    .apply {
-                        maxLines = 1
-                        ellipsize = TextUtils.TruncateAt.END
-                    },
-            )
-            addView(
-                text(folderMeta, 11f, if (fState == FolderState.ERROR) m3.error else m3.onSurfaceVariant).apply {
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                },
-            )
-        }
-
-    val statusBadge =
-        when (fState) {
-            FolderState.SYNCED -> statusPill(getString(R.string.backup_status_synced), m3.on)
-            FolderState.ERROR -> statusPill(getString(R.string.backup_status_reconnect), m3.error)
-            FolderState.PENDING -> statusPill(getString(R.string.backup_status_ready), null)
-            FolderState.OFF -> statusPill(getString(R.string.backup_status_off), null)
-        }
-
-    val stageContent =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(
-                LinearLayout(context).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    isBaselineAligned = false
-                    addView(phoneNode, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                    addView(arrow)
-                    addView(folderNode, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                },
-            )
-            addView(
-                LinearLayout(context).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, (8 * dp).roundToInt(), 0, 0)
-                    addView(
-                        text(getString(R.string.backup_folder_stage_note), 11f, m3.onSurfaceVariant),
-                        LinearLayout.LayoutParams(0, -2, 1f),
-                    )
-                    addView(
-                        statusBadge,
-                        LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * dp).roundToInt() },
-                    )
-                },
-            )
-        }
-
-    val rows =
-        if (fState == FolderState.OFF) {
-            listOf(
-                actionPillRow(
-                    title = getString(R.string.backup_folder_choose),
-                    summary = getString(R.string.backup_folder_choose_info),
-                    pill = getString(R.string.backup_action_choose),
-                ) {
-                    sheetDlg?.dismiss()
-                    pickFolder()
-                },
-            )
-        } else {
-            listOf(
-                actionPillRow(
-                    title =
-                        getString(
-                            if (fState == FolderState.ERROR) R.string.backup_folder_reconnect
-                            else R.string.backup_folder_change_title,
-                        ),
-                    summary = getString(R.string.backup_folder_change_info),
-                    pill = getString(R.string.backup_action_change),
-                ) {
-                    sheetDlg?.dismiss()
-                    pickFolder()
-                },
-                actionPillRow(
-                    title = getString(R.string.backup_folder_stop_title),
-                    summary = getString(R.string.backup_folder_stop_info, fName),
-                    pill = getString(R.string.backup_folder_stop),
-                ) {
-                    store.setBackupFolder(null)
-                    sheetDlg?.dismiss()
-                    refresh()
-                },
-            )
-        }
-
-    val root =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(sheetPreviewStage(stageContent, wallpaper = false))
-            addView(
-                sheetPanel(rows),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).roundToInt() },
-            )
-        }
-    sheetDlg = compositeSheet(R.string.backup_folder_title, root, staged = false)
-}
-
-// ---- Sheet 3: Save a backup ----
+// ---- Sheet 2: Save a backup ----
 
 private fun SettingsActivity.showSaveBackupSheet() {
     val layout = store.load(looks.sub)
@@ -716,7 +644,7 @@ private fun SettingsActivity.showSaveBackupSheet() {
     sheetDlg = compositeSheet(R.string.backup_to_file, root, staged = false)
 }
 
-// ---- Sheet 4: Style links (2-tab fixed-height sheetTabDeck) ----
+// ---- Sheet 3: Style links (2-tab fixed-height sheetTabDeck) ----
 
 private fun SettingsActivity.showStyleLinksSheet() {
     val url = styleLink { looks[it] }
