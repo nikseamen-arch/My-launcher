@@ -1,9 +1,11 @@
 # My Launcher — изменения
 
-Основа: Vulcan Launcher 0.37.1.
+Основа: Vulcan Launcher 0.37.3.
 
 ## 2026-12-27
 
+- Vulcan 0.37.2 and 0.37.3 merged: Android 17 widget taps, whole widget stacks restored from a backup, a failed widget no longer harms home, new Private Space apps stay off home, drawer centring and navigation bar, icons follow Samsung themes, better search, badges and import. Left out: rotation in place and corner resize, which would break the unfolded layout and our resize frame. Not checked on a device.
+- About: "Copy diagnostics" gives the crash log; Restart also refreshes the icons.
 - The widget list leaves out widgets whose app asks to be hidden from it (three old sizes of Clock and weather showed as bare icons). Not checked on a device.
 
 ## 2026-12-26

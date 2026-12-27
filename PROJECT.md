@@ -2,7 +2,7 @@
 
 Страница Wi-Fi: home/WifiPage.kt, окна приложения и заблокированных — home/WifiWindows.kt; данные отдаёт WiFi Traffic 1.18.0 (методы app и blocked).
 
-Основа: Vulcan Launcher v0.37.1 (MIT, © Krishnanunni R), https://github.com/krishnanunnir/vulcan-launcher
+Основа: Vulcan Launcher v0.37.3 (MIT, © Krishnanunni R), https://github.com/krishnanunnir/vulcan-launcher
 Лицензия в LICENSE сохраняется.
 
 - applicationId: com.premiumnews.launcher (пакет кода остаётся dev.vulcanlauncher)
@@ -83,3 +83,7 @@
 Сначала проверить на Fold: меняет ли `WallpaperManager.setBitmap` из лаунчера только открытый экран. Если оба сразу — лаунчер меняет обои при раскрытии сам, возможно короткое мигание.
 
 Идеи взяты из сравнения с Super Launcher (AGPL-3.0); его код не использовать.
+
+## Слияние с Vulcan (2026-12-27)
+
+Ветка `feat/vulcan-0.37.3`: настоящее слияние с тегом v0.37.3, следующие версии сливать так же (`git merge vX.Y`). Не взято: поворот без пересборки (`configChanges` у MainActivity: ломает отдельный стол Fold) и изменение размера виджета за угол (своя рамка в `home/Resize.kt`). Сохранённое состояние пишется только через `store.edit { }` или `editSaved { }` (WritePathTest); раскладка внутреннего экрана — `SavedEdit.inner`.

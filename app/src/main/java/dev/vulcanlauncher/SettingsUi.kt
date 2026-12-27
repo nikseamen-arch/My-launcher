@@ -889,13 +889,14 @@ private fun SettingsActivity.showAboutDialog() {
         .setTitle(R.string.app_name)
         .setIcon(R.mipmap.ic_launcher)
         .setMessage(R.string.about_text)
-        .setNeutralButton(R.string.privacy_policy) { _, _ -> showPrivacyPolicy() }
-        .setNegativeButton(R.string.copy_diagnostics) { _, _ ->
+        .setNeutralButton(R.string.copy_diagnostics) { _, _ ->
             val text = CrashLog.deviceDiagnostics(this)
             getSystemService(android.content.ClipboardManager::class.java)
-                .setPrimaryClip(android.content.ClipData.newPlainText("Vulcan diagnostics", text))
+                .setPrimaryClip(android.content.ClipData.newPlainText("My Launcher diagnostics", text))
             if (android.os.Build.VERSION.SDK_INT < 33) toast(R.string.copied)
         }
+        // Also draws every icon afresh, for a phone theme that changed them unseen.
+        .setNegativeButton(R.string.restart) { _, _ -> restartHome(clearIconCache = true) }
         .setPositiveButton(R.string.ok, null)
         .show()
 }
