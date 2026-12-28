@@ -10,6 +10,7 @@ import dev.vulcanlauncher.icons.parseComponent
 import dev.vulcanlauncher.icons.shapeOutline
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -156,6 +157,11 @@ class LooksTest {
         for ((key, value) in FIXED_SETTINGS) {
             assertTrue(key, value in choiceOf(key)!!.values)
             assertTrue(key, key in HIDDEN_SETTINGS)
+        }
+        // Chosen by some phones before they were hidden: forcing a value changes how home looks or where things are.
+        for (key in listOf("subgrid", "reshape", "legacyIcons")) {
+            assertTrue(key, key in HIDDEN_SETTINGS)
+            assertFalse(key, key in FIXED_SETTINGS)
         }
     }
 

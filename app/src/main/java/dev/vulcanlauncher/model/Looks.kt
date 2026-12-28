@@ -1062,20 +1062,20 @@ val FIXED_SETTINGS =
         "searchBar" to "off",
         "closeAfterLaunch" to "on",
         "folderSwipe" to "off",
-        "legacyIcons" to "off",
-        "reshape" to "unthemed",
         "longMenu" to "search",
         "dockInfinite" to "off",
         "launchAnim" to "zoom",
     )
 
 /**
- * Not offered on screen: the fixed ones, and the half-step grid, which stays as stored because the places of what is on
- * home are counted in it.
+ * Not offered on screen: the fixed ones, and three kept as stored. The places of what is on home are counted in the
+ * half-step grid; how icons without a shape of their own are drawn (a Theme Park theme's, among others) is the look the
+ * owner of the phone chose, and a white plate behind each is no default for them.
  */
 val HIDDEN_SETTINGS =
     FIXED_SETTINGS.keys +
-        setOf("subgrid", "searchStyle", "searchIcons", "searchColor", "searchBar+searchStyle+searchIcons+searchColor")
+        setOf("subgrid", "reshape", "legacyIcons") +
+        setOf("searchStyle", "searchIcons", "searchColor", "searchBar+searchStyle+searchIcons+searchColor")
 
 /** O(1) lookup of [LOOKS] by setting key, avoiding a linear scan on every setting read. */
 internal val LOOKS_BY_KEY: Map<String, Choice> = LOOKS.associateBy { it.key }

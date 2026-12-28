@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.5 (48)
+
+Not checked on a device.
+
+- Icons: white plates behind icons that have no shape of their own (a Theme Park theme's) are gone again. 0.37.3.4 forced the default "reshape" on everyone; it and the older icon bitmaps are once more as each phone has them stored.
+
 ## 0.37.3.4 (47)
 
 Fixes from two code reviews. Not checked on a device.
@@ -16,7 +22,7 @@ Fixes from two code reviews. Not checked on a device.
 - Wallpaper: folding the phone while a photo is being set no longer notes it for the wrong screen, and the launcher says to set it again. Weather no longer takes the other screen's photo on a Samsung foldable.
 - Widgets: the resize handle nearest to the finger is taken; a resize the system interrupts goes back; "Undo" after a widget is moved or resized.
 - Glass: the common settings come first, those of single elements are on a sheet of their own.
-- Older icon bitmaps, the icon reshape, the long Menu key, the dock's endless scroll and the app launch animation, long gone from Settings, now have the value of a new install, also with old backups.
+- The long Menu key, the dock's endless scroll and the app launch animation, long gone from Settings, now have the value of a new install, also with old backups.
 
 ## 0.37.3.3 (46)
 
