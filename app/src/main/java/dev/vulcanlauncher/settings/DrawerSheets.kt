@@ -54,16 +54,20 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
     val currentAlpha = looks.int("drawerAlpha")
     val currentTheme = looks.str("drawerTheme")
     val isAmoled = looks.str("accent") == "amoled"
+    // A glass theme brings its own light or dark look and paints the page, unless the drawer has a colour of its own.
+    val glass = chosenGlass() != null
+    val themeOffered = !glass
+    val alphaOffered = !glass || looks.colors(darkPanels)["drawer"] != null
 
     val styleIdxNow = styleChoice.values.indexOf(currentStyle.key).coerceAtLeast(0)
     val themeIdxNow = themeChoice.values.indexOf(currentTheme).coerceAtLeast(0)
 
     val summary = buildList {
         add(choiceName(styleChoice, styleIdxNow))
-        if (!currentStyle.hasFixedOpacity()) {
+        if (alphaOffered && !currentStyle.hasFixedOpacity()) {
             add("$currentAlpha%")
         }
-        if (!isAmoled && currentTheme != "auto") {
+        if (themeOffered && !isAmoled && currentTheme != "auto") {
             add(choiceName(themeChoice, themeIdxNow))
         }
     }
@@ -71,10 +75,11 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
 
     val thumb =
         canvasDrawable(44f, 34f) { c, w, h ->
-            drawDrawerMiniThumb(c, w, h, currentStyle, currentAlpha, resolvedPanelDark(currentTheme, isAmoled))
+            drawDrawerMiniThumb(c, w, h, currentStyle, currentAlpha, if (glass) darkPanels else resolvedPanelDark(currentTheme, isAmoled))
         }
 
-    return thumbRow(getString(R.string.sheet_drawer_style), summary, thumb) {
+    val title = if (alphaOffered) R.string.sheet_drawer_style else R.string.set_drawerStyle
+    return thumbRow(getString(title), summary, thumb) {
         var style = currentStyle
         var alphaIdx = alphaChoice.values.indexOf(looks[alphaChoice]).coerceAtLeast(0)
         var themeIdx = themeIdxNow
@@ -84,7 +89,7 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
                 Triple(
                     style,
                     alphaChoice.values[alphaIdx].toIntOrNull() ?: 100,
-                    resolvedPanelDark(themeChoice.values[themeIdx], isAmoled),
+                    if (glass) darkPanels else resolvedPanelDark(themeChoice.values[themeIdx], isAmoled),
                 )
             }
 
@@ -94,6 +99,7 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
 
         fun rebuildControls() {
             controlsSlot.removeAllViews()
+            if (!alphaOffered && !themeOffered) return
             val fixedOpacity = style.hasFixedOpacity()
             val opacitySlider =
                 sheetSlider(
@@ -131,7 +137,8 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
                     }
                 }
 
-            controlsSlot.addView(sheetPanel(listOf(opacitySlider, themeRow)), FrameLayout.LayoutParams(-1, -2))
+            val rows = listOfNotNull(opacitySlider.takeIf { alphaOffered }, themeRow.takeIf { themeOffered })
+            controlsSlot.addView(sheetPanel(rows), FrameLayout.LayoutParams(-1, -2))
         }
 
         fun rebuildStyleGrid() {
@@ -188,10 +195,10 @@ fun SettingsActivity.drawerStyleOpacityRow(): View {
                 )
             }
 
-        compositeSheet(R.string.sheet_drawer_style, body, staged = true) {
+        compositeSheet(title, body, staged = true) {
             applyChoice(styleChoice, style.key)
             applyChoice(alphaChoice, alphaChoice.values[alphaIdx])
-            if (!isAmoled) {
+            if (themeOffered && !isAmoled) {
                 applyChoice(themeChoice, themeChoice.values[themeIdx])
             }
             changed()

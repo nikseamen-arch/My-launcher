@@ -13,8 +13,8 @@ import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.Command
 import dev.vulcanlauncher.model.GROUP_TITLES
 import dev.vulcanlauncher.model.LOOK
+import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.LOOKS
-import dev.vulcanlauncher.model.PAGE_CHOICES
 import dev.vulcanlauncher.model.calc
 import dev.vulcanlauncher.model.calcText
 import dev.vulcanlauncher.model.command
@@ -465,9 +465,11 @@ internal class DrawerSearch(private val a: MainActivity, private val m3: dev.vul
     /** Pre-resolved Vulcan settings titles and their [searchForm]s, built once per drawer instead of per keystroke. */
     private val vulcanCatalog: List<Triple<Choice, String, String>> by
         lazy(LazyThreadSafetyMode.NONE) {
-            (LOOKS + PAGE_CHOICES + Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf("")))
+            (LOOKS + Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf("")))
                 .filter {
-                    it.group in GROUP_TITLES && (it.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
+                    it.group in GROUP_TITLES &&
+                        it.key !in HIDDEN_SETTINGS &&
+                        (it.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
                 }
                 .map { c ->
                     val title = a.getString(c.title)

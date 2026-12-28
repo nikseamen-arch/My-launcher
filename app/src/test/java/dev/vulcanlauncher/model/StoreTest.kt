@@ -717,6 +717,8 @@ class StoreTest {
         // Nor does another phone's backup switch this one's daily copies on or off.
         assertFalse(restoredKey("data", DAILY_BACKUPS_OFF))
         assertTrue(DAILY_BACKUPS_OFF in KEPT_ON_RESTORE.getValue("data"))
+        assertFalse(restoredKey("data", BACKUP_EVERY))
+        assertTrue(BACKUP_EVERY in KEPT_ON_RESTORE.getValue("data"))
     }
 
     @Test

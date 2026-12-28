@@ -150,6 +150,15 @@ class LooksTest {
         }
     }
 
+    /** A dropped setting has a real value, and no row that would let it be changed to no effect. */
+    @Test
+    fun droppedSettingsAreFixedAndNotOffered() {
+        for ((key, value) in FIXED_SETTINGS) {
+            assertTrue(key, value in choiceOf(key)!!.values)
+            assertTrue(key, key in HIDDEN_SETTINGS)
+        }
+    }
+
     /** A section stays short enough to read; a full one gets a sibling section. Gestures are one row per input. */
     @Test
     fun sectionsStayShort() {

@@ -1,8 +1,8 @@
 package dev.vulcanlauncher.home
 
 import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.folderGlassRadius
 import dev.vulcanlauncher.ui.glassFor
-import dev.vulcanlauncher.model.glassParts
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -683,6 +683,9 @@ private fun MainActivity.reveal(
     }
 }
 
+/** The plain folder window's corner in px: the glass theme's own for folders, when set, over Corner radius. */
+private fun MainActivity.folderCorner() = (folderGlassRadius() ?: looks.int("folderRadius")) * dp
+
 /** Opens a home-screen folder; its name is editable in the window. */
 fun MainActivity.openFolder(item: Item) {
     drawerOrNull?.hide()
@@ -1223,8 +1226,7 @@ fun MainActivity.openFolderWindow(
                     }
             else if (full) background = panelBg(alpha, 0f, m3.surfaceHigh)
             else {
-                val radius =
-                    (glassParts(looks.str("glassParts"))["folder.glassRadius"] ?: looks.int("folderRadius")) * dp
+                val radius = folderCorner()
                 glassFor("folder")?.let { glassSurface(this, it, radius, alpha) } ?: frost(this, radius, alpha)
             }
             if (casts) elevation = 8 * dp
@@ -1367,7 +1369,7 @@ fun MainActivity.openFolderWindow(
             },
         )
     }
-    val corner = looks.int("folderRadius") * dp
+    val corner = if (looks.str("folderColor") == "system") folderCorner() else looks.int("folderRadius") * dp
     val iconCorner =
         anchor?.let { minOf(it.width(), it.height()) * if (looks.str("folderBg") == "square") 0.2f else 0.5f } ?: 0f
     // The spots the first icons hold in the folder icon's preview, so each flies out of (and back into) its own.
