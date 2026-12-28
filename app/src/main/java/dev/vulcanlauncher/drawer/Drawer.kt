@@ -18,6 +18,7 @@ import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.home.CellLayout
+import dev.vulcanlauncher.home.FolderTools
 import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.HomeRoot
 import dev.vulcanlauncher.home.HomeShows
@@ -34,6 +35,7 @@ import dev.vulcanlauncher.home.launch
 import dev.vulcanlauncher.home.leads
 import dev.vulcanlauncher.home.openFolder
 import dev.vulcanlauncher.home.openFolderWindow
+import dev.vulcanlauncher.home.pickFolderApps
 import dev.vulcanlauncher.home.refreshOverlay
 import dev.vulcanlauncher.home.searchInk
 import dev.vulcanlauncher.icons.IconStyle
@@ -66,6 +68,7 @@ import dev.vulcanlauncher.model.drawerOrdering
 import dev.vulcanlauncher.model.drawerRanks
 import dev.vulcanlauncher.model.drawerSections
 import dev.vulcanlauncher.model.drawerStyle
+import dev.vulcanlauncher.model.filledFolder
 import dev.vulcanlauncher.model.folderOrderKey
 import dev.vulcanlauncher.model.folderSortKey
 import dev.vulcanlauncher.model.frequentApps
@@ -73,6 +76,7 @@ import dev.vulcanlauncher.model.frequentShortcuts
 import dev.vulcanlauncher.model.groups
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.name
+import dev.vulcanlauncher.model.nameTaken
 import dev.vulcanlauncher.model.searchForm
 import dev.vulcanlauncher.model.searchGroups
 import dev.vulcanlauncher.model.searchHomeFolders
@@ -2541,44 +2545,7 @@ class Drawer(private val a: MainActivity) {
         if (!settled) return
         when (e) {
             is Entry.AppE -> a.launch(e.app, v)
-            is Entry.FolderE -> {
-                var group = e.group
-                // The apps the window shows, in its order: its positions index this list, so it must leave out what the
-                // window does.
-                var apps = folderApps(group)
-                a.openFolderWindow(
-                    group.name,
-                    folderItems(apps),
-                    null,
-                    reorder = { from, to ->
-                        // Uninstalled and hidden apps' keys aren't shown: they keep their place at the end.
-                        val keys = apps.map { it.key }.toMutableList().apply { add(to, removeAt(from)) }
-                        group = group.copy(apps = keys + (group.apps - keys.toSet()))
-                        apps = folderApps(group)
-                        a.saveGroups(groups().map { if (it.name == group.name) group else it })
-                        folderItems(apps)
-                    },
-                    icon = (v as? IconView)?.image,
-                    more = {
-                        a.closeOverlay()
-                        a.editGroup(group)
-                    },
-                    reload = {
-                        // None of its apps left (all uninstalled or hidden): it closes, as a home folder does, not an
-                        // empty window.
-                        groups()
-                            .firstOrNull { it.name == group.name && it.type == GroupType.FOLDER }
-                            ?.let {
-                                group = it
-                                apps = folderApps(it)
-                                folderItems(apps)
-                            }
-                            ?.takeIf { it.isNotEmpty() }
-                    },
-                ) { i, item ->
-                    (apps.getOrNull(i) ?: a.repo.app(item))?.let { GroupChild(group.name, it) }
-                }
-            }
+            is Entry.FolderE -> openGroup(e.group, v)
             is Entry.WebE -> a.webSearch(e.query)
             is Entry.ContactE -> runCatching {
                     a.startActivity(Intent(Intent.ACTION_VIEW, e.uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -2588,6 +2555,77 @@ class Drawer(private val a: MainActivity) {
                         a.toast(R.string.cant_open, e.name)
                     }
             is Entry.ActionE -> e.run(v)
+        }
+    }
+
+    /** Opens drawer folder [shown] out of its tile [v]. [still]: at once, over the one just closed. */
+    private fun openGroup(shown: Group, v: View?, still: Boolean = false) {
+        var group = shown
+        // The apps the window shows, in its order: its positions index this list, so it must leave out what the
+        // window does.
+        var apps = folderApps(group)
+        fun now() = groups().firstOrNull { it.name == group.name && it.type == GroupType.FOLDER }
+        fun reopen() {
+            a.closeOverlay(animate = false)
+            val live = now()?.takeIf { folderApps(it).isNotEmpty() } ?: return
+            val tile = folderTiles.entries.firstOrNull { it.value.name == live.name && it.key.isAttachedToWindow }?.key
+            openGroup(live, tile, still = true)
+        }
+        a.openFolderWindow(
+            group.name,
+            folderItems(apps),
+            { name ->
+                if (name.isNotEmpty() && name != group.name) {
+                    val all = groups()
+                    if (nameTaken(all, name)) a.toast(R.string.group_exists)
+                    else {
+                        val old = group
+                        group = group.copy(name = name)
+                        a.saveGroups(
+                            all.map { if (it.name == old.name && it.type == old.type) it.copy(name = name) else it },
+                            renamed = old.name to name,
+                        )
+                    }
+                }
+            },
+            reorder = { from, to ->
+                // Uninstalled and hidden apps' keys aren't shown: they keep their place at the end.
+                val keys = apps.map { it.key }.toMutableList().apply { add(to, removeAt(from)) }
+                group = group.copy(apps = keys + (group.apps - keys.toSet()))
+                apps = folderApps(group)
+                a.saveGroups(groups().map { if (it.name == group.name) group else it })
+                folderItems(apps)
+            },
+            icon = (v as? IconView)?.image,
+            tools =
+                FolderTools(
+                    add = {
+                        val all = groups()
+                        val where = HashMap<String, String>()
+                        for (g in all) if (g.type == GroupType.FOLDER && g.name != group.name)
+                            for (key in g.apps) where[key] = g.name
+                        a.pickFolderApps(group.name, (now() ?: group).apps, where) { chosen ->
+                            a.closeOverlay(animate = false) // it saves a name typed meanwhile
+                            a.saveGroups(filledFolder(groups(), group.name, chosen))
+                            a.later { a.afterLayout(a.root) { reopen() } }
+                        }
+                    },
+                    reopen = ::reopen,
+                ),
+            reload = {
+                // None of its apps left (all uninstalled or hidden): it closes, as a home folder does, not an empty
+                // window.
+                now()
+                    ?.let {
+                        group = it
+                        apps = folderApps(it)
+                        folderItems(apps)
+                    }
+                    ?.takeIf { it.isNotEmpty() }
+            },
+            still = still,
+        ) { i, item ->
+            (apps.getOrNull(i) ?: a.repo.app(item))?.let { GroupChild(group.name, it) }
         }
     }
 

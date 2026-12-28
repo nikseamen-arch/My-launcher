@@ -1203,30 +1203,16 @@
     <string name="folder_clip_none_unused">Not used when background is None</string>
     <string name="folder_clip_platform_unused">Not used with Platform background</string>
     <string name="folder_radius_summary">%1$d dp corners</string>
-    <string name="folder_title_hidden_short">Title hidden</string>
     <string name="folder_radius_fullscreen_unused">Not used in Fullscreen</string>
-    <string name="folder_open_title">Folder title</string>
     <string name="sheet_folder_grid">Columns &amp; rows</string>
-    <string name="folder_grid_auto_summary">Auto · Fits folder contents</string>
+    <string name="folder_grid_auto_summary">Auto · 4 across, pages side by side</string>
     <string name="folder_grid_custom_summary">%1$s cols · %2$s rows</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 sample apps · %1$d col × %2$d visible row · scrolls for rest</item>
-        <item quantity="other">9 sample apps · %1$d col × %2$d visible rows · scrolls for rest</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 sample apps · %1$d col × %2$d visible row · fits all cleanly</item>
-        <item quantity="other">9 sample apps · %1$d col × %2$d visible rows · fits all cleanly</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Auto sizes to contents</string>
+    <string name="folder_cols_auto_info">Auto: 4 across, 6 on a wide screen</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">Fixed %1$d column across</item>
         <item quantity="other">Fixed %1$d columns across</item>
     </plurals>
-    <string name="folder_rows_auto_info">Auto shows all without scrolling</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Scrolls after %1$d row</item>
-        <item quantity="other">Scrolls after %1$d rows</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto: up to 4 rows on a page</string>
     <string name="sheet_folder_labels">Labels</string>
     <string name="folder_sample_notes">Notes</string>
     <string name="badges_numeric_short">Numeric</string>
@@ -1365,7 +1351,6 @@
     <string name="set_folderScroll">Scroll direction</string>
     <string name="folderScroll_vertical">Vertical</string>
     <string name="folderScroll_horizontal">Horizontal pages</string>
-    <string name="folderScroll_horizontal_short">Horizontal</string>
     <string name="set_folderIconColor">Icon background color</string>
     <string name="folderIconColor_window">Match open folder</string>
     <string name="set_dockPadding">Dock padding</string>
@@ -1789,4 +1774,17 @@
     <string name="glass_own_none">All as in the common glass</string>
     <string name="glass_own_some">Own settings: %1$s</string>
     <string name="glass_back">‹ Back to the common glass</string>
+    <string name="folder_view">Folder view</string>
+    <string name="folder_view_grid">Folder grid</string>
+    <string name="folder_view_grid_info">Columns and rows on a page</string>
+    <string name="folder_view_cover">On the cover screen</string>
+    <string name="folder_view_inner">On the inner screen</string>
+    <string name="folder_view_over">Over the screen</string>
+    <string name="folder_view_over_info">Off: a folder takes the whole screen</string>
+    <string name="folder_view_icon">Grid on the icon</string>
+    <string name="folder_view_icon_info">How many apps a folder shows</string>
+    <string name="folder_view_note">For all folders. Changes show at once.</string>
+    <string name="folder_picker">Choose apps</string>
+    <string name="folder_picker_in">In “%1$s”</string>
+    <string name="folder_picker_now">now in “%1$s”</string>
 </resources>

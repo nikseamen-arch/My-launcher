@@ -893,26 +893,15 @@
     <string name="folder_clip_none_unused">背景为“无”时不生效</string>
     <string name="folder_clip_platform_unused">使用底座背景时不生效</string>
     <string name="folder_radius_summary">圆角 %1$d dp</string>
-    <string name="folder_title_hidden_short">名称已隐藏</string>
     <string name="folder_radius_fullscreen_unused">全屏时不生效</string>
-    <string name="folder_open_title">文件夹名称</string>
     <string name="sheet_folder_grid">列数与行数</string>
-    <string name="folder_grid_auto_summary">自动 · 按内容调整网格</string>
+    <string name="folder_grid_auto_summary">自动 · 每行 4 个，左右翻页</string>
     <string name="folder_grid_custom_summary">列数：%1$s · 行数：%2$s</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="other">9 个示例应用 · 可见 %1$d 列 × %2$d 行 · 滚动查看其余应用</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="other">9 个示例应用 · 可见 %1$d 列 × %2$d 行 · 可显示全部应用</item>
-    </plurals>
-    <string name="folder_cols_auto_info">根据内容自动调整列数</string>
+    <string name="folder_cols_auto_info">自动：每行 4 个，宽屏 6 个</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="other">固定为 %1$d 列</item>
     </plurals>
-    <string name="folder_rows_auto_info">自动完整显示，无需滚动</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="other">超过 %1$d 行时可滚动</item>
-    </plurals>
+    <string name="folder_rows_auto_info">自动：每页最多 4 行</string>
     <string name="sheet_folder_labels">标签</string>
     <string name="folder_sample_notes">便签</string>
     <string name="badges_numeric_short">数字</string>
@@ -1263,7 +1252,6 @@
     <string name="set_folderScroll">滚动方向</string>
     <string name="folderScroll_vertical">纵向</string>
     <string name="folderScroll_horizontal">横向分页</string>
-    <string name="folderScroll_horizontal_short">横向</string>
     <string name="set_folderIconColor">图标背景颜色</string>
     <string name="folderIconColor_window">与打开的文件夹一致</string>
     <string name="set_dockPadding">底栏边距</string>
@@ -1402,4 +1390,17 @@
     <string name="glass_own_none">全部与通用玻璃相同</string>
     <string name="glass_own_some">单独设置：%1$s</string>
     <string name="glass_back">‹ 返回通用玻璃</string>
+    <string name="folder_view">文件夹视图</string>
+    <string name="folder_view_grid">文件夹网格</string>
+    <string name="folder_view_grid_info">每页的列数和行数</string>
+    <string name="folder_view_cover">在外屏上</string>
+    <string name="folder_view_inner">在内屏上</string>
+    <string name="folder_view_over">悬浮显示</string>
+    <string name="folder_view_over_info">关闭：文件夹全屏显示</string>
+    <string name="folder_view_icon">图标网格</string>
+    <string name="folder_view_icon_info">文件夹上显示多少个应用</string>
+    <string name="folder_view_note">适用于所有文件夹，更改立即生效。</string>
+    <string name="folder_picker">选择应用</string>
+    <string name="folder_picker_in">在“%1$s”中</string>
+    <string name="folder_picker_now">目前在“%1$s”中</string>
 </resources>

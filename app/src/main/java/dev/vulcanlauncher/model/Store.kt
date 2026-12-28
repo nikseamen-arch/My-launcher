@@ -707,6 +707,18 @@ class Store(private val context: Context) {
         recoverBlankStore()
         adoptLaunches()
         adoptPages()
+        adoptFolders()
+    }
+
+    /** Once: an app in a drawer folder no longer stands in the list of all apps too ([FOLDERS_ALONE]). */
+    private fun adoptFolders() {
+        if (data.contains(FOLDERS_ALONE)) return
+        val groups = groups()
+        val alone = appsInFoldersOnly(groups)
+        edit {
+            if (alone != groups) data.putString("groups", groupsToJson(alone))
+            data.putBoolean(FOLDERS_ALONE, true)
+        }
     }
 
     /**
@@ -1635,6 +1647,7 @@ val DATA_FLAGS =
         "smartResort",
         "smartKeepInDrawer",
         "smartNoAsk",
+        FOLDERS_ALONE,
         ALL_SETTINGS,
         FOLLOWS_PHONE,
     )

@@ -568,13 +568,12 @@ fun SettingsActivity.folderIconRow(): View {
  */
 fun SettingsActivity.folderWindowRow(): View {
     val winChoice = choiceOf("folderWindow")!!
-    val scrollChoice = choiceOf("folderScroll")!!
     val colorChoice = choiceOf("folderColor")!!
     val alphaChoice = choiceOf("folderAlpha")!!
     val radiusChoice = choiceOf("folderRadius")!!
 
     val curWin = looks[winChoice]
-    val curScroll = looks[scrollChoice]
+    val curScroll = looks.str("folderScroll")
     val curColor = looks[colorChoice]
     val curAlpha = looks.int("folderAlpha")
     val curRadius = looks.int("folderRadius")
@@ -588,7 +587,6 @@ fun SettingsActivity.folderWindowRow(): View {
 
     val parts = mutableListOf<String>()
     parts += choiceLabel(winChoice, curWin)
-    if (curScroll == "horizontal") parts += getString(R.string.folderScroll_horizontal_short)
     if (curWin != "fullscreen") parts += getString(R.string.folder_radius_summary, shownRadius(curColor, curRadius))
     parts += "$curAlpha%"
 
@@ -610,7 +608,6 @@ fun SettingsActivity.folderWindowRow(): View {
 
     return thumbRow(getString(R.string.set_folderWindow), parts.joinToString(" · "), thumb) {
         var winMode = curWin
-        var scrollDir = curScroll
         var color = curColor
         var alpha = curAlpha
         var radius = curRadius
@@ -631,7 +628,7 @@ fun SettingsActivity.folderWindowRow(): View {
             }
 
         fun updatePreview() {
-            val isHoriz = scrollDir == "horizontal"
+            val isHoriz = curScroll == "horizontal"
             previewImg.setImageDrawable(
                 folderWindowPreviewDrawable(
                     winMode,
@@ -649,7 +646,6 @@ fun SettingsActivity.folderWindowRow(): View {
             )
             val modeParts = buildList {
                 add(choiceLabel(winChoice, winMode))
-                if (isHoriz) add(getString(R.string.folderScroll_horizontal_short))
                 if (winMode != "fullscreen") add("${shownRadius(color, radius)} dp")
                 add("$alpha%")
             }
@@ -715,14 +711,15 @@ fun SettingsActivity.folderWindowRow(): View {
                 canvas.drawRoundRect(r, 4.5f * dp, 4.5f * dp, p)
             }
 
-        // Three cards side by side: each glyph over its name, so a longer name in another language still fits.
+        // Two cards side by side: each glyph over its name, so a longer name in another language still fits.
         fun windowModeRow(current: String, onPick: (String) -> Unit): View =
             LinearLayout(this).apply {
                 isBaselineAligned = false
                 val gap = (8 * dp).roundToInt()
-                winChoice.values.forEachIndexed { i, mode ->
+                // "bottom" is only read from older setups, as the pop-up.
+                winChoice.values.filter { it != "bottom" }.forEachIndexed { i, mode ->
                     val label = choiceLabel(winChoice, mode)
-                    val selected = current == mode
+                    val selected = current == mode || current == "bottom" && mode == "popup"
                     val cardBg =
                         if (selected) rounded(m3.raised, 14 * dp, m3.onSurface, 2f * dp)
                         else rounded(m3.well, 14 * dp, m3.outlineVariant, dp)
@@ -846,7 +843,6 @@ fun SettingsActivity.folderWindowRow(): View {
             staged = true,
         ) {
             applyChoice(winChoice, winMode)
-            applyChoice(scrollChoice, scrollDir)
             applyChoice(colorChoice, color)
             applyChoice(alphaChoice, alpha.toString())
             applyChoice(radiusChoice, radius.toString())
@@ -973,7 +969,7 @@ fun SettingsActivity.folderGridRow(): View {
         fun updatePreview() {
             val colsVal = colsChoice.values[colsIdx]
             val rowsVal = rowsChoice.values[rowsIdx]
-            val cols = colsVal.toIntOrNull() ?: 3
+            val cols = colsVal.toIntOrNull() ?: 4
             val totalRows = ceil(9.0 / cols).toInt()
             val maxVis = rowsVal.toIntOrNull() ?: totalRows
             val visRows = minOf(totalRows, maxVis).coerceIn(1, 4)
@@ -1040,9 +1036,8 @@ fun SettingsActivity.folderGridRow(): View {
                 },
             )
 
-            previewHint.text =
-                if (scrolls) resources.getQuantityString(R.plurals.folder_grid_preview_scrolls, visRows, cols, visRows)
-                else resources.getQuantityString(R.plurals.folder_grid_preview_fits, visRows, cols, visRows)
+            fun shown(v: String) = if (v == "auto") getString(R.string.folderGrid_auto) else v
+            previewHint.text = "${shown(colsVal)} × ${shown(rowsVal)}"
         }
         updatePreview()
 
@@ -1058,12 +1053,7 @@ fun SettingsActivity.folderGridRow(): View {
                     val n = colsVal.toIntOrNull() ?: 3
                     resources.getQuantityString(R.plurals.folder_cols_fixed_info, n, n)
                 }
-            val rowHint =
-                if (rowsVal == "auto") getString(R.string.folder_rows_auto_info)
-                else {
-                    val n = rowsVal.toIntOrNull() ?: 3
-                    resources.getQuantityString(R.plurals.folder_rows_fixed_info, n, n)
-                }
+            val rowHint = if (rowsVal == "auto") getString(R.string.folder_rows_auto_info) else null
             controlsHolder.removeAllViews()
             controlsHolder.addView(
                 sheetPanel(
@@ -1103,18 +1093,11 @@ fun SettingsActivity.folderGridRow(): View {
  */
 fun SettingsActivity.folderLabelsRow(): View {
     val iconSizeChoice = choiceOf("folderIconSize")!!
-    val namesChoice = choiceOf("folderNames")!!
     val sizeChoice = choiceOf("folderLabelSize")!!
     val fontChoice = choiceOf("folderLabelFont")!!
     val colorChoice = choiceOf("folderLabelColor")!!
 
     val curIconSize = looks[iconSizeChoice]
-    val curTitlePos =
-        when (looks.str("folderNames")) {
-            "off" -> "off"
-            "top" -> "top"
-            else -> "bottom"
-        }
     val curSize = looks[sizeChoice]
     val curFont = looks[fontChoice]
     val curColor = looks[colorChoice]
@@ -1159,8 +1142,6 @@ fun SettingsActivity.folderLabelsRow(): View {
 
     val parts = mutableListOf<String>()
     if (curIconSize != "home") parts += shortIconSizeLabel(curIconSize)
-    if (curTitlePos == "off") parts += getString(R.string.folder_title_hidden_short)
-    else if (curTitlePos == "top") parts += choiceLabel(namesChoice, "top")
     parts += shortSizeLabel(curSize)
     if (curFont != "home") parts += shortFontLabel(curFont)
     if (curColor != "system") {
@@ -1183,7 +1164,6 @@ fun SettingsActivity.folderLabelsRow(): View {
 
     return thumbRow(getString(R.string.sheet_icons_labels), parts.joinToString(" · "), thumb) {
         var iconSizeVal = curIconSize
-        var titlePos = curTitlePos
         var sizeVal = curSize
         var fontVal = curFont
         var colorVal = curColor
@@ -1233,8 +1213,8 @@ fun SettingsActivity.folderLabelsRow(): View {
                     p.style = Paint.Style.FILL
 
                     val iconSz = (24 * dp * iconScale).coerceIn(15 * dp, 34 * dp)
-                    val availTop = if (titlePos == "top") boxT + 24 * dp else boxT + 8 * dp
-                    val availBot = if (titlePos == "bottom") boxB - 24 * dp else boxB - 8 * dp
+                    val availTop = boxT + 24 * dp
+                    val availBot = boxB - 8 * dp
                     val contentH = iconSz + (if (showAppLabels) 15 * dp else 0f)
                     val iconsTop = (availTop + availBot - contentH) / 2f
                     val colW = (boxW - 20 * dp) / 3f
@@ -1252,14 +1232,11 @@ fun SettingsActivity.folderLabelsRow(): View {
                         }
                     }
 
-                    if (titlePos != "off") {
-                        p.color = ink
-                        p.textSize = 13f * resources.displayMetrics.scaledDensity
-                        p.typeface = Typeface.create(tf, Typeface.BOLD)
-                        p.textAlign = Paint.Align.CENTER
-                        val titleY = if (titlePos == "top") boxT + 18 * dp else boxB - 8 * dp
-                        canvas.drawText(getString(R.string.folder_sample_name), w / 2f, titleY, p)
-                    }
+                    p.color = ink
+                    p.textSize = 13f * resources.displayMetrics.scaledDensity
+                    p.typeface = Typeface.create(tf, Typeface.BOLD)
+                    p.textAlign = Paint.Align.LEFT
+                    canvas.drawText(getString(R.string.folder_sample_name), boxL + 14 * dp, boxT + 18 * dp, p)
                 },
             )
         }
@@ -1267,37 +1244,14 @@ fun SettingsActivity.folderLabelsRow(): View {
 
         val tabsHolder = FrameLayout(this)
         val deckHolder = FrameLayout(this)
-        val titleHolder = FrameLayout(this)
         val dependentHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val titleOptions = namesChoice.values.indices.map { choiceName(namesChoice, it) }
         val sizeSliderValues = listOf("off", "home") + sizeChoice.values.filterNot { it == "off" || it == "home" }
         val fontLabels = fontChoice.values.map(::shortFontLabel)
         var fontScrollX = 0
 
-        lateinit var rebuildTitle: () -> Unit
         lateinit var rebuildDependent: () -> Unit
 
-        rebuildTitle = {
-            titleHolder.removeAllViews()
-            titleHolder.addView(
-                segmentedRow(
-                    getString(R.string.folder_open_title),
-                    titleOptions,
-                    namesChoice.values.indexOf(titlePos).coerceAtLeast(0),
-                ) { idx ->
-                    val wasVisible = titlePos != "off" || sizeVal != "off"
-                    titlePos = namesChoice.values[idx]
-                    updatePreview()
-                    rebuildTitle()
-                    val nowVisible = titlePos != "off" || sizeVal != "off"
-                    if (wasVisible != nowVisible) rebuildDependent()
-                },
-                FrameLayout.LayoutParams(-1, -2),
-            )
-        }
-
         rebuildDependent = {
-            val anyTextVisible = titlePos != "off" || sizeVal != "off"
             dependentHolder.removeAllViews()
             dependentHolder.addView(
                 sheetPanel(
@@ -1306,7 +1260,6 @@ fun SettingsActivity.folderLabelsRow(): View {
                             getString(fontChoice.title),
                             fontLabels,
                             fontChoice.values.indexOf(fontVal).coerceAtLeast(0),
-                            enabled = anyTextVisible,
                             initialScrollX = fontScrollX,
                             onScrollChanged = { fontScrollX = it },
                         ) { idx ->
@@ -1317,8 +1270,6 @@ fun SettingsActivity.folderLabelsRow(): View {
                         if (offered("folderLabelColor")) colorLinkRow(
                             colorChoice,
                             colorVal,
-                            enabled = anyTextVisible,
-                            disabledSummary = getString(R.string.labels_off_unused),
                         ) { picked ->
                             colorVal = picked
                             updatePreview()
@@ -1356,17 +1307,13 @@ fun SettingsActivity.folderLabelsRow(): View {
                 homeText = "${looks.int("labelSize")} sp",
                 readout = { shortSizeLabel(sizeSliderValues[it]) },
             ) { idx ->
-                val wasVisible = titlePos != "off" || sizeVal != "off"
                 sizeVal = sizeSliderValues[idx]
                 updatePreview()
-                val nowVisible = titlePos != "off" || sizeVal != "off"
-                if (wasVisible != nowVisible) rebuildDependent()
             }
 
-        rebuildTitle()
         rebuildDependent()
 
-        val sizeTab = sheetPanel(listOf(iconSizeSlider, sizeSlider, titleHolder))
+        val sizeTab = sheetPanel(listOf(iconSizeSlider, sizeSlider))
 
         lateinit var rebuildTabs: () -> Unit
         rebuildTabs = {
@@ -1394,7 +1341,6 @@ fun SettingsActivity.folderLabelsRow(): View {
             staged = true,
         ) {
             applyChoice(iconSizeChoice, iconSizeVal)
-            applyChoice(namesChoice, titlePos)
             applyChoice(sizeChoice, sizeVal)
             applyChoice(fontChoice, fontVal)
             applyChoice(colorChoice, colorVal)

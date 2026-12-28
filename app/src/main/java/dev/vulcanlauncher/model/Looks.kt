@@ -1055,13 +1055,15 @@ const val FOLLOWS_PHONE = "followsPhone"
 
 /**
  * Dropped settings and the one value each now has, whatever is stored or comes with an old backup: home has no search
- * bar, the drawer closes behind what it opened, a tap opens a folder; the rest keep the value of a new install.
+ * bar, the drawer closes behind what it opened, a tap opens a folder, its name on top and its pages side by side; the rest keep the value of a new install.
  */
 val FIXED_SETTINGS =
     mapOf(
         "searchBar" to "off",
         "closeAfterLaunch" to "on",
         "folderSwipe" to "off",
+        "folderNames" to "top",
+        "folderScroll" to "horizontal",
         "longMenu" to "search",
         "dockInfinite" to "off",
         "launchAnim" to "zoom",

@@ -1166,30 +1166,16 @@
     <string name="folder_clip_none_unused">背景が「なし」のときは使用されません</string>
     <string name="folder_clip_platform_unused">プラットフォーム背景では使用されません</string>
     <string name="folder_radius_summary">%1$d dp の角</string>
-    <string name="folder_title_hidden_short">タイトル非表示</string>
     <string name="folder_radius_fullscreen_unused">全画面では使用されません</string>
-    <string name="folder_open_title">フォルダタイトル</string>
     <string name="sheet_folder_grid">列と行</string>
-    <string name="folder_grid_auto_summary">自動 · フォルダの中身に合わせる</string>
+    <string name="folder_grid_auto_summary">自動 · 横4列、ページは横に移動</string>
     <string name="folder_grid_custom_summary">%1$s 列 · %2$s 行</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">サンプルアプリ 9 個 · %1$d 列 × 表示 %2$d 行 · 残りはスクロール</item>
-        <item quantity="other">サンプルアプリ 9 個 · %1$d 列 × 表示 %2$d 行 · 残りはスクロール</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">サンプルアプリ 9 個 · %1$d 列 × 表示 %2$d 行 · すべて収まる</item>
-        <item quantity="other">サンプルアプリ 9 個 · %1$d 列 × 表示 %2$d 行 · すべて収まる</item>
-    </plurals>
-    <string name="folder_cols_auto_info">自動で中身に合わせたサイズ</string>
+    <string name="folder_cols_auto_info">自動: 横4列、広い画面では6列</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">横に %1$d 列で固定</item>
         <item quantity="other">横に %1$d 列で固定</item>
     </plurals>
-    <string name="folder_rows_auto_info">自動でスクロールなしにすべて表示</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">%1$d 行を超えたらスクロール</item>
-        <item quantity="other">%1$d 行を超えたらスクロール</item>
-    </plurals>
+    <string name="folder_rows_auto_info">自動: 1ページ最大4行</string>
     <string name="sheet_folder_labels">ラベル</string>
     <string name="folder_sample_notes">メモ</string>
     <string name="badges_numeric_short">数字</string>
@@ -1328,7 +1314,6 @@
     <string name="set_folderScroll">スクロール方向</string>
     <string name="folderScroll_vertical">縦</string>
     <string name="folderScroll_horizontal">横ページ</string>
-    <string name="folderScroll_horizontal_short">横</string>
     <string name="set_folderIconColor">アイコン背景色</string>
     <string name="folderIconColor_window">開いたフォルダに合わせる</string>
     <string name="set_dockPadding">ドックの余白</string>
@@ -1446,4 +1431,17 @@
     <string name="glass_own_none">すべて共通のガラスと同じ</string>
     <string name="glass_own_some">個別の設定: %1$s</string>
     <string name="glass_back">‹ 共通のガラスに戻る</string>
+    <string name="folder_view">フォルダの表示</string>
+    <string name="folder_view_grid">フォルダのグリッド</string>
+    <string name="folder_view_grid_info">1ページの列数と行数</string>
+    <string name="folder_view_cover">カバー画面</string>
+    <string name="folder_view_inner">メイン画面</string>
+    <string name="folder_view_over">画面に重ねて表示</string>
+    <string name="folder_view_over_info">オフ: フォルダを全画面で表示</string>
+    <string name="folder_view_icon">アイコンのグリッド</string>
+    <string name="folder_view_icon_info">フォルダに表示するアプリの数</string>
+    <string name="folder_view_note">すべてのフォルダに適用されます。変更はすぐに反映されます。</string>
+    <string name="folder_picker">アプリを選択</string>
+    <string name="folder_picker_in">「%1$s」内</string>
+    <string name="folder_picker_now">現在「%1$s」内</string>
 </resources>

@@ -4,6 +4,16 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.8 (51)
+
+Not checked on a device.
+
+- An open folder looks as on One UI: its name at the top left (tap to change it, for folders of the app menu too), at the right a button for the view and a plus; the ⋮ is gone. Longer folders have pages side by side with dots, instead of scrolling down.
+- Plus: all apps on the whole screen, those of the folder first, with round ticks and a search. An app from another folder says so and moves over; one unticked goes back to the list of all apps. On home the icon moves from its page or folder; the dock keeps its icons.
+- View: the folder's grid (of its own on the unfolded screen), over the screen or on all of it, and the grid on folder icons, seen on the open folder at once. More columns than fit make the icons smaller. "Auto" is 4 across, 6 on a wide screen.
+- App menu: an app in a folder is no longer in the list of all apps too, once for the folders there already; a folder can still be told to keep them (Edit).
+- Settings, Folders: the place of the name, "Bottom" as the window and the direction of scrolling are gone. Sorting A to Z is in the menu of a long press on the folder.
+
 ## 0.37.3.7 (50)
 
 Accepted by the owner, 2026-12-28.

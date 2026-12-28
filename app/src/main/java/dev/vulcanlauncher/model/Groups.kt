@@ -41,6 +41,29 @@ data class Group(
     val tab: String? = null,
 )
 
+/**
+ * [groups] with drawer folder [name] holding [apps]: those new to it leave the other folders, and all of them the list
+ * of all apps. Tabs keep theirs.
+ */
+fun filledFolder(groups: List<Group>, name: String, apps: List<String>): List<Group> {
+    val old = groups.firstOrNull { it.name == name && it.type == GroupType.FOLDER } ?: return groups
+    val moved = apps.toSet() - old.apps.toSet()
+    return groups.map {
+        when {
+            it === old -> it.copy(apps = apps, keepInDrawer = false)
+            it.type == GroupType.FOLDER -> it.copy(apps = it.apps.filter { key -> key !in moved })
+            else -> it
+        }
+    }
+}
+
+/** [groups] with every folder's apps shown in the folder only. */
+fun appsInFoldersOnly(groups: List<Group>) =
+    groups.map { if (it.type == GroupType.FOLDER) it.copy(keepInDrawer = false) else it }
+
+/** data key: the folders from before 0.37.3.8 have been through [appsInFoldersOnly]; a choice made since stays. */
+const val FOLDERS_ALONE = "foldersAlone"
+
 /** Reads drawer tabs and folders directly from [Store] without instantiating [Drawer]. */
 fun Store.groups(): List<Group> = groupsFromJson(data.getString("groups", "[]")!!)
 

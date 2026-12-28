@@ -1156,38 +1156,18 @@
     <string name="folder_clip_none_unused">Nieużywane, gdy tło jest wyłączone</string>
     <string name="folder_clip_platform_unused">Nieużywane przy tle systemowym</string>
     <string name="folder_radius_summary">Narożniki %1$d dp</string>
-    <string name="folder_title_hidden_short">Tytuł ukryty</string>
     <string name="folder_radius_fullscreen_unused">Nieużywane na pełnym ekranie</string>
-    <string name="folder_open_title">Tytuł folderu</string>
     <string name="sheet_folder_grid">Kolumny i wiersze</string>
-    <string name="folder_grid_auto_summary">Auto · Dopasowane do zawartości</string>
+    <string name="folder_grid_auto_summary">Auto · 4 w rzędzie, strony przewijane w bok</string>
     <string name="folder_grid_custom_summary">Kolumny: %1$s · wiersze: %2$s</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 przykładowych aplikacji · %1$d kol. × %2$d widoczny wiersz · przewijanie reszty</item>
-        <item quantity="few">9 przykładowych aplikacji · %1$d kol. × %2$d widoczne wiersze · przewijanie reszty</item>
-        <item quantity="many">9 przykładowych aplikacji · %1$d kol. × %2$d widocznych wierszy · przewijanie reszty</item>
-        <item quantity="other">9 przykładowych aplikacji · %1$d kol. × %2$d widocznego wiersza · przewijanie reszty</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 przykładowych aplikacji · %1$d kol. × %2$d widoczny wiersz · wszystko mieści się bez przewijania</item>
-        <item quantity="few">9 przykładowych aplikacji · %1$d kol. × %2$d widoczne wiersze · wszystko mieści się bez przewijania</item>
-        <item quantity="many">9 przykładowych aplikacji · %1$d kol. × %2$d widocznych wierszy · wszystko mieści się bez przewijania</item>
-        <item quantity="other">9 przykładowych aplikacji · %1$d kol. × %2$d widocznego wiersza · wszystko mieści się bez przewijania</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Automatyczne dopasowanie do zawartości</string>
+    <string name="folder_cols_auto_info">Auto: 4 w rzędzie, 6 na szerokim ekranie</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">Stała liczba kolumn: %1$d</item>
         <item quantity="few">Stała liczba kolumn: %1$d</item>
         <item quantity="many">Stała liczba kolumn: %1$d</item>
         <item quantity="other">Stała liczba kolumn: %1$d</item>
     </plurals>
-    <string name="folder_rows_auto_info">Automatycznie pokazuje wszystko bez przewijania</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Przewijanie powyżej %1$d wiersza</item>
-        <item quantity="few">Przewijanie powyżej %1$d wierszy</item>
-        <item quantity="many">Przewijanie powyżej %1$d wierszy</item>
-        <item quantity="other">Przewijanie powyżej %1$d wiersza</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto: do 4 wierszy na stronie</string>
     <string name="sheet_folder_labels">Etykiety</string>
     <string name="folder_sample_notes">Notatki</string>
     <string name="badges_numeric_short">Liczbowe</string>
@@ -1330,7 +1310,6 @@
     <string name="set_folderScroll">Kierunek przewijania</string>
     <string name="folderScroll_vertical">Pionowo</string>
     <string name="folderScroll_horizontal">Strony poziomo</string>
-    <string name="folderScroll_horizontal_short">Poziomo</string>
     <string name="set_folderIconColor">Kolor tła ikony</string>
     <string name="folderIconColor_window">Dopasuj do otwartego folderu</string>
     <string name="set_dockPadding">Marginesy docku</string>
@@ -1538,4 +1517,17 @@
     <string name="glass_own_none">Wszystkie jak wspólne szkło</string>
     <string name="glass_own_some">Własne ustawienia: %1$s</string>
     <string name="glass_back">‹ Do wspólnego szkła</string>
+    <string name="folder_view">Widok folderu</string>
+    <string name="folder_view_grid">Siatka folderu</string>
+    <string name="folder_view_grid_info">Kolumny i wiersze na stronie</string>
+    <string name="folder_view_cover">Na ekranie zewnętrznym</string>
+    <string name="folder_view_inner">Na ekranie wewnętrznym</string>
+    <string name="folder_view_over">Nad ekranem</string>
+    <string name="folder_view_over_info">Wyłączone: folder na całym ekranie</string>
+    <string name="folder_view_icon">Siatka na ikonie</string>
+    <string name="folder_view_icon_info">Ile aplikacji widać na folderze</string>
+    <string name="folder_view_note">Dla wszystkich folderów. Zmiany widać od razu.</string>
+    <string name="folder_picker">Wybierz aplikacje</string>
+    <string name="folder_picker_in">W folderze „%1$s”</string>
+    <string name="folder_picker_now">teraz w folderze „%1$s”</string>
 </resources>

@@ -1108,34 +1108,17 @@
     <string name="folder_clip_none_unused">No se usa cuando el fondo es Ninguno</string>
     <string name="folder_clip_platform_unused">No se usa con el fondo Plataforma</string>
     <string name="folder_radius_summary">Esquinas de %1$d dp</string>
-    <string name="folder_title_hidden_short">Título oculto</string>
     <string name="folder_radius_fullscreen_unused">No se usa en pantalla completa</string>
-    <string name="folder_open_title">Título de la carpeta</string>
     <string name="sheet_folder_grid">Columnas y filas</string>
-    <string name="folder_grid_auto_summary">Automática · Se adapta al contenido de la carpeta</string>
+    <string name="folder_grid_auto_summary">Auto · 4 por fila, páginas de lado</string>
     <string name="folder_grid_custom_summary">%1$s col. · %2$s filas</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 aplicaciones de ejemplo · %1$d col. × %2$d fila visible · desplázate para ver el resto</item>
-        <item quantity="many">9 aplicaciones de ejemplo · %1$d col. × %2$d filas visibles · desplázate para ver el resto</item>
-        <item quantity="other">9 aplicaciones de ejemplo · %1$d col. × %2$d filas visibles · desplázate para ver el resto</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 aplicaciones de ejemplo · %1$d col. × %2$d fila visible · caben todas</item>
-        <item quantity="many">9 aplicaciones de ejemplo · %1$d col. × %2$d filas visibles · caben todas</item>
-        <item quantity="other">9 aplicaciones de ejemplo · %1$d col. × %2$d filas visibles · caben todas</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Automática se adapta al contenido</string>
+    <string name="folder_cols_auto_info">Auto: 4 por fila, 6 en pantalla ancha</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">%1$d columna fija a lo ancho</item>
         <item quantity="many">%1$d columnas fijas a lo ancho</item>
         <item quantity="other">%1$d columnas fijas a lo ancho</item>
     </plurals>
-    <string name="folder_rows_auto_info">Automática muestra todo sin desplazamiento</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Se desplaza después de %1$d fila</item>
-        <item quantity="many">Se desplaza después de %1$d filas</item>
-        <item quantity="other">Se desplaza después de %1$d filas</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto: hasta 4 filas por página</string>
     <string name="sheet_folder_labels">Etiquetas</string>
     <string name="folder_sample_notes">Notas</string>
     <string name="badges_numeric_short">Numéricas</string>
@@ -1258,7 +1241,6 @@
     <string name="set_folderScroll">Dirección de desplazamiento</string>
     <string name="folderScroll_vertical">Vertical</string>
     <string name="folderScroll_horizontal">Páginas horizontales</string>
-    <string name="folderScroll_horizontal_short">Horizontal</string>
     <string name="set_folderIconColor">Color de fondo del icono</string>
     <string name="folderIconColor_window">Igual que la carpeta abierta</string>
     <string name="set_dockPadding">Márgenes del dock</string>
@@ -1458,4 +1440,17 @@
     <string name="glass_own_none">Todos como el cristal común</string>
     <string name="glass_own_some">Ajustes propios: %1$s</string>
     <string name="glass_back">‹ Al cristal común</string>
+    <string name="folder_view">Vista de carpeta</string>
+    <string name="folder_view_grid">Cuadrícula de la carpeta</string>
+    <string name="folder_view_grid_info">Columnas y filas por página</string>
+    <string name="folder_view_cover">En la pantalla exterior</string>
+    <string name="folder_view_inner">En la pantalla interior</string>
+    <string name="folder_view_over">Sobre la pantalla</string>
+    <string name="folder_view_over_info">Desactivado: carpeta a pantalla completa</string>
+    <string name="folder_view_icon">Cuadrícula del icono</string>
+    <string name="folder_view_icon_info">Cuántas aplicaciones muestra la carpeta</string>
+    <string name="folder_view_note">Para todas las carpetas. Los cambios se ven al momento.</string>
+    <string name="folder_picker">Elegir aplicaciones</string>
+    <string name="folder_picker_in">En «%1$s»</string>
+    <string name="folder_picker_now">ahora en «%1$s»</string>
 </resources>

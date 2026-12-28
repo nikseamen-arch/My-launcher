@@ -105,6 +105,15 @@ class Symbol(private val name: String, var color: Int, private val size: Int) : 
                 line(12f, 5f, 12f, 19f)
                 line(5f, 12f, 19f, 12f)
             }
+            "addCircle" -> {
+                circle(12f, 12f, 9.2f)
+                line(12f, 8f, 12f, 16f)
+                line(8f, 12f, 16f, 12f)
+            }
+            "gridView" -> {
+                rect(3f, 3f, 21f, 21f, 5.5f)
+                for (x in floatArrayOf(7f, 13f)) for (y in floatArrayOf(7f, 13f)) rect(x, y, x + 4f, y + 4f, 1.2f, true)
+            }
             "close" -> {
                 line(6f, 6f, 18f, 18f)
                 line(18f, 6f, 6f, 18f)

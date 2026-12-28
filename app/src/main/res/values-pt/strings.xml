@@ -1101,30 +1101,16 @@
     <string name="folder_clip_none_unused">Não usado quando o fundo é Nenhum</string>
     <string name="folder_clip_platform_unused">Não usado com o fundo da Plataforma</string>
     <string name="folder_radius_summary">%1$d dp cantos</string>
-    <string name="folder_title_hidden_short">Título oculto</string>
     <string name="folder_radius_fullscreen_unused">Não usado em Tela cheia</string>
-    <string name="folder_open_title">Título da pasta</string>
     <string name="sheet_folder_grid">Colunas &amp; linhas</string>
-    <string name="folder_grid_auto_summary">Automático · Ajusta ao conteúdo da pasta</string>
+    <string name="folder_grid_auto_summary">Auto · 4 por linha, páginas de lado</string>
     <string name="folder_grid_custom_summary">%1$s cols · %2$s linhas</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 Aplicativos de exemplo · %1$d col. × %2$d lin. visível · Rolar para o restante</item>
-        <item quantity="other">9 Aplicativos de exemplo · %1$d col. × %2$d lin. visíveis · Rolar para o restante</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 Aplicativos de exemplo · %1$d col. × %2$d lin. visível · Ajusta tudo perfeitamente</item>
-        <item quantity="other">9 Aplicativos de exemplo · %1$d col. × %2$d lin. visíveis · Ajusta tudo perfeitamente</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Se auto ajusta ao conteúdo</string>
+    <string name="folder_cols_auto_info">Auto: 4 por linha, 6 em tela larga</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">Fixo %1$d Coluna na largura</item>
         <item quantity="other">Fixo %1$d Colunas na largura</item>
     </plurals>
-    <string name="folder_rows_auto_info">Auto exibe tudo sem rolar</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Rolar após %1$d linha</item>
-        <item quantity="other">Rola após %1$d linhas</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto: até 4 linhas por página</string>
     <string name="sheet_folder_labels">Rótulos</string>
     <string name="folder_sample_notes">Notas</string>
     <string name="badges_numeric_short">Numérico</string>
@@ -1263,7 +1249,6 @@
     <string name="set_folderScroll">Direção de rolagem</string>
     <string name="folderScroll_vertical">Vertical</string>
     <string name="folderScroll_horizontal">Páginas horizontais</string>
-    <string name="folderScroll_horizontal_short">Horizontal</string>
     <string name="set_folderIconColor">Cor de fundo do ícone</string>
     <string name="folderIconColor_window">Combinar com pasta aberta</string>
     <string name="set_dockPadding">Espaçamento da dock</string>
@@ -1448,4 +1433,17 @@
     <string name="glass_own_none">Todos como o vidro comum</string>
     <string name="glass_own_some">Ajustes próprios: %1$s</string>
     <string name="glass_back">‹ Voltar ao vidro comum</string>
+    <string name="folder_view">Visual da pasta</string>
+    <string name="folder_view_grid">Grade da pasta</string>
+    <string name="folder_view_grid_info">Colunas e linhas por página</string>
+    <string name="folder_view_cover">Na tela externa</string>
+    <string name="folder_view_inner">Na tela interna</string>
+    <string name="folder_view_over">Sobre a tela</string>
+    <string name="folder_view_over_info">Desligado: pasta em tela cheia</string>
+    <string name="folder_view_icon">Grade no ícone</string>
+    <string name="folder_view_icon_info">Quantos apps a pasta mostra</string>
+    <string name="folder_view_note">Para todas as pastas. As mudanças aparecem na hora.</string>
+    <string name="folder_picker">Escolher apps</string>
+    <string name="folder_picker_in">Em “%1$s”</string>
+    <string name="folder_picker_now">agora em “%1$s”</string>
 </resources>

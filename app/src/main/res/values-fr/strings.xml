@@ -1109,30 +1109,16 @@
     <string name="folder_clip_none_unused">Non utilisé lorsque l’arrière-plan est Aucun</string>
     <string name="folder_clip_platform_unused">Non utilisé avec l’arrière-plan Plateforme</string>
     <string name="folder_radius_summary">Coins de %1$d dp</string>
-    <string name="folder_title_hidden_short">Titre masqué</string>
     <string name="folder_radius_fullscreen_unused">Non utilisé en plein écran</string>
-    <string name="folder_open_title">Titre du dossier</string>
     <string name="sheet_folder_grid">Colonnes &amp; lignes</string>
-    <string name="folder_grid_auto_summary">Auto · S’adapte au contenu du dossier</string>
+    <string name="folder_grid_auto_summary">Auto · 4 par ligne, pages côte à côte</string>
     <string name="folder_grid_custom_summary">%1$s col. · %2$s lignes</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 applis d’exemple · %1$d col. × %2$d ligne visible · défilement pour le reste</item>
-        <item quantity="other">9 applis d’exemple · %1$d col. × %2$d lignes visibles · défilement pour le reste</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 applis d’exemple · %1$d col. × %2$d ligne visible · tout tient</item>
-        <item quantity="other">9 applis d’exemple · %1$d col. × %2$d lignes visibles · tout tient</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Auto s’adapte au contenu</string>
+    <string name="folder_cols_auto_info">Auto : 4 par ligne, 6 sur un écran large</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">%1$d colonne fixe en largeur</item>
         <item quantity="other">%1$d colonnes fixes en largeur</item>
     </plurals>
-    <string name="folder_rows_auto_info">Auto affiche tout sans défilement</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Défile après %1$d ligne</item>
-        <item quantity="other">Défile après %1$d lignes</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto : jusqu’à 4 lignes par page</string>
     <string name="sheet_folder_labels">Étiquettes</string>
     <string name="folder_sample_notes">Notes</string>
     <string name="badges_numeric_short">Numérique</string>
@@ -1253,7 +1239,6 @@
     <string name="set_folderScroll">Sens de défilement</string>
     <string name="folderScroll_vertical">Vertical</string>
     <string name="folderScroll_horizontal">Pages horizontales</string>
-    <string name="folderScroll_horizontal_short">Horizontal</string>
     <string name="set_folderIconColor">Couleur d’arrière-plan de l’icône</string>
     <string name="folderIconColor_window">Identique au dossier ouvert</string>
     <string name="set_dockPadding">Marges du dock</string>
@@ -1440,4 +1425,17 @@
     <string name="glass_own_none">Tous comme le verre commun</string>
     <string name="glass_own_some">Réglages propres : %1$s</string>
     <string name="glass_back">‹ Retour au verre commun</string>
+    <string name="folder_view">Affichage du dossier</string>
+    <string name="folder_view_grid">Grille du dossier</string>
+    <string name="folder_view_grid_info">Colonnes et lignes par page</string>
+    <string name="folder_view_cover">Sur l’écran externe</string>
+    <string name="folder_view_inner">Sur l’écran interne</string>
+    <string name="folder_view_over">Par-dessus l’écran</string>
+    <string name="folder_view_over_info">Désactivé : dossier en plein écran</string>
+    <string name="folder_view_icon">Grille sur l’icône</string>
+    <string name="folder_view_icon_info">Nombre d’applis visibles sur le dossier</string>
+    <string name="folder_view_note">Pour tous les dossiers. Les changements sont visibles aussitôt.</string>
+    <string name="folder_picker">Choisir des applis</string>
+    <string name="folder_picker_in">Dans « %1$s »</string>
+    <string name="folder_picker_now">actuellement dans « %1$s »</string>
 </resources>

@@ -1099,30 +1099,16 @@
     <string name="folder_clip_none_unused">Wordt niet gebruikt als de achtergrond Geen is</string>
     <string name="folder_clip_platform_unused">Niet gebruikt met platformachtergrond</string>
     <string name="folder_radius_summary">%1$d dp hoeken</string>
-    <string name="folder_title_hidden_short">Titel verborgen</string>
     <string name="folder_radius_fullscreen_unused">Niet gebruikt in volledig scherm</string>
-    <string name="folder_open_title">Maptitel</string>
     <string name="sheet_folder_grid">Kolommen en rijen</string>
-    <string name="folder_grid_auto_summary">Automatisch · Past de inhoud van de map aan</string>
+    <string name="folder_grid_auto_summary">Auto · 4 naast elkaar, pagina’s opzij</string>
     <string name="folder_grid_custom_summary">%1$s kolommen · %2$s rijen</string>
-    <plurals name="folder_grid_preview_scrolls">
-        <item quantity="one">9 voorbeeldapps · %1$d col × %2$d zichtbare rij · scroll voor de rest</item>
-        <item quantity="other">9 voorbeeldapps · %1$d col × %2$d zichtbare rijen · scroll voor de rest</item>
-    </plurals>
-    <plurals name="folder_grid_preview_fits">
-        <item quantity="one">9 voorbeeldapps · %1$d kleur × %2$d zichtbare rij · alles past netjes</item>
-        <item quantity="other">9 voorbeeldapps · %1$d kleur × %2$d zichtbare rijen · alles past netjes</item>
-    </plurals>
-    <string name="folder_cols_auto_info">Automatische afmetingen voor inhoud</string>
+    <string name="folder_cols_auto_info">Auto: 4 naast elkaar, 6 op een breed scherm</string>
     <plurals name="folder_cols_fixed_info">
         <item quantity="one">Vaste breedte van %1$d kolom</item>
         <item quantity="other">Vaste breedte van %1$d kolommen</item>
     </plurals>
-    <string name="folder_rows_auto_info">Automatisch toont alles zonder te scrollen</string>
-    <plurals name="folder_rows_fixed_info">
-        <item quantity="one">Scrollt na rij %1$d</item>
-        <item quantity="other">Bladert na %1$d rijen</item>
-    </plurals>
+    <string name="folder_rows_auto_info">Auto: tot 4 rijen per pagina</string>
     <string name="sheet_folder_labels">Etiketten</string>
     <string name="folder_sample_notes">Opmerkingen</string>
     <string name="badges_numeric_short">Numeriek</string>
@@ -1261,7 +1247,6 @@
     <string name="set_folderScroll">Scrollrichting</string>
     <string name="folderScroll_vertical">Verticaal</string>
     <string name="folderScroll_horizontal">Horizontale pagina\'s</string>
-    <string name="folderScroll_horizontal_short">Horizontaal</string>
     <string name="set_folderIconColor">Achtergrondkleur iconen</string>
     <string name="folderIconColor_window">Gelijk aan open map</string>
     <string name="set_dockPadding">Dock-marges</string>
@@ -1446,4 +1431,17 @@
     <string name="glass_own_none">Alles zoals het gemeenschappelijke glas</string>
     <string name="glass_own_some">Eigen instellingen: %1$s</string>
     <string name="glass_back">‹ Naar het gemeenschappelijke glas</string>
+    <string name="folder_view">Mapweergave</string>
+    <string name="folder_view_grid">Maprooster</string>
+    <string name="folder_view_grid_info">Kolommen en rijen per pagina</string>
+    <string name="folder_view_cover">Op het buitenscherm</string>
+    <string name="folder_view_inner">Op het binnenscherm</string>
+    <string name="folder_view_over">Over het scherm</string>
+    <string name="folder_view_over_info">Uit: map op het volledige scherm</string>
+    <string name="folder_view_icon">Rooster op het pictogram</string>
+    <string name="folder_view_icon_info">Hoeveel apps een map toont</string>
+    <string name="folder_view_note">Voor alle mappen. Wijzigingen zijn meteen zichtbaar.</string>
+    <string name="folder_picker">Apps kiezen</string>
+    <string name="folder_picker_in">In ‘%1$s’</string>
+    <string name="folder_picker_now">nu in ‘%1$s’</string>
 </resources>

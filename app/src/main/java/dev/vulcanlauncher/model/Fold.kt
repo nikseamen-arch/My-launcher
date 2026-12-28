@@ -55,6 +55,7 @@ val PER_SCREEN =
         "dockIconSize", "dockLabels", "dockPadding", "dockBg", "dockColor", "dockAlpha", "dockShadow", "dockRadius",
         "dockBlur", "dockHeight", "dockBehindNav", "swipeIndicator", "dockOverlay", "drawerCols", "drawerRows",
         "drawerIconSize", "drawerLabels", "drawerLabelSize", "folderIconSize", "folderLabelSize",
+        "folderCols", "folderRows",
     )
 
 /** Where [key] is stored for this screen. */

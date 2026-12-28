@@ -40,9 +40,9 @@ import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
+import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.takeFromFolder
-import dev.vulcanlauncher.settings.appSwitches
 import dev.vulcanlauncher.ui.confirm
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.luminance
@@ -686,8 +686,8 @@ private fun MainActivity.reveal(
 /** The plain folder window's corner in px: the glass theme's own for folders, when set, over Corner radius. */
 private fun MainActivity.folderCorner() = (folderGlassRadius() ?: looks.int("folderRadius")) * dp
 
-/** Opens a home-screen folder; its name is editable in the window. */
-fun MainActivity.openFolder(item: Item) {
+/** Opens a home-screen folder; its name is editable in the window. [still]: shown at once, over the one just closed. */
+fun MainActivity.openFolder(item: Item, still: Boolean = false) {
     drawerOrNull?.hide()
     var folder = item
     var reordered = false
@@ -734,29 +734,40 @@ fun MainActivity.openFolder(item: Item) {
                     }
                 }
             } else null,
-        more =
+        tools =
             if (locked) null
-            else
-                { v ->
-                    homeMenus.showMenu(homeMenus.screenRect(v), narrow = true) {
-                        with(homeMenus) {
-                            addActions(folderActions(folder, reopen = true), 4, lead = setOf("check", "sort"))
+            else {
+                val reopen = {
+                    closeOverlay(animate = false)
+                    items
+                        .firstOrNull { it.folder && it.page == folder.page && it.x == folder.x && it.y == folder.y }
+                        ?.let { openFolder(it, still = true) }
+                }
+                FolderTools(
+                    add = {
+                        pickHomeFolderApps(items.getOrNull(folderIndex(folder)) ?: folder) { chosen ->
+                            closeOverlay(animate = false) // it saves a name typed meanwhile
+                            fillFolder(folder, chosen)
+                            later { afterLayout(root) { reopen() } }
                         }
-                    }
-                },
+                    },
+                    reopen = { reopen() },
+                )
+            },
         reload = {
             items
                 .firstOrNull { it.folder && it.page == folder.page && it.x == folder.x && it.y == folder.y }
                 ?.also { folder = it }
                 ?.children
         },
+        still = still,
     ) { _, child ->
         FolderChild(folder.page, folder.x, folder.y, child)
     }
 }
 
-/** Nova's folder actions: pick its apps, or sort them A to Z. [reopen] shows the folder again after a sort. */
-fun MainActivity.folderActions(f: Item, reopen: Boolean = false) =
+/** What a home folder's own menu, on a long press, offers: pick its apps, or sort them A to Z. */
+fun MainActivity.folderActions(f: Item) =
     listOf(
         Triple("check", getString(R.string.folder_select_apps)) {
             closeOverlay()
@@ -772,17 +783,60 @@ fun MainActivity.folderActions(f: Item, reopen: Boolean = false) =
         },
     )
 
+private fun MainActivity.selectFolderApps(f: Item) = pickHomeFolderApps(f) { fillFolder(f, it) }
+
+private fun MainActivity.pickHomeFolderApps(f: Item, done: (List<String>) -> Unit) {
+    fun keys(of: Item) = of.children.mapNotNull { c -> drag.appOf(c)?.key?.takeIf { c.isApp } }
+    val where = HashMap<String, String>()
+    for (other in items) if (other.folder && other !== f)
+        for (key in keys(other)) where[key] = other.label.ifEmpty { getString(R.string.folder) }
+    pickFolderApps(f.label, keys(f), where, done)
+}
+
 /**
- * Ticks the folder's apps on or off: kept ones stay in place, new ones go at the end; its shortcuts and actions stay.
+ * Makes [chosen] (app keys) the apps of home folder [f]: kept ones stay in place, new ones go at the end, moved from
+ * where they are on home ([movedIntoFolder]); its shortcuts and actions stay.
  */
-private fun MainActivity.selectFolderApps(f: Item) {
-    val keys = f.children.mapNotNull { c -> drag.appOf(c)?.key?.takeIf { c.isApp } }
-    appSwitches(f.label.ifEmpty { getString(R.string.folder) }, keys) { chosen ->
-        val kept = keptFolderChildren(f.children, chosen) { drag.appOf(it)?.key }
-        val added = chosen.filter { it !in keys }.mapNotNull { repo.app(it)?.let(drag::asChild) }
-        setFolderChildren(f, kept + added)
+private fun MainActivity.fillFolder(f: Item, chosen: List<String>) {
+    val at = folderIndex(f)
+    if (at < 0) return
+    fun keyOf(i: Item) = if (i.isApp) drag.appOf(i)?.key else null
+    val children = items[at].children
+    val have = children.mapNotNull(::keyOf).toSet()
+    val fresh = chosen.filter { it !in have }
+    // The icon on home comes with the name and picture it was given.
+    val added = fresh.mapNotNull { key ->
+        (items.firstOrNull { !isDock(it.page) && keyOf(it) == key } ?: repo.app(key))?.let(drag::asChild)
+    }
+    val moved = fresh.toSet()
+    editItems { list ->
+        val next =
+            movedIntoFolder(list, at, keptFolderChildren(children, chosen, ::keyOf) + added) { keyOf(it) in moved }
+        list.clear()
+        list.addAll(next)
     }
 }
+
+/** Folder [f] with [children]; with one left it is that item in the folder's place, with none nothing. */
+private fun folderWith(f: Item, children: List<Item>): Item? =
+    when (children.size) {
+        0 -> null
+        1 -> children[0].copy(page = f.page, x = f.x, y = f.y, w = f.w, h = f.h)
+        else -> f.copy(children = children)
+    }
+
+/**
+ * [items] with the folder at [at] holding [children], and what [moves] into it taken from the pages and from other
+ * folders. The dock keeps its own.
+ */
+fun movedIntoFolder(items: List<Item>, at: Int, children: List<Item>, moves: (Item) -> Boolean): List<Item> =
+    items.mapIndexedNotNull { i, it ->
+        when {
+            i == at -> folderWith(it, children)
+            it.folder -> if (it.children.none(moves)) it else folderWith(it, it.children.filterNot(moves))
+            else -> it.takeIf { isDock(it.page) || !moves(it) }
+        }
+    }
 
 /**
  * A folder's [children] left after picking [chosen] apps. Apps the picker couldn't show ([keyOf] null: a locked Private
@@ -798,13 +852,7 @@ fun MainActivity.setFolderChildren(old: Item, children: List<Item>) {
     val i = folderIndex(old)
     if (i < 0) return
     val f = items[i]
-    editItems { items ->
-        when (children.size) {
-            0 -> items.removeAt(i)
-            1 -> items[i] = children[0].copy(page = f.page, x = f.x, y = f.y, w = f.w, h = f.h)
-            else -> items[i] = f.copy(children = children)
-        }
-    }
+    editItems { items -> folderWith(f, children)?.let { items[i] = it } ?: items.removeAt(i) }
 }
 
 /** Start of a [size] span centred on [center], kept within [min]..[max] (or at [min] if it doesn't fit). */
@@ -842,7 +890,8 @@ fun folderHorizontalBounds(rootWidth: Int, insetLeft: Int, insetRight: Int, dock
  * folder, an icon leaves the window for home ([payload] decides whether the drop moves it or copies it). With [icon]
  * (the folder icon's image), the pop-up grows out of it and closes back into it, under the thumb, instead of opening
  * mid-screen; the icon hides while the folder is open, as in Launcher3. It opens over whatever is showing: from the
- * drawer, Back closes it back to the drawer. [more] opens the folder's own menu from a ⋮ beside its name.
+ * drawer, Back closes it back to the drawer. Its name is at the top left, and at the right what [tools] do: how
+ * folders look, and which apps are in this one. [still]: no opening animation, for one shown again.
  */
 fun MainActivity.openFolderWindow(
     title: String,
@@ -851,18 +900,32 @@ fun MainActivity.openFolderWindow(
     reorder: ((from: Int, to: Int) -> List<Item>)? = null,
     icon: View? = null,
     anchorSpot: Triple<Int, Int, Int>? = null,
-    more: ((View) -> Unit)? = null,
+    tools: FolderTools? = null,
     reload: (() -> List<Item>?)? = null,
+    still: Boolean = false,
     onLockedTitle: (() -> Unit)? = null,
     payload: (Int, Item) -> Any?,
 ) {
     val anchor = icon?.takeIf { it.isLaidOut }?.let(homeMenus::screenRect)
     val full = looks.str("folderWindow") == "fullscreen"
-    // Bottom: a card along the screen's bottom, within the thumb's reach wherever the folder sits.
-    val atBottom = looks.str("folderWindow") == "bottom"
     val horizontal = looks.str("folderScroll") == "horizontal"
     val base = style("")
-    val folderIconPx = (resolveFolderIconDp(looks.str("folderIconSize"), looks.int("iconSize")) * dp).toInt()
+    val wantedIconPx = (resolveFolderIconDp(looks.str("folderIconSize"), looks.int("iconSize")) * dp).toInt()
+    // Stay clear of horizontal bars/cutouts and the dock: above it in portrait, left of its column in landscape.
+    val dockR = if (dockBox.visibility == View.VISIBLE && dockBox.isLaidOut) homeMenus.screenRect(dockBox) else null
+    val bottom = if (dockR != null && dockR.width() > dockR.height()) dockR.top else root.height - insets.bottom
+    val (left, right) =
+        folderHorizontalBounds(
+            root.width,
+            insets.left,
+            insets.right,
+            dockR?.takeIf { it.width() <= it.height() }?.left,
+        )
+    // Within that span, less the window's margins and padding (16 dp each side).
+    val avail = maxOf(0, right - left - (64 * dp).toInt())
+    val wantCols = looks.str("folderCols").toIntOrNull() ?: folderAutoCols(store.inner || landscape)
+    // More columns than fit at the usual size take smaller icons, not fewer columns.
+    val folderIconPx = fitFolderIcon(wantedIconPx, avail, wantCols, (8 * dp).toInt(), (36 * dp).toInt())
     // Folder background color paints the window as well as the icon (#87); its text turns dark on a light colour unless
     // a custom folder label color is chosen.
     val tinted = looks.str("folderColor") != "system"
@@ -882,24 +945,13 @@ fun MainActivity.openFolderWindow(
             font = folderFont,
             lines = base.lines,
         )
-    // Stay clear of horizontal bars/cutouts and the dock: above it in portrait, left of its column in landscape.
-    val dockR = if (dockBox.visibility == View.VISIBLE && dockBox.isLaidOut) homeMenus.screenRect(dockBox) else null
-    val bottom = if (dockR != null && dockR.width() > dockR.height()) dockR.top else root.height - insets.bottom
-    val (left, right) =
-        folderHorizontalBounds(
-            root.width,
-            insets.left,
-            insets.right,
-            dockR?.takeIf { it.width() <= it.height() }?.left,
-        )
-    // Within the safe horizontal span, less the window's margins and padding (16 dp each side).
     val (cols, cellW) =
         folderGrid(
             children.size,
             folderIconPx + (36 * dp).toInt(),
             folderIconPx + (8 * dp).toInt(),
-            maxOf(0, right - left - (64 * dp).toInt()),
-            looks.str("folderCols").toIntOrNull(),
+            avail,
+            wantCols,
             landscape = landscape,
         )
     val rows = maxOf(1, ceil(children.size / cols.toDouble()).toInt())
@@ -911,10 +963,10 @@ fun MainActivity.openFolderWindow(
     val chrome =
         ((32 +
                 (if (horizontal) 18 else 0) +
-                (if (looks.str("folderNames") == "off") 0 else 48) +
+                56 + // the name and the buttons
                 (if (full) 0 else 32)) * dp)
             .toInt()
-    val bottomBound = if (full || atBottom) root.height - insets.bottom else bottom
+    val bottomBound = if (full) root.height - insets.bottom else bottom
     val availGridH = if (root.height > 0) bottomBound - insets.top - chrome else 0
     val fitRows = if (availGridH > 0) availGridH / cellH else Int.MAX_VALUE
     val pageRows = folderPageRows(rows, shownRows, full, horizontal, fitRows)
@@ -1157,18 +1209,12 @@ fun MainActivity.openFolderWindow(
     }
     fill(children)
     if (cell != null) attachReorder(cell, 0, children.size)
-    val titlePos =
-        when (looks.str("folderNames")) {
-            "off" -> "off"
-            "top" -> "top"
-            else -> "bottom"
-        }
-    val showTitle = titlePos != "off"
     val name: TextView =
         (if (onRename != null) EditText(this) else TextView(this)).apply {
             text = title
-            textSize = 16f
-            gravity = Gravity.CENTER
+            textSize = 19f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            minHeight = (48 * dp).toInt()
             setTextColor(ink)
             if (folderFont != "system")
                 typeface = android.graphics.Typeface.create(folderFont, android.graphics.Typeface.NORMAL)
@@ -1180,31 +1226,29 @@ fun MainActivity.openFolderWindow(
                 setHintTextColor(ink and 0xFFFFFF or 0x73000000.toInt())
                 inputType =
                     android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                // Saved when the folder closes; Done puts the keyboard away.
+                setOnEditorActionListener { v, _, _ ->
+                    v.clearFocus()
+                    getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        .hideSoftInputFromWindow(v.windowToken, 0)
+                    true
+                }
             }
             ellipsize = android.text.TextUtils.TruncateAt.END
-            // Inset by the ⋮ button's width on both sides, so the name stays centred.
-            val side = if (more != null) (48 * dp).toInt() else 0
-            setPadding(side, (4 * dp).toInt(), side, (4 * dp).toInt())
-            // Folder title None hides it here (#87), and its ⋮ with it (#93). Long-press Edit still renames.
-            if (!showTitle) visibility = View.GONE
+            setPaddingRelative((8 * dp).toInt(), 0, (8 * dp).toInt(), 0)
             if (onLockedTitle != null) setOnClickListener { onLockedTitle() }
         }
-    // As Nova: the folder's own menu (⋮) sits at the end of its name, vertically aligned with the title.
-    val footer =
-        FrameLayout(this).apply {
-            if (showTitle) minimumHeight = (48 * dp).toInt()
-            addView(name, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
-            if (more != null && showTitle)
-                addView(
-                    iconButton("more", getString(R.string.more_options), if (tinted) ink else m3.onSurfaceVariant) {
-                        more(it)
-                    },
-                    FrameLayout.LayoutParams(
-                        (48 * dp).toInt(),
-                        (48 * dp).toInt(),
-                        Gravity.END or Gravity.CENTER_VERTICAL,
-                    ),
-                )
+    val header =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            // Takes the first focus, or the name would open the keyboard.
+            isFocusableInTouchMode = true
+            addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+            if (tools != null) {
+                addView(iconButton("gridView", getString(R.string.folder_view), ink) { folderView(tools.reopen) })
+                addView(iconButton("addCircle", getString(R.string.folder_select_apps), ink) { tools.add() })
+            }
         }
     lateinit var grid: View
     val card =
@@ -1231,8 +1275,6 @@ fun MainActivity.openFolderWindow(
             }
             if (casts) elevation = 8 * dp
             isClickable = true
-            // Full screen: name and icons centred, within reach of the thumb as in the pop-up; a long folder scrolls.
-            if (full) gravity = Gravity.CENTER_VERTICAL
             val p = (16 * dp).toInt()
             setPadding(
                 p + if (full) insets.left else 0,
@@ -1240,7 +1282,7 @@ fun MainActivity.openFolderWindow(
                 p + if (full) insets.right else 0,
                 p + if (full) insets.bottom else 0,
             )
-            if (titlePos == "top") addView(footer)
+            addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * dp).toInt() })
             if (pager != null) {
                 grid = pager
                 addView(
@@ -1270,11 +1312,10 @@ fun MainActivity.openFolderWindow(
                     LinearLayout.LayoutParams(-2, scrollH).apply { gravity = Gravity.CENTER_HORIZONTAL },
                 )
             }
-            if (titlePos != "top") addView(footer)
         }
     val w = cols * cellW + (32 * dp).toInt()
     val spot =
-        if (full || atBottom || anchor == null) null
+        if (full || anchor == null) null
         else {
             card.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
             Point(
@@ -1330,13 +1371,6 @@ fun MainActivity.openFolderWindow(
                 card,
                 when {
                     full -> FrameLayout.LayoutParams(-1, -1)
-                    // Clear of horizontal bars/cutouts and the dock where it's a column on the right (landscape).
-                    atBottom ->
-                        FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
-                            leftMargin = left + margin
-                            rightMargin = root.width - right + margin
-                            bottomMargin = insets.bottom + margin
-                        }
                     // LEFT, not START: x is measured from the left edge in right-to-left languages too.
                     spot != null ->
                         FrameLayout.LayoutParams(w, -2, Gravity.TOP or Gravity.LEFT).apply {
@@ -1351,13 +1385,12 @@ fun MainActivity.openFolderWindow(
                 },
             )
         }
-    if (spot != null || atBottom) {
+    if (spot != null) {
         // Renaming opens the keyboard, which raises the bottom inset: lift the card above it, and back down after.
         val lift =
             android.view.ViewTreeObserver.OnGlobalLayoutListener {
-                val top = spot?.y ?: card.top
-                val floor =
-                    if (spot != null) minOf(bottom, root.height - insets.bottom) else root.height - insets.bottom
+                val top = spot.y
+                val floor = minOf(bottom, root.height - insets.bottom)
                 card.translationY =
                     minOf(0, floor - margin - top - card.height).coerceAtLeast(insets.top - top).toFloat()
             }
@@ -1409,7 +1442,7 @@ fun MainActivity.openFolderWindow(
                             it.animatedValue as Float
                         } ?: 1f
                 val closeSlots = if (pager == null || pager.current == 0) slots else emptyList()
-                reveal(card, activeCell(), footer, anchor, closeSlots, iconCorner, corner, open = false, at = at) {
+                reveal(card, activeCell(), header, anchor, closeSlots, iconCorner, corner, open = false, at = at) {
                     showTile()
                     done()
                 }
@@ -1435,13 +1468,15 @@ fun MainActivity.openFolderWindow(
             onRename?.invoke(name.text.toString().trim())
         },
     )
-    if (!full && anchor != null) {
+    if (still) {
+        if (!full && anchor != null) hideTile()
+    } else if (!full && anchor != null) {
         hideTile()
         cancelOpenReveal =
             reveal(
                 card,
                 activeCell(),
-                footer,
+                header,
                 anchor,
                 slots,
                 iconCorner,
