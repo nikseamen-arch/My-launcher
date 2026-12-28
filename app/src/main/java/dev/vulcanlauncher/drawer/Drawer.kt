@@ -2076,9 +2076,10 @@ class Drawer(private val a: MainActivity) {
                 addListener(
                     object : android.animation.AnimatorListenerAdapter() {
                         override fun onAnimationEnd(x: android.animation.Animator) {
-                            tabAnim = null
+                            if (tabAnim === x) tabAnim = null
                             if (!alive()) return
-                            if (landed != null) {
+                            // Closed mid-swipe: the next opening builds the landed tab.
+                            if (landed != null && visible) {
                                 refresh()
                                 grid.setSelection(if (stackFromBottom) adapter.count - 1 else 0)
                             }

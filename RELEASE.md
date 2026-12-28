@@ -1,5 +1,11 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
+### Что нового в 0.37.3.11
+
+- Метки уведомлений не пропадают при переподключении службы.
+- Надёжнее следит за сменой темы значков Samsung.
+- Исправлены мелкие ошибки в выборе цвета, значках и подсказках ярлыков.
+
 ### Что нового в 0.37.3.10
 
 - При переносе значка меню больше не мелькает.
@@ -30,4 +36,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.10: no menu flash when an icon is moved. New in 0.37.3.9: seven fixes for flicker, memory and drag and drop. New in 0.37.3.8: folders in the style of One UI, with a full-screen app picker and a view of their own. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.11: fixes for badges, themed icons and colours. New in 0.37.3.10: no menu flash when an icon is moved. New in 0.37.3.9: seven fixes for flicker, memory and drag and drop. New in 0.37.3.8: folders in the style of One UI, with a full-screen app picker and a view of their own. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

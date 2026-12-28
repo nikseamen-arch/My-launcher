@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.11 (54)
+
+More fixes from Vulcan's code after 0.37.3. Not checked on a device.
+
+- Notification badges: a late "disconnected" from the old listener no longer clears the badges of the new one, and Settings → Badges asks Android to connect a dropped listener again (Vulcan #292).
+- Icons by the phone's theme: the four system settings home watches are watched each on its own, so one missing on a phone no longer stops the rest.
+- Colours: the list of themes scrolls when it doesn't fit; a colour typed over "follow" is saved. An icon whose colour or shadow can't be worked out no longer spoils the pass.
+- Suggested shortcuts: one that can't be read is left out, not all of them. The drawer finishes a tab swipe only after it is hidden.
+
 ## 0.37.3.10 (53)
 
 Not checked on a device.

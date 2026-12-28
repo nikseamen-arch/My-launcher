@@ -833,29 +833,19 @@ class MainActivity : VulcanActivity() {
             packageFallbackRegistered = true
         }
         if (!themeObserversRegistered) {
-            runCatching {
-                val cr = contentResolver
-                cr.registerContentObserver(
+            // Each on its own: one the phone doesn't have must not take the others with it.
+            for (uri in
+                listOf(
                     Settings.System.getUriFor(SAMSUNG_APPICON_THEME_KEY),
-                    false,
-                    themeSettingsObserver,
-                )
-                cr.registerContentObserver(
                     Settings.Global.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
-                    false,
-                    themeSettingsObserver,
-                )
-                cr.registerContentObserver(
                     Settings.System.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
-                    false,
-                    themeSettingsObserver,
-                )
-                cr.registerContentObserver(
                     Settings.Secure.getUriFor(AOSP_THEME_CUSTOMIZATION_KEY),
-                    false,
-                    themeSettingsObserver,
-                )
-                themeObserversRegistered = true
+                )) {
+                if (uri == null) continue
+                runCatching {
+                    contentResolver.registerContentObserver(uri, false, themeSettingsObserver)
+                    themeObserversRegistered = true
+                }
             }
         }
         ensureAlloyObserver()
