@@ -6,7 +6,7 @@
 
 ## 0.37.3.7 (50)
 
-Not checked on a device.
+Accepted by the owner, 2026-12-28.
 
 - Weather on home: any touch makes it fade at once, in 0.6 s, whatever "How long to show" says, and a show still loading doesn't come after the touch. "Always" is now "Until you touch the screen".
 - Weather: "React to swipes" is gone; it only answered to turning home's own pages. The wind stays. The wallpaper is no longer read when there is no weather to show. The weather page says when power saving keeps it off.
