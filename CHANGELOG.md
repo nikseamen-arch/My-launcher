@@ -6,7 +6,7 @@
 
 ## 0.37.3.6 (49)
 
-Not checked on a device.
+Accepted by the owner, 2026-12-28: the search, moving a widget and undoing it, the icons and the unfolded grid are checked on a Fold.
 
 - Search in Settings finds every row by the name it has on its page, such as "Grid & padding", and the pages and rows it never knew: Smart folders, weather, the Wi-Fi monitor, backups, permissions, wallpaper. A setting inside such a row says which row it is in. Hyphens and accents no longer matter. The app menu's search knows the same rows and leaves out settings that aren't shown.
 
