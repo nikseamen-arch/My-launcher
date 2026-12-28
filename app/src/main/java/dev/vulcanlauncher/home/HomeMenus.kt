@@ -307,7 +307,8 @@ class HomeMenus(private val a: MainActivity) {
         get() = a.overlays.menu
 
     /** Touches go through at once; it only fades out. */
-    fun closeMenu() = a.overlays.close(menu)
+    /** [animate] false: gone at once, for a drag that takes its place (fading, its glass lost the blur and flashed). */
+    fun closeMenu(animate: Boolean = true) = a.overlays.close(menu, animate)
 
     /** [v]'s bounds in this window. */
     fun screenRect(v: View): Rect {

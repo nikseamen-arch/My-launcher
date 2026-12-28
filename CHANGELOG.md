@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.10 (53)
+
+Not checked on a device.
+
+- Holding an icon and moving it at once no longer flashes its menu: the menu opens 0.2 s after the hold, if the finger is still in place, or when it lets go. Held longer and then moved, the icon's menu goes at once, without the glass changing its shade.
+
 ## 0.37.3.9 (52)
 
 Seven fixes taken from Vulcan's code after 0.37.3 (its 0.37.4 and 0.37.5, not released yet). Not checked on a device.

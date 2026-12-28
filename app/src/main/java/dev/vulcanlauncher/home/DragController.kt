@@ -67,6 +67,9 @@ fun edgeFlipDirection(x: Float, width: Int, current: Int, count: Int, infinite: 
 /** A page held in the overview, being dragged: onto another page they swap places, onto Remove it goes. */
 class PageMove(val index: Int)
 
+/** How long (ms) a hold waits for the finger to move before its menu opens. */
+private const val MENU_WAIT = 200L
+
 /**
  * Drag and drop on home, and the shrunk page it shares with the hold-home overview: the drag in progress, drop targets,
  * spring-loaded pages and page reordering.
@@ -230,12 +233,20 @@ class DragController(private val a: MainActivity) {
         // thread 25–30 ms (performDrag) and sent a stream of pointer-icon calls, on every press that only wanted the
         // menu.
         pending = { lift(v, payload, touch) }
-        // The menu shows the moment the long-press registers, as on the wallpaper; moving the drag closes it
-        // (trackDrag).
+        // The menu waits a moment for the finger: one that sets off at once is moving the icon, and the menu only
+        // flashed by. Lifted by then, it shows when the finger lets go in place (onTouch, dragEnded).
         // Not for a drag out of a menu row (a shortcut): that menu stays until the drag moves.
+        a.cancelLater(menuTimer)
         if (a.homeMenus.menu == null)
-            a.later { if (dragSource === v && !dragMoved && v.isAttachedToWindow) a.homeMenus.showPopup(v, payload) }
+            menuTimer =
+                a.later(MENU_WAIT) {
+                    if (waiting && dragSource === v && v.isAttachedToWindow && a.homeMenus.menu == null)
+                        a.homeMenus.showPopup(v, payload)
+                }
     }
+
+    /** Opens the held icon's menu, [MENU_WAIT] after the hold. */
+    private var menuTimer: Runnable? = null
 
     /** A long-press whose drag starts once the finger moves ([startDrag]); null otherwise. */
     private var pending: (() -> Unit)? = null
@@ -351,7 +362,7 @@ class DragController(private val a: MainActivity) {
             if (!keepOverlay && dragPayload is App && drawer?.visible == true && drawer.foldersShown()) {
                 inDrawer = true
                 a.root.tick()
-                a.homeMenus.closeMenu()
+                a.homeMenus.closeMenu(animate = false)
                 a.toast(R.string.drag_folder_hint)
                 return
             }
@@ -361,7 +372,7 @@ class DragController(private val a: MainActivity) {
             if (!keepOverlay)
                 liftDrag(shrink = a.looks.on("dragZoom") || a.drawerOrNull?.visible == true || a.overlay != null)
             a.root.tick()
-            a.homeMenus.closeMenu()
+            a.homeMenus.closeMenu(animate = false)
             if (!keepOverlay) {
                 a.drawerOrNull?.hide(animate = false)
                 a.closeOverlay()
