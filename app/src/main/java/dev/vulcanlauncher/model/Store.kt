@@ -1045,6 +1045,7 @@ class Store(private val context: Context) {
                 val text = stream.use { it.readAtMost(MAX_BACKUP_BYTES, context.getString(R.string.backup_too_large)) }
                 FolderBackup(text.decodeToString(), at)
             }
+        // fallback: a backup inside that can't be read counts as missing, so the folder's is asked about
         val inside =
             synchronized(SAVED_LOCK) { autoBackups.mapNotNull { f -> runCatching { f.readText() }.getOrNull() } }
         return foreignBackups(found, inside)
