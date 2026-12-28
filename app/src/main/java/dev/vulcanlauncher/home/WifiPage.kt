@@ -256,7 +256,7 @@ fun MainActivity.pullWifi(px: Float, vx: Float, end: Boolean): Boolean {
             }
     val w = maxOf(1, root.width).toFloat()
     val fling = 500 * dp
-    if (!end) panel.progress = minOf(1f, px / w) else panel.settle(vx < -fling || vx < fling && px > w / 4)
+    if (!end) panel.dragTo(minOf(1f, px / w)) else panel.settle(vx < -fling || vx < fling && px > w / 4)
     return true
 }
 

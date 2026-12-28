@@ -9,7 +9,7 @@
 Seven fixes taken from Vulcan's code after 0.37.3 (its 0.37.4 and 0.37.5, not released yet). Not checked on a device.
 
 - Home pages no longer flicker when swiped with a transition effect (Vulcan #279).
-- The page on the left follows the finger when pulled again while it closes (#299).
+- The pages at the left and at the right (Wi-Fi) follow the finger when pulled again while they close (#299).
 - Paused work profile: icons and app menu folders no longer flicker, and the profile's badge is grey too (#336, #337).
 - Icon pack list: small previews instead of whole packs in memory, and a broken pack no longer closes Settings (#291).
 - App menu: the "Frequently used" row no longer makes the icons smaller (#335).
