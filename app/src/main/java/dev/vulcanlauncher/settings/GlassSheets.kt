@@ -7,6 +7,8 @@ import android.widget.SeekBar
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.applyChoice
+import dev.vulcanlauncher.home.newsAvailable
+import dev.vulcanlauncher.home.trafficPackage
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.GLASS_PARTS
 import dev.vulcanlauncher.model.GLASS_THEMES
@@ -84,7 +86,9 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
     val parts = choiceOf("glassParts")!!
     fun own() = glassParts(looks.str("glassParts"))
     if (GLASS_THEMES[looks[theme]] != null) {
-        val ids = listOf<String?>(null) + GLASS_PARTS.keys
+        // The news glass is also that of the Wi-Fi page and its windows: left out when neither app is there.
+        val shown = GLASS_PARTS.keys.filter { it != "news" || home.newsAvailable() || home.trafficPackage() != null }
+        val ids = listOf<String?>(null) + shown
         body.addView(
             wrappingChipsRow(
                 getString(R.string.glass_part_title),

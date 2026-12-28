@@ -110,7 +110,7 @@ import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
 import dev.vulcanlauncher.home.welcoming
 import dev.vulcanlauncher.home.WifiWarnings
-import dev.vulcanlauncher.home.wifiPageOn
+import dev.vulcanlauncher.home.wifiPageChosen
 import dev.vulcanlauncher.home.withoutFolderChild
 import dev.vulcanlauncher.icons.ACTION_OVERLAY_CHANGED
 import dev.vulcanlauncher.icons.ACTION_SAMSUNG_THEME_APPLY
@@ -1071,7 +1071,8 @@ class MainActivity : VulcanActivity() {
         lastInsets = null
         // Likewise swipe right on the first page pulls the Now page in under the finger.
         if (looks.str("g_swipeRight") == "now") workspace.onEdgePull = ::pullNow
-        if (wifiPageOn) workspace.onEndPull = ::pullWifi
+        // Set by the choice alone: WiFi Traffic may be installed later, without home being rebuilt.
+        if (wifiPageChosen) workspace.onEndPull = ::pullWifi
         drag.dropBar = dropBar()
         root = homeRoot()
         root.addOnLayoutChangeListener { v, l, _, r, _, oldL, _, oldR, _ ->

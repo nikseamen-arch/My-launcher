@@ -96,11 +96,15 @@ private fun SettingsActivity.askSearchTemplate(current: String, onPicked: (Strin
     }
 }
 
+/** Settings of the news page: shown only with Premium News installed, their values kept without it. */
+internal val NEWS_SETTINGS = setOf("newsChips", "newsSummary")
+
 private val NOW_CARD_KEYS = listOf("nowClock", "nowMedia", "nowCalendar", "nowContacts", "nowApps")
 
 fun SettingsActivity.nowPage(list: LinearLayout) {
     val master = choiceOf("nowPage")!!
     val nowOn = looks.str("nowPage") != "off"
+    val hasNews = home.newsAvailable()
 
     val masterRow =
         sheetToggle(
@@ -114,7 +118,8 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
             }
             .apply { tag = master.key }
     val content =
-        if (!nowOn) null
+        // Without Premium News there is nothing to choose: the page shows the cards.
+        if (!nowOn || !hasNews) null
         else
             wrappingChipsRow(
                 getString(R.string.now_content),
@@ -125,11 +130,11 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                 applyChoice(master, if (i == 0) "news" else "on")
                 refresh()
             }
-    val news = looks.str("nowPage") == "news"
+    val news = hasNews && looks.str("nowPage") == "news"
     val newsRows =
         if (!news) emptyList()
         else
-            listOf("newsChips", "newsSummary").map { key ->
+            NEWS_SETTINGS.map { key ->
                 val c = choiceOf(key)!!
                 sheetToggle(
                         title = getString(c.title),
@@ -164,7 +169,7 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
     }
 
     // The cards belong to the "cards" page, which the news page falls back to without Premium News.
-    val cards = looks.str("nowPage") == "on" || (news && !home.newsAvailable())
+    val cards = nowOn && !news
     if (!cards) return
     panel(list, getString(R.string.sec_cards), cardRows)
 

@@ -31,6 +31,7 @@ import dev.vulcanlauncher.home.readForReviewAsync
 import dev.vulcanlauncher.home.setWifiPage
 import dev.vulcanlauncher.home.showImport
 import dev.vulcanlauncher.home.showWifiBlock
+import dev.vulcanlauncher.home.newsAvailable
 import dev.vulcanlauncher.home.trafficPackage
 import dev.vulcanlauncher.home.weatherInstalled
 import dev.vulcanlauncher.home.wifiHidden
@@ -149,6 +150,7 @@ import dev.vulcanlauncher.settings.lookIconPackRow
 import dev.vulcanlauncher.settings.lookIconShapeRow
 import dev.vulcanlauncher.settings.lookNightModeRow
 import dev.vulcanlauncher.settings.lookWiggleRow
+import dev.vulcanlauncher.settings.NEWS_SETTINGS
 import dev.vulcanlauncher.settings.nowPage
 import dev.vulcanlauncher.settings.pageArrow
 import dev.vulcanlauncher.settings.pickTheme
@@ -338,9 +340,9 @@ class SettingsActivity : VulcanActivity() {
         }
         // A fold while settings were up: show and change the settings of the screen now in use.
         h.looks.inner = innerScreen(this, h.looks)
-        // Back from the Android page that grants one: show its new state. (Not on the first resume: it was just built.)
+        // Back from the Android page that grants one, or from installing an app with settings here: show the new state. (Not on the first resume: it was just built.)
         val searching = panel?.findViewWithTag<EditText>("settingsSearch")?.visibility == View.VISIBLE
-        if ((page == PERMISSIONS || page == BADGES || (page == "" && !searching)) && panel?.isAttachedToWindow == true)
+        if ((page == PERMISSIONS || page == BADGES || page == NOW || (page == "" && !searching)) && panel?.isAttachedToWindow == true)
             refresh()
     }
 
@@ -1057,7 +1059,10 @@ private val SettingsActivity.allSettings
 fun SettingsActivity.offered(key: String) = key !in TRIMMED_SETTINGS || allSettings
 
 private fun SettingsActivity.shows(c: Choice) =
-    c.key !in HIDDEN_SETTINGS && offered(c.key) && (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
+    c.key !in HIDDEN_SETTINGS &&
+        offered(c.key) &&
+        (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37) &&
+        (c.key !in NEWS_SETTINGS || home.newsAvailable())
 
 private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout) {
     val choices = LOOKS.filter { it.group == group && shows(it) }
@@ -1188,8 +1193,9 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
         ?.let { panel(list, getString(sectionTitle(title)), it) }
 }
 
-/** The page to the right of home: on or off, and which blocks it shows. */
+/** The page to the right of home: on or off, and which blocks it shows. Nothing without WiFi Traffic to fill it. */
 internal fun SettingsActivity.wifiPageRows(): List<List<View>> {
+    if (home.trafficPackage() == null) return emptyList()
     fun switch(title: Int, on: Boolean, set: (Boolean) -> Unit): View {
         val toggle = Toggle(this, on)
         return listItem(null, getString(title), null, trailing = toggle) {
@@ -1204,7 +1210,7 @@ internal fun SettingsActivity.wifiPageRows(): List<List<View>> {
             refresh()
         }
     // The cards come up without the page too.
-    val place = if (home.trafficPackage() != null) listOf(listOf(wifiPlaceRow())) else emptyList()
+    val place = listOf(listOf(wifiPlaceRow()))
     if (!home.wifiPageOn) return listOf(listOf(page)) + place
     val names = listOf(R.string.wifi_block_limit, R.string.wifi_block_apps, R.string.wifi_block_week)
     val blocks = WIFI_BLOCKS.mapIndexed { i, block ->

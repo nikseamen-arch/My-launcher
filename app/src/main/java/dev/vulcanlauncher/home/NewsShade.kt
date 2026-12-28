@@ -33,6 +33,8 @@ import kotlin.math.abs
  */
 @SuppressLint("ViewConstructor")
 class NewsShade(private val a: MainActivity) : FrameLayout(a), ViewTreeObserver.OnPreDrawListener {
+    /** Without Premium News there is no such page to offer, and the overview has the pages alone. */
+    private val ready = a.newsAvailable()
     private val card = card()
     /** How far the card is in: 0 beside the first page, 1 in its place. */
     private var shown = 0f
@@ -71,7 +73,7 @@ class NewsShade(private val a: MainActivity) : FrameLayout(a), ViewTreeObserver.
     /** Keeps the card beside the first page while the pages shrink, scroll and follow the finger. */
     override fun onPreDraw(): Boolean {
         val page = a.pages.firstOrNull()
-        if (!live || page == null || !page.isLaidOut) return true
+        if (!live || !ready || page == null || !page.isLaidOut) return true
         val ws = a.workspace
         val shift = shown * pitch()
         if (ws.translationX != shift) ws.translationX = shift
@@ -108,6 +110,7 @@ class NewsShade(private val a: MainActivity) : FrameLayout(a), ViewTreeObserver.
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (!ready) return super.dispatchTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             downX = ev.x
             downY = ev.y
@@ -168,7 +171,6 @@ class NewsShade(private val a: MainActivity) : FrameLayout(a), ViewTreeObserver.
         val quiet = glass?.inkQuiet ?: a.m3.onSurfaceVariant
         val pad = (28 * a.dp).toInt()
         val radius = 28 * a.dp
-        val ready = a.newsAvailable()
         val toggle = Toggle(a, ready && isOn())
         val state = a.text(a.getString(if (ready && isOn()) R.string.on else R.string.off), 22f, ink, medium = true)
         return LinearLayout(a).apply {

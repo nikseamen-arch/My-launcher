@@ -189,8 +189,25 @@ private class PageScroll(c: Context, private val min: Int, private val fill: () 
 internal fun MainActivity.trafficPackage() =
     TRAFFIC.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
 
-val MainActivity.wifiPageOn
+/** The page as the owner chose it. The choice stays while WiFi Traffic is away and works again once it is back. */
+val MainActivity.wifiPageChosen
     get() = store.data.getBoolean(PAGE_KEY, false)
+
+/** The page is chosen and there is an app to fill it. */
+val MainActivity.wifiPageOn
+    get() = wifiPageChosen && trafficPackage() != null
+
+private const val MISSING_MS = 2000L
+private var missingAt = 0L
+
+/** As [wifiPageOn], for a moving finger: "not installed" is asked of the system once in [MISSING_MS]. */
+private fun MainActivity.wifiPullable(): Boolean {
+    if (!wifiPageChosen) return false
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (missingAt != 0L && now - missingAt < MISSING_MS) return false
+    missingAt = if (trafficPackage() == null) now else 0L
+    return missingAt == 0L
+}
 
 /** The Wi-Fi page's blocks the owner switched off. */
 val MainActivity.wifiHidden
@@ -229,10 +246,10 @@ fun MainActivity.showWifi(slide: Boolean = true) {
 
 /** Swipe left on the last page: the Wi-Fi page follows the finger in from the right. */
 fun MainActivity.pullWifi(px: Float, vx: Float, end: Boolean): Boolean {
-    if (!wifiPageOn) return false
     val panel =
         (overlay?.view as? NowPanel)?.takeIf { it.side > 0 }
-            ?: if (end) return true
+            ?: if (!wifiPullable()) return false
+            else if (end) return true
             else {
                 showWifi(slide = false)
                 overlay!!.view as NowPanel

@@ -299,7 +299,14 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
                     },
                     LinearLayout.LayoutParams(w, h),
                 )
+                fun addDesktop() {
+                    val added = pages.size
+                    editLayout { it.addPage() }
+                    reopenOverview(pop = added)
+                }
                 setOnClickListener {
+                    // Without WiFi Traffic there is no other page to offer, and nothing to ask.
+                    if (trafficPackage() == null) return@setOnClickListener addDesktop()
                     val names =
                         arrayOf(
                             getString(R.string.add_desktop),
@@ -308,11 +315,8 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
                     sheet()
                         .setTitle(R.string.add_screen)
                         .setItems(names) { _, which ->
-                            if (which == 0) {
-                                val added = pages.size
-                                editLayout { it.addPage() }
-                                reopenOverview(pop = added)
-                            } else {
+                            if (which == 0) addDesktop()
+                            else {
                                 val on = !wifiPageOn
                                 setWifiPage(on)
                                 if (on) showWifi()

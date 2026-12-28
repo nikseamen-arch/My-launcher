@@ -2,6 +2,10 @@
 
 Основа: Vulcan Launcher 0.37.3.
 
+## 2026-12-28
+
+- Settings of apps that aren't installed are hidden. Without WiFi Traffic: the whole "Right: Wi-Fi monitor" block, the page itself and "Add Wi-Fi monitor" in the home menus. Without Premium News: the News / Cards choice, the two news settings (also in Settings search) and the News card of the home overview; the left page shows the cards. The choices are kept and work again once the app is installed. Not checked on a device.
+
 ## 2026-12-27
 
 - Backup & restore: "Quick start" is removed, it did nothing on a Fold; the first run keeps its "Make it yours" step.

@@ -885,12 +885,13 @@ class HomeMenus(private val a: MainActivity) {
      */
     private fun addShortcutMenu() {
         val options =
-            listOf(
+            listOfNotNull(
                     R.string.add_apps,
                     R.string.launcher_action,
                     R.string.app_shortcut,
                     R.string.activity,
-                    if (a.wifiPageOn) R.string.wifi_remove else R.string.wifi_add,
+                    // Last, as its place in the list is its number below; left out without WiFi Traffic.
+                    (if (a.wifiPageOn) R.string.wifi_remove else R.string.wifi_add).takeIf { a.trafficPackage() != null },
                 )
                 .map(a::getString)
                 .toTypedArray()
