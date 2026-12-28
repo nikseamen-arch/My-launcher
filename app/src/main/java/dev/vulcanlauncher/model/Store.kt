@@ -711,14 +711,15 @@ class Store(private val context: Context) {
 
     /**
      * Takes in the backup a [replace] wrote but couldn't put in its slot (or the app was killed before it did): it is
-     * the only copy of the setup that was replaced.
+     * the only copy of the setup that was replaced. False when it still can't: its file must not be written over.
      */
-    private fun finishBackups(): Unit =
+    private fun finishBackups(): Boolean =
         synchronized(SAVED_LOCK) {
             val left = File(autoBackups[0].path + ".tmp")
-            if (!left.exists()) return@synchronized
+            if (!left.exists()) return@synchronized true
             runCatching {
-                    val text = left.readText()
+                    // fallback: a file that can't be read has nothing to take in
+                    val text = runCatching { left.readText() }.getOrDefault("")
                     // Cut short while it was written: what it copied is still what is stored.
                     if (isBackup(text)) {
                         val old =
@@ -736,6 +737,7 @@ class Store(private val context: Context) {
                     autoBackups.forEach { File(it.path + ".tmp").delete() }
                 }
                 .onFailure { android.util.Log.w("Vulcan", "backup: still not in its slot", it) }
+                .isSuccess
         }
 
     /**
@@ -939,7 +941,8 @@ class Store(private val context: Context) {
      */
     private fun stageAutoBackup(): List<Pair<File, File>>? {
         if (!layoutReadable) return null
-        finishBackups() // its temp files are written over below
+        // The temp files are written over below.
+        if (!finishBackups()) throw IllegalStateException(context.getString(R.string.auto_backup_not_saved))
         val newestFile = autoBackups[0]
         val old =
             // fallback: a backup that can't be read takes no slot; the rotation writes over it
@@ -1096,9 +1099,9 @@ class Store(private val context: Context) {
     /** Keeps the backups among [found] behind the newest one here, ahead of the older ones ([adoptedBackups]). */
     fun adoptBackups(found: List<FolderBackup>) =
         synchronized(SAVED_LOCK) {
-            val whole = found.filter { isBackup(it.text) }
+            val whole = restorable(found)
             if (whole.isEmpty()) return@synchronized
-            finishBackups()
+            check(finishBackups()) { context.getString(R.string.auto_backup_not_saved) }
             val inside =
                 // fallback: a backup that can't be read takes no slot
                 autoBackups.mapNotNull { f -> runCatching { f.readText() to f.lastModified() }.getOrNull() }.toMap()

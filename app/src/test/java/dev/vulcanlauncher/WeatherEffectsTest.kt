@@ -7,6 +7,8 @@ import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.fxAlpha
+import dev.vulcanlauncher.model.touchAlpha
+import dev.vulcanlauncher.model.TOUCH_FADE
 import dev.vulcanlauncher.model.fxFor
 import dev.vulcanlauncher.model.phaseOf
 import dev.vulcanlauncher.model.scene
@@ -32,6 +34,15 @@ class WeatherEffectsTest {
         assertEquals(0f, fxAlpha(15000, 15000), 0f)
         assertTrue(fxAlpha(13000, 15000) in 0.01f..0.99f)
         assertEquals(1f, fxAlpha(1_000_000, 0), 0f)
+    }
+
+    @Test
+    fun aTouchTakesItAwaySmoothly() {
+        assertEquals(0.8f, touchAlpha(0.8f, 0), 0.001f)
+        assertEquals(0f, touchAlpha(0.8f, TOUCH_FADE), 0f)
+        assertEquals(0f, touchAlpha(0.8f, 10 * TOUCH_FADE), 0f)
+        val steps = (0..6).map { touchAlpha(0.8f, it * 100L) }
+        assertEquals(steps.sortedDescending(), steps)
     }
 
     @Test

@@ -77,5 +77,9 @@ class BackupScheduleTest {
         assertEquals(listOf("a", "b"), holds.first.map { it.pkg })
         assertEquals(null, backupHolds(text.dropLast(40)))
         assertEquals(null, backupHolds(""))
+        // With the format's name but no home in it, there is nothing to restore: it takes no place among the copies.
+        val empty = FolderBackup("""{"format":"vulcan-backup-2"}""", 0)
+        assertTrue(isBackup(empty.text))
+        assertEquals(listOf(text), restorable(listOf(empty, FolderBackup(text, 0))).map { it.text })
     }
 }

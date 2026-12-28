@@ -74,11 +74,6 @@ class WeatherPrefs(private val context: Context) {
         get() = Mode.entries.getOrElse(p.getInt("mode", 0)) { Mode.REALISTIC }
         set(v) = p.edit().putInt("mode", v.ordinal).apply()
 
-    /** Drops and snow answer to turning the pages. */
-    var swipe
-        get() = p.getBoolean("swipe", true)
-        set(v) = p.edit().putBoolean("swipe", v).apply()
-
     /** Effects the user turned off. */
     var off: Set<Fx>
         get() = p.getStringSet("off", null).orEmpty().mapNotNull { n -> Fx.entries.find { it.name == n } }.toSet()
@@ -160,34 +155,44 @@ fun MainActivity.unlockWeather() {
     if (!WeatherPrefs(this).everyReturn && Unlock.take(this)) showWeather()
 }
 
+/** Counts the shows asked for: one the screen was touched or left before, or a newer one replaced, isn't played. */
+private object Shows {
+    var asked = 0
+}
+
 private fun MainActivity.showWeather() {
     val prefs = WeatherPrefs(this)
     val saving = getSystemService(PowerManager::class.java).isPowerSaveMode
     if (!prefs.on || saving || !weatherInstalled()) return stopWeather()
     val life = lifetime.token()
+    val turn = ++Shows.asked
     Thread {
-            val now = applicationContext.readWeather()
+            val now = applicationContext.readWeather()?.takeIf { it.known } ?: return@Thread
+            val fx = dev.vulcanlauncher.model.fxFor(now.code, now.day)
+            if (fx.isEmpty()) return@Thread // nothing to draw: the picture isn't worth reading
             val picture = applicationContext.weatherPicture()
             runOnUiThread {
-                if (!life() || !resumed || now == null || !now.known) return@runOnUiThread
+                if (!life() || !resumed || turn != Shows.asked) return@runOnUiThread
                 weatherView()?.picture = picture
                 weatherView()?.blow(now.wind, now.windFrom)
-                weatherView()?.play(dev.vulcanlauncher.model.fxFor(now.code, now.day), prefs)
+                weatherView()?.play(fx, prefs)
             }
         }
         .start()
 }
 
 fun MainActivity.stopWeather() {
+    Shows.asked++
     weatherView()?.stop()
 }
 
 fun phaseNow() = phaseOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
 
-/** Home's pages moved to [position]; the weather layer is a direct child of the root. */
-fun MainActivity.weatherScrolled(position: Float) {
+/** The screen was touched: the weather goes, also one still on its way. Its layer is a direct child of the root. */
+fun MainActivity.touchWeather() {
+    Shows.asked++
     val parent = root as? ViewGroup ?: return
-    for (i in parent.childCount - 1 downTo 0) (parent.getChildAt(i) as? WeatherView)?.let { return it.scrolled(position) }
+    for (i in parent.childCount - 1 downTo 0) (parent.getChildAt(i) as? WeatherView)?.let { return it.fade() }
 }
 
 const val WEATHER_TAG = "weather"

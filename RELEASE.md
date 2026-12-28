@@ -1,26 +1,11 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.6
+### Что нового в 0.37.3.7
 
-**Новое**
-
-- Резервные копии раз в день, неделю или месяц и кнопка «Сделать копию сейчас».
-- Если в папке уже есть старые копии, можно выбрать, какую восстановить.
-- Кнопка «Отменить» после перемещения виджета или изменения его размера.
-- Поиск по настройкам находит все разделы и пункты меню.
-
-**Улучшено**
-
-- Настройки стали короче, лишние пункты убраны.
-- Стекло: сначала общие параметры, отдельные элементы на своём листе.
-- На маленьком виджете при изменении размера берётся ближайшая к пальцу ручка.
-
-**Исправлено**
-
-- На раскрытом Fold сетка могла удваивать число столбцов.
-- После восстановления из копии могли пропасть виджеты внутреннего экрана.
-- Запись копий в папку теперь проверяется, повреждённые копии не перезаписываются без спроса.
-- Обои могли встать не на тот экран, если сложить телефон во время установки.
+- Погода на рабочем столе плавно исчезает, как только вы коснулись экрана.
+- Настройка погоды «Реакция на свайп» убрана.
+- На странице погоды видно, что её отключило энергосбережение.
+- Резервные копии: копия, из которой нельзя восстановить стол, больше не вытесняет исправную.
 
 ### Установка
 
@@ -30,4 +15,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.6: fixes for the unfolded grid and for restoring its widgets, a choice of backup copies, undo for widget changes, a settings search that finds every row. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.7: the weather on the home screen fades as soon as you touch it. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

@@ -978,7 +978,6 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
             R.string.weather_on to R.string.weather_on_info,
             R.string.weather_when to 0,
             R.string.weather_mode to 0,
-            R.string.weather_swipe to R.string.weather_swipe_info,
             R.string.weather_intensity to 0,
             R.string.weather_time to 0,
             R.string.weather_effects to 0,

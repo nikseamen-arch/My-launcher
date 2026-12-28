@@ -101,10 +101,10 @@ import dev.vulcanlauncher.home.showUndo
 import dev.vulcanlauncher.home.showWelcome
 import dev.vulcanlauncher.home.stopWeather
 import dev.vulcanlauncher.home.takeCloseContract
+import dev.vulcanlauncher.home.touchWeather
 import dev.vulcanlauncher.home.unlockWeather
 import dev.vulcanlauncher.home.wallpaperOffset
 import dev.vulcanlauncher.home.wallpaperStep
-import dev.vulcanlauncher.home.weatherScrolled
 import dev.vulcanlauncher.home.weatherView
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
@@ -1042,7 +1042,6 @@ class MainActivity : VulcanActivity() {
                         indicator.position = it
                         wallpaperScroll(it)
                         clockPage(it)
-                        weatherScrolled(it)
                     }
                 }
                 snapTo(startPage, animate = false)
@@ -1632,7 +1631,10 @@ class MainActivity : VulcanActivity() {
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         // Before lastDown moves: a new DOWN must drop a pending drag measured from the old one.
         drag.onTouch(ev)
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) lastDown.set(ev.x, ev.y)
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            lastDown.set(ev.x, ev.y)
+            if (viewsReady) touchWeather()
+        }
         return super.dispatchTouchEvent(ev)
     }
 

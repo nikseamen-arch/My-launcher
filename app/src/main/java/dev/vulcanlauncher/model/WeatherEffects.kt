@@ -113,6 +113,15 @@ fun fxAlpha(elapsed: Long, show: Long): Float {
     return rise * left * left * (3 - 2 * left)
 }
 
+/** How long the weather takes to go once the screen is touched, in ms. */
+const val TOUCH_FADE = 600L
+
+/** Opacity [since] ms after a touch that found the weather at [from]: smoothly to nothing. */
+fun touchAlpha(from: Float, since: Long): Float {
+    val left = 1f - (since / TOUCH_FADE.toFloat()).coerceIn(0f, 1f)
+    return from * left * left * (3 - 2 * left)
+}
+
 /** The effects the user can turn off one by one. */
 val SWITCHABLE = listOf(Fx.RAIN, Fx.DROPS, Fx.SUN, Fx.SNOW, Fx.CLOUDS, Fx.FOG, Fx.STORM, Fx.NIGHT)
 

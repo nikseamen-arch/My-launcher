@@ -1596,7 +1596,7 @@
     <string name="weather_high">Strong</string>
     <string name="weather_time">How long to show</string>
     <string name="weather_seconds">%1$d s</string>
-    <string name="weather_always">Always</string>
+    <string name="weather_always">Until you touch the screen</string>
     <string name="weather_eco">Economy mode</string>
     <string name="weather_eco_info">Fewer particles and frames, 8 seconds at most</string>
     <string name="weather_try">Preview</string>
@@ -1611,6 +1611,7 @@
     <string name="weather_fx_night">Night</string>
     <string name="weather_city">Weather: %1$s</string>
     <string name="weather_old_app">Update the clock app to 3.78 or later.</string>
+    <string name="weather_saving">Power saving is on: no weather on the home screen</string>
     <string name="weather_no_data">No fresh weather yet. Open the clock app to update it.</string>
     <string name="weather_picture">Weather on your wallpaper</string>
     <string name="weather_pic_off">Off</string>
@@ -1643,8 +1644,6 @@
     <string name="weather_realistic">Realistic</string>
     <string name="weather_cinematic">Cinematic</string>
     <string name="weather_minimal">Minimal</string>
-    <string name="weather_swipe">React to swipes</string>
-    <string name="weather_swipe_info">Drops and snow move as you turn pages</string>
     <string name="weather_phase">Time of day in preview</string>
     <string name="weather_morning">Morning</string>
     <string name="weather_day">Day</string>

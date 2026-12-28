@@ -127,13 +127,15 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
     Thread {
             val now = applicationContext.readWeather()
             runOnUiThread {
-                state.text =
+                val words =
                     when {
                         now == null -> getString(R.string.weather_old_app)
                         !now.known -> getString(R.string.weather_no_data)
                         else -> getString(R.string.weather_city, now.city) + " · " +
                                 getString(R.string.weather_wind_now, now.wind.roundToInt())
                     }
+                val saving = getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+                state.text = if (saving) words + "\n" + getString(R.string.weather_saving) else words
             }
         }
         .start()
@@ -220,7 +222,6 @@ fun SettingsActivity.weatherPage(list: LinearLayout) {
                 prefs.mode = Mode.entries[it]
                 refresh()
             },
-            toggle(R.string.weather_swipe, R.string.weather_swipe_info, prefs.swipe) { prefs.swipe = it },
             wrappingChipsRow(
                 getString(R.string.weather_intensity),
                 listOf(R.string.weather_low, R.string.weather_medium, R.string.weather_high).map(::getString),

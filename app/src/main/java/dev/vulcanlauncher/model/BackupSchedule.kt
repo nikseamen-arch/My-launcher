@@ -89,6 +89,9 @@ fun foreignBackups(there: List<FolderBackup>, inside: List<String>): List<Folder
     return there.filter { it.text.isNotBlank() && (!isBackup(it.text) || backupIdentity(it.text) !in known) }
 }
 
+/** Those of [found] that home can be restored from; any other would only push out one that is good. */
+fun restorable(found: List<FolderBackup>) = found.filter { it.holds != null }
+
 /**
  * The copies kept once [found] of a folder are taken in: the newest of [inside], then the found ones, then the older
  * ones inside while there is room. Both newest first.

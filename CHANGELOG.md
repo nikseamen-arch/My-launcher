@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.7 (50)
+
+Not checked on a device.
+
+- Weather on home: any touch makes it fade at once, in 0.6 s, whatever "How long to show" says, and a show still loading doesn't come after the touch. "Always" is now "Until you touch the screen".
+- Weather: "React to swipes" is gone; it only answered to turning home's own pages. The wind stays. The wallpaper is no longer read when there is no weather to show. The weather page says when power saving keeps it off.
+- Backups: a copy that home can't be restored from no longer takes the place of a good one when a folder is taken in; a copy that still waits for its place isn't written over.
+- Wi-Fi: when two warnings come at once, the second shows after the first is closed.
+
 ## 0.37.3.6 (49)
 
 Accepted by the owner, 2026-12-28: the search, moving a widget and undoing it, the icons and the unfolded grid are checked on a Fold.

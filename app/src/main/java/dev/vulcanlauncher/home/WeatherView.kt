@@ -24,6 +24,8 @@ import dev.vulcanlauncher.model.Fx
 import dev.vulcanlauncher.model.Mode
 import dev.vulcanlauncher.model.Phase
 import dev.vulcanlauncher.model.fxAlpha
+import dev.vulcanlauncher.model.touchAlpha
+import dev.vulcanlauncher.model.TOUCH_FADE
 import dev.vulcanlauncher.model.gradeFor
 import dev.vulcanlauncher.model.lightGain
 import dev.vulcanlauncher.model.scene
@@ -33,7 +35,6 @@ import dev.vulcanlauncher.model.without
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
@@ -201,10 +202,9 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
 
     private var mode = Mode.REALISTIC
     private var phase = Phase.DAY
-    private var reacts = false
-    private var push = 0f
-    private var glide = 0f
-    private var page = Float.NaN
+    /** When the screen was touched (0: not in this show), and how strong the weather was then. */
+    private var touched = 0L
+    private var touchedAt = 0f
     private val dust = ArrayList<P>()
     private var tint: Shader? = null
     private var vignette: Shader? = null
@@ -214,7 +214,6 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
 
     fun play(weather: Set<Fx>, prefs: WeatherPrefs) {
         val seconds = if (prefs.eco) min(prefs.seconds.takeIf { it > 0 } ?: 8, 8) else prefs.seconds
-        reacts = prefs.swipe && !prefs.eco
         hidden = prefs.off
         graded = prefs.grade
         adapts = prefs.light
@@ -229,8 +228,7 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
         if (grade == 0 && weather.all { it in hidden }) return stop()
         this.mode = mode
         this.phase = phase
-        push = 0f
-        glide = 0f
+        touched = 0L
         val style = when (mode) {
             Mode.REALISTIC -> 1f
             Mode.CINEMATIC -> 1.3f
@@ -249,17 +247,16 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
         invalidate()
     }
 
-    /** The pages are at [position]: particles are carried the way the screen is swiped. */
-    fun scrolled(position: Float) {
-        val moved = position - page
-        page = position
-        // Not a number at first; a long jump is a page set, not a swipe.
-        if (!reacts || visibility != VISIBLE || !(abs(moved) < 0.5f)) return
-        push = (push - moved * width * 7).coerceIn(-1100 * dp, 1100 * dp)
+    /** The screen was touched: what plays goes at once, but smoothly; touches after that change nothing. */
+    fun fade() {
+        if (visibility != VISIBLE || touched != 0L) return
+        touched = SystemClock.uptimeMillis()
+        touchedAt = alpha
     }
 
     fun stop() {
         visibility = GONE
+        touched = 0L
         fx = emptySet()
         grade = 0
         sense()
@@ -360,7 +357,7 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
     private fun dust(canvas: Canvas, dt: Float) {
         for (p in dust) {
             p.y -= 7 * p.z * dp * dt
-            p.x += (sin(t * 0.6f + p.phase) * 10 * dp + push * 0.4f) * dt
+            p.x += sin(t * 0.6f + p.phase) * 10 * dp * dt
             if (p.y < 0) p.y = height.toFloat()
             wrap(p, 0f)
             fill(white(0.2f + 0.35f * abs(sin(t * 0.9f + p.phase)), 0xFFE9BE))
@@ -513,7 +510,7 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
     override fun onDraw(canvas: Canvas) {
         if ((fx.isEmpty() && grade == 0) || width == 0) return
         val now = SystemClock.uptimeMillis()
-        if (show > 0 && now - started >= show) {
+        if (show > 0 && now - started >= show || touched != 0L && now - touched >= TOUCH_FADE) {
             stop()
             return
         }
@@ -523,10 +520,9 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
         t += dt
         gust = 1f + 0.35f * strength * sin(t * 0.7f) * sin(t * 1.9f)
         gain += (target - gain) * min(1f, dt * 2)
-        alpha = fxAlpha(now - started, show) * gain
-        push *= exp(-4 * dt)
-        glide += push * dt * 0.12f
-        glide *= exp(-2 * dt)
+        val shown = fxAlpha(now - started, show) * gain
+        // Never brighter for the touch, though the weather was still coming up.
+        alpha = if (touched == 0L) shown else min(shown, touchAlpha(touchedAt, now - touched))
         if (paintPicture) picture?.let { paint.alpha = 255; canvas.drawBitmap(it.bitmap, place, paint) }
         if (grade != 0) {
             fill(grade)
@@ -540,8 +536,6 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
             fill(white(veil, 0xB4BCC8))
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         }
-        canvas.save()
-        canvas.translate(glide, 0f)
         if (Fx.MOON in fx) wash(canvas, moonlight)
         if (Fx.NIGHT in fx) night(canvas)
         if (Fx.SUN in fx) sun(canvas)
@@ -551,7 +545,6 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
             val pulse = 0.22f + 0.14f * sin(t * 1.4f)
             stamp(canvas, soft, width * 0.86f, height * 0.08f, 34 * dp, 34 * dp, pulse)
         }
-        canvas.restore()
         if (Fx.DUST in fx) dust(canvas, dt)
         if (Fx.CLOUDS in fx) clouds(canvas, dt)
         if (Fx.FOG in fx || Fx.MIST in fx) fog(canvas, dt)
@@ -579,7 +572,7 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
         for (p in rain) {
             val v = (900 * p.z + 300) * dp * (1 + 0.35f * strength)
             p.y += v * dt
-            p.x += (v * lean + push * 0.7f) * dt
+            p.x += v * lean * dt
             if (p.y > height) {
                 p.y = r(-80f, 0f) * dp
                 p.x = r(0f, width.toFloat())
@@ -635,11 +628,6 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
         val it = drops.iterator()
         while (it.hasNext()) {
             val p = it.next()
-            // A swipe shakes them: they slide with it, and the heavier ones start to run.
-            if (abs(push) > 60 * dp) {
-                p.x += push * dt * min(1f, p.z / (10 * dp)) * 0.45f
-                if (p.v == 0f && p.z > 3 * dp && mode != Mode.MINIMAL && Random.nextFloat() < dt * 2) p.v = r(40f, 90f) * dp
-            }
             if (p.v == 0f && p.z > 6 * dp && mode != Mode.MINIMAL && Random.nextFloat() < dt * 0.25f) p.v = r(30f, 90f) * dp
             if (p.v > 0) {
                 p.v += 60 * dp * dt
@@ -790,7 +778,6 @@ class WeatherView(context: Context) : View(context), SensorEventListener {
             p.y += (16 + 60 * p.z) * dp * dt
             p.x += sin(t * 0.8f + p.phase) * 18 * p.z * dp * dt
             p.x += slant * gust * strength * 260 * (0.3f + p.z) * dp * dt
-            p.x += push * (0.3f + p.z) * dt
             wrap(p, 16 * dp)
             if (p.y > height + 16 * dp) {
                 p.y = -16 * dp
