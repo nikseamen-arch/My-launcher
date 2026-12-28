@@ -435,12 +435,13 @@ class WallpaperActivity : VulcanActivity() {
         val (c, s) = crop to saturation
         val (w, h) = picture.width to picture.height
         Thread {
-                val done = runCatching { setWallpaper(bitmap, from, spots, c, s, w, h) }
+                val done = runCatching { setWallpaper(bitmap, from, spots, c, s, w, h) { onInnerScreen() == screen } }
                 done.exceptionOrNull()?.let { android.util.Log.w("Vulcan", "wallpaper not set", it) }
                 runOnUiThread {
                     busy = false
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (done.isFailure) return@runOnUiThread toast(R.string.wallpaper_failed)
+                    if (done.getOrNull() == false) return@runOnUiThread toast(R.string.wallpaper_folded)
                     placed += screen
                     // Only one screen, or both are done.
                     if (!foldable(this) || placed.size == 2) {

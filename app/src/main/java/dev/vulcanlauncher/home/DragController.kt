@@ -27,6 +27,7 @@ import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.PageLayout
 import dev.vulcanlauncher.model.MAX_PAGES
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.PageBox
@@ -206,6 +207,7 @@ class DragController(private val a: MainActivity) {
         dragStart = null
         dragMoved = false
         dropped = false
+        before = a.pageLayout
         dragFrom = (payload as? Item)?.page?.takeIf { !isDock(it) }
         (dropBar.getChildAt(0) as TextView).text =
             a.getString(if (payload is Item || payload is FolderChild) R.string.remove else R.string.cancel)
@@ -674,6 +676,9 @@ class DragController(private val a: MainActivity) {
             } else {
                 if (!rendered) a.render()
                 settleDragPages()
+                val was = before
+                if (rendered && was != null && payload is Item && (payload.isWidget || payload.isClock))
+                    a.showChangeUndo(R.string.widget_moved, was)
             }
         }
     }
@@ -866,6 +871,8 @@ class DragController(private val a: MainActivity) {
     private var dragPage: CellLayout? = null
     private var dragFrom: Int? = null
     private var dropped = false
+    /** Home as the drag found it, to undo a widget's move. */
+    private var before: PageLayout? = null
 
     /**
      * As Launcher3: while dragging, an empty page waits after the last one (up to the Pages setting's 9), unless the

@@ -1055,17 +1055,27 @@ const val FOLLOWS_PHONE = "followsPhone"
 
 /**
  * Dropped settings and the one value each now has, whatever is stored or comes with an old backup: home has no search
- * bar, the drawer closes behind what it opened, and a tap opens a folder.
+ * bar, the drawer closes behind what it opened, a tap opens a folder; the rest keep the value of a new install.
  */
-val FIXED_SETTINGS = mapOf("searchBar" to "off", "closeAfterLaunch" to "on", "folderSwipe" to "off")
+val FIXED_SETTINGS =
+    mapOf(
+        "searchBar" to "off",
+        "closeAfterLaunch" to "on",
+        "folderSwipe" to "off",
+        "legacyIcons" to "off",
+        "reshape" to "unthemed",
+        "longMenu" to "search",
+        "dockInfinite" to "off",
+        "launchAnim" to "zoom",
+    )
 
 /**
- * Kept, stored and restored, but not offered on screen: the owner's trim of rarely meaningful settings.
+ * Not offered on screen: the fixed ones, and the half-step grid, which stays as stored because the places of what is on
+ * home are counted in it.
  */
 val HIDDEN_SETTINGS =
-    setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite", "launchAnim") +
-        FIXED_SETTINGS.keys +
-        setOf("searchStyle", "searchIcons", "searchColor", "searchBar+searchStyle+searchIcons+searchColor")
+    FIXED_SETTINGS.keys +
+        setOf("subgrid", "searchStyle", "searchIcons", "searchColor", "searchBar+searchStyle+searchIcons+searchColor")
 
 /** O(1) lookup of [LOOKS] by setting key, avoiding a linear scan on every setting read. */
 internal val LOOKS_BY_KEY: Map<String, Choice> = LOOKS.associateBy { it.key }
@@ -1362,7 +1372,7 @@ class Looks(context: Context) {
     }
 
     val cols
-        get() = int("cols").let { if (inner) innerCols(it) else it }
+        get() = shownCols(inner, int("cols"))
 
     val rows
         get() = int("rows")

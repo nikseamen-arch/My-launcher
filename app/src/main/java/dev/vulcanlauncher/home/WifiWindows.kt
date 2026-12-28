@@ -283,25 +283,42 @@ fun MainActivity.showWifiApp(app: WifiApp, openTraffic: () -> Unit, closed: () -
         putInt("uid", app.uid)
         putString("pkg", app.pkg)
     }
+    // Asks while the window is on screen: not with another app over home, or the screen off.
     val ticker =
-        object : Runnable {
-            override fun run() {
-                if (!w.open) return
-                val again = this
+        object : View(this) {
+            private val tick = Runnable { ask() }
+            private var asking = false
+
+            private fun ask() {
+                if (asking || !w.open) return
+                asking = true
                 wifiIo.execute {
                     val answer = parseWifiApp(askJson(pkg, "app", extras))
                     runOnUiThread {
+                        asking = false
                         if (!w.open) return@runOnUiThread
                         answered = true
                         live = answer
                         answer?.fw?.let { fw = it }
                         render()
-                        w.column.postDelayed(again, EVERY_MS)
+                        removeCallbacks(tick)
+                        if (windowVisibility == VISIBLE) postDelayed(tick, EVERY_MS)
                     }
                 }
             }
+
+            override fun onWindowVisibilityChanged(visibility: Int) {
+                super.onWindowVisibilityChanged(visibility)
+                removeCallbacks(tick)
+                if (visibility == VISIBLE) ask()
+            }
+
+            override fun onDetachedFromWindow() {
+                removeCallbacks(tick)
+                super.onDetachedFromWindow()
+            }
         }
-    ticker.run()
+    w.column.addView(ticker, 0, 0)
 }
 
 /** Only the cut off applications, to let them back without looking for each in the list. */

@@ -1420,11 +1420,24 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="backup_made_no_folder">Im Launcher gespeichert, aber nicht im Ordner</string>
     <string name="backup_folder_by_hand">Nur von Hand, mit der Taste oben.</string>
     <string name="backup_found_title">In diesem Ordner sind schon Kopien</string>
-    <string name="backup_found_message">Die letzte: %1$s.\n\nStartbildschirm daraus wiederherstellen? Bis du wählst, ändert sich im Ordner nichts.</string>
-    <string name="backup_found_message_undated">Startbildschirm daraus wiederherstellen? Bis du wählst, ändert sich im Ordner nichts.</string>
-    <string name="backup_found_restore">Startbildschirm wiederherstellen</string>
+    <string name="backup_found_message">Welche wiederherstellen? Bis du wählst, ändert sich im Ordner nichts.</string>
+    <string name="backup_found_restore">Gewählte wiederherstellen</string>
     <string name="backup_found_keep">Jetzigen Startbildschirm behalten</string>
     <string name="backup_found_keep_info">Eine neue Kopie kommt an die erste Stelle, die zwei letzten alten bleiben dahinter</string>
     <string name="backup_found_other">Anderen Ordner wählen</string>
     <string name="about_text">Keine Werbung, keine Analyse, kein Tracking. Das Netz nutzt nur die KI, wenn du es willst: zum Sortieren der smarten Ordner und um ein Objekt auf dem Hintergrund zu finden.\n\nBasiert auf Vulcan Launcher © Krishnanunni R, MIT-Lizenz.</string>
+    <string name="backup_found_message_bad">Daraus lässt sich der Startbildschirm nicht wiederherstellen. Bis du wählst, ändert sich im Ordner nichts.</string>
+    <string name="backup_found_newest">Neueste</string>
+    <string name="backup_found_previous">Vorherige</string>
+    <string name="backup_found_oldest">Älteste</string>
+    <string name="backup_found_damaged">Beschädigt, nicht wiederherstellbar</string>
+    <string name="widget_resized">Widget-Größe geändert</string>
+    <string name="widget_moved">Widget verschoben</string>
+    <string name="undo_too_late">Der Startbildschirm hat sich geändert, Rückgängig ist nicht mehr möglich</string>
+    <string name="wallpaper_folded">Der Bildschirm hat gewechselt, während das Bild gesetzt wurde. Setze es noch einmal</string>
+    <string name="wifi_answer_failed">WiFi Traffic hat nicht geantwortet. Versuche es dort</string>
+    <string name="glass_own_title">Einzeln für Elemente</string>
+    <string name="glass_own_none">Alle wie das gemeinsame Glas</string>
+    <string name="glass_own_some">Eigene Werte: %1$s</string>
+    <string name="glass_back">‹ Zum gemeinsamen Glas</string>
 </resources>

@@ -1427,10 +1427,23 @@
     <string name="backup_made_no_folder">ランチャー内には保存しましたが、フォルダには保存できませんでした</string>
     <string name="backup_folder_by_hand">上のボタンで手動でのみ保存します。</string>
     <string name="backup_found_title">このフォルダにはすでにコピーがあります</string>
-    <string name="backup_found_message">最新: %1$s\n\nこのコピーからホーム画面を復元しますか？選択するまでフォルダの内容は変わりません。</string>
-    <string name="backup_found_message_undated">このコピーからホーム画面を復元しますか？選択するまでフォルダの内容は変わりません。</string>
-    <string name="backup_found_restore">ホーム画面を復元</string>
+    <string name="backup_found_message">どれを復元しますか？選択するまでフォルダの内容は変わりません。</string>
+    <string name="backup_found_restore">選択したコピーを復元</string>
     <string name="backup_found_keep">今のホーム画面を使う</string>
     <string name="backup_found_keep_info">新しいコピーが先頭になり、古いコピーのうち新しい2件が残ります</string>
     <string name="backup_found_other">別のフォルダを選択</string>
+    <string name="backup_found_message_bad">これらからホーム画面を復元することはできません。選択するまでフォルダの内容は変わりません。</string>
+    <string name="backup_found_newest">最新</string>
+    <string name="backup_found_previous">1つ前</string>
+    <string name="backup_found_oldest">最も古い</string>
+    <string name="backup_found_damaged">破損しているため復元できません</string>
+    <string name="widget_resized">ウィジェットのサイズを変更しました</string>
+    <string name="widget_moved">ウィジェットを移動しました</string>
+    <string name="undo_too_late">ホーム画面が変わったため元に戻せません</string>
+    <string name="wallpaper_folded">画像の設定中に画面が切り替わりました。もう一度設定してください</string>
+    <string name="wifi_answer_failed">WiFi Trafficが応答しませんでした。アプリで試してください</string>
+    <string name="glass_own_title">要素ごとに設定</string>
+    <string name="glass_own_none">すべて共通のガラスと同じ</string>
+    <string name="glass_own_some">個別の設定: %1$s</string>
+    <string name="glass_back">‹ 共通のガラスに戻る</string>
 </resources>

@@ -703,10 +703,40 @@ class Store(private val context: Context) {
     }
 
     init {
+        finishBackups()
         recoverBlankStore()
         adoptLaunches()
         adoptPages()
     }
+
+    /**
+     * Takes in the backup a [replace] wrote but couldn't put in its slot (or the app was killed before it did): it is
+     * the only copy of the setup that was replaced.
+     */
+    private fun finishBackups(): Unit =
+        synchronized(SAVED_LOCK) {
+            val left = File(autoBackups[0].path + ".tmp")
+            if (!left.exists()) return@synchronized
+            runCatching {
+                    val text = left.readText()
+                    // Cut short while it was written: what it copied is still what is stored.
+                    if (isBackup(text)) {
+                        val old =
+                            // fallback: a backup that can't be read takes no slot
+                            autoBackups
+                                .mapNotNull { f -> runCatching { f.readText() to f.lastModified() }.getOrNull() }
+                                .toMap()
+                        val date = left.lastModified()
+                        placeAutoBackup(
+                            stageBackups(rotatedBackups(text, old.keys.toList(), autoBackups.size)) {
+                                if (it == text) date else old[it]
+                            },
+                        )
+                    }
+                    autoBackups.forEach { File(it.path + ".tmp").delete() }
+                }
+                .onFailure { android.util.Log.w("Vulcan", "backup: still not in its slot", it) }
+        }
 
     /**
      * If `layout.xml` was discarded by Android (truncated/corrupt) while automatic backups survive on disk, restore the
@@ -909,6 +939,7 @@ class Store(private val context: Context) {
      */
     private fun stageAutoBackup(): List<Pair<File, File>>? {
         if (!layoutReadable) return null
+        finishBackups() // its temp files are written over below
         val newestFile = autoBackups[0]
         val old =
             // fallback: a backup that can't be read takes no slot; the rotation writes over it
@@ -935,13 +966,16 @@ class Store(private val context: Context) {
         // All written whole and synced before any replaces a file: a write cut short (a full disk) must not stand as a
         // backup or lose one. A kept backup keeps its date: the list in Settings tells them apart by it.
         val moves = autoBackups.take(texts.size).map { File(it.path + ".tmp") to it }
+        val written = ArrayList<File>()
         try {
             texts.zip(moves).forEach { (text, m) ->
-                m.first.writeSynced(text)
+                // fallback: a temp file that can't be read is written again
+                val there = m.first.exists() && runCatching { m.first.readText() }.getOrNull() == text
+                if (!there) m.first.also(written::add).writeSynced(text)
                 dateOf(text)?.let(m.first::setLastModified)
             }
         } catch (e: Exception) {
-            moves.forEach { it.first.delete() }
+            written.forEach { it.delete() }
             throw IllegalStateException(context.getString(R.string.auto_backup_not_saved), e)
         }
         return moves
@@ -950,7 +984,10 @@ class Store(private val context: Context) {
     /** Moves backups written by [stageAutoBackup] into their slots, oldest first: slot 0 is replaced last. */
     private fun placeAutoBackup(moves: List<Pair<File, File>>) =
         try {
-            moves.asReversed().forEach { (tmp, f) -> tmp.moveTo(f) }
+            // Not [moveTo], which deletes what it can't move: [finishBackups] tries again with it.
+            moves.asReversed().forEach { (tmp, f) ->
+                if (!tmp.renameTo(f)) throw java.io.IOException("can't replace ${f.name}")
+            }
         } catch (e: Exception) {
             throw IllegalStateException(context.getString(R.string.auto_backup_not_saved), e)
         }
@@ -959,19 +996,22 @@ class Store(private val context: Context) {
      * A change that replaces the setup (a restore, an import, a reset), as one edit committed to disk: what it replaces
      * is written as an automatic backup first, and that backup takes its slot only once the change is committed. When
      * the backup can't be written, throws and changes nothing, unless [backupRequired] is false: then it goes on, and
-     * why is the second value (also when the backup couldn't take its slot after the commit).
+     * why is the second value (also when the backup couldn't take its slot after the commit: its file then stays for
+     * [finishBackups]).
      */
     fun <T> replace(backupRequired: Boolean = true, change: SavedEdit.() -> T): Pair<T, Throwable?> =
         synchronized(SAVED_LOCK) {
             val staged = runCatching { stageAutoBackup() }
             if (backupRequired) staged.getOrThrow()
             val moves = staged.getOrNull().orEmpty()
-            try {
-                val result = edit(sync = true, change)
-                result to (staged.exceptionOrNull() ?: runCatching { placeAutoBackup(moves) }.exceptionOrNull())
-            } finally {
-                moves.forEach { it.first.delete() }
-            }
+            val result =
+                try {
+                    edit(sync = true, change)
+                } catch (e: Throwable) {
+                    moves.forEach { it.first.delete() }
+                    throw e
+                }
+            result to (staged.exceptionOrNull() ?: runCatching { placeAutoBackup(moves) }.exceptionOrNull())
         }
 
     // Lenient: a restored or hand-edited value of the wrong type reads as empty instead of crashing home on every
@@ -1020,8 +1060,9 @@ class Store(private val context: Context) {
     }
 
     /**
-     * The backups in [tree] that hold a setup this launcher has no copy of, newest first: left by an install before
-     * this one, or by another phone. [copyAutoBackupsToFolder] would write over them. Throws when it can't be read.
+     * The files in [tree] that [copyAutoBackupsToFolder] would write over and shouldn't unasked, newest first: backups
+     * of a setup this launcher has no copy of (an install before this one, another phone) and damaged ones
+     * ([foreignBackups]). Throws when the folder can't be read.
      */
     fun foreignBackupsIn(tree: android.net.Uri): List<FolderBackup> {
         val cr = context.contentResolver
@@ -1039,11 +1080,12 @@ class Store(private val context: Context) {
             while (c.moveToNext()) there[c.getString(0)] = c.getString(1) to (if (c.isNull(2)) 0L else c.getLong(2))
         }
         val found =
-            autoBackups.mapNotNull { there[it.name] }.map { (id, at) ->
+            autoBackups.mapIndexedNotNull { slot, f -> there[f.name]?.let { slot to it } }.map { (slot, file) ->
+                val (id, at) = file
                 val doc = DocumentsContract.buildDocumentUriUsingTree(tree, id)
                 val stream = cr.openInputStream(doc) ?: throw java.io.IOException("Could not open backup")
                 val text = stream.use { it.readAtMost(MAX_BACKUP_BYTES, context.getString(R.string.backup_too_large)) }
-                FolderBackup(text.decodeToString(), at)
+                FolderBackup(text.decodeToString(), at, slot)
             }
         // fallback: a backup inside that can't be read counts as missing, so the folder's is asked about
         val inside =
@@ -1051,16 +1093,17 @@ class Store(private val context: Context) {
         return foreignBackups(found, inside)
     }
 
-    /** Keeps [found] (newest first) behind the newest backup, in place of the older ones here. */
+    /** Keeps the backups among [found] behind the newest one here, ahead of the older ones ([adoptedBackups]). */
     fun adoptBackups(found: List<FolderBackup>) =
         synchronized(SAVED_LOCK) {
-            val first = autoBackups[0]
-            // fallback: without a newest backup, the found ones take every slot
-            val front = runCatching { first.readText() to first.lastModified() }.getOrNull()
-            val dates = found.filter { it.at > 0 }.associate { it.text to it.at } + listOfNotNull(front)
-            val texts = found.map { it.text }
-            val kept =
-                front?.let { rotatedBackups(it.first, texts, autoBackups.size) } ?: texts.take(autoBackups.size)
+            val whole = found.filter { isBackup(it.text) }
+            if (whole.isEmpty()) return@synchronized
+            finishBackups()
+            val inside =
+                // fallback: a backup that can't be read takes no slot
+                autoBackups.mapNotNull { f -> runCatching { f.readText() to f.lastModified() }.getOrNull() }.toMap()
+            val dates = whole.filter { it.at > 0 }.associate { it.text to it.at } + inside
+            val kept = adoptedBackups(inside.keys.toList(), whole.map { it.text }, autoBackups.size)
             val moves = stageBackups(kept, dates::get)
             try {
                 placeAutoBackup(moves)
@@ -1071,7 +1114,13 @@ class Store(private val context: Context) {
         }
 
     /** Deletes the automatic backups inside the launcher; the files in [backupFolder] are the user's and stay. */
-    fun deleteAutoBackups() = synchronized(SAVED_LOCK) { autoBackups.forEach { it.delete() } }
+    fun deleteAutoBackups() =
+        synchronized(SAVED_LOCK) {
+            autoBackups.forEach {
+                it.delete()
+                File(it.path + ".tmp").delete()
+            }
+        }
 
     /** The folder (a document tree the user picked) the automatic backups are also written to, or null (#256). */
     val backupFolder: String?
@@ -1120,8 +1169,8 @@ class Store(private val context: Context) {
     /**
      * Writes the automatic backups into [backupFolder] too, under their own names, when its copies are the older: the
      * phone's file backup or a sync app then takes them off the device, where a reset or a lost phone can't reach.
-     * Gives how many it wrote (0: no folder, nothing newer, no backup yet, or [autoBackupsOn] off and not [byHand]), or
-     * null when the folder couldn't be written (it is gone, or its access was taken back); the next call tries again.
+     * Gives how many the folder now holds (0: no folder, nothing newer unless [byHand], no backup yet, or
+     * [autoBackupsOn] off and not [byHand]), or null when the folder couldn't be written (it is gone, or its access was taken back); the next call tries again.
      * The backups are read under the saved-state lock and written to the folder outside it, so its I/O never holds up an
      * edit.
      */
@@ -1132,13 +1181,20 @@ class Store(private val context: Context) {
                 synchronized(SAVED_LOCK) {
                     val folder = backupFolder?.takeIf { copiesToFolder(byHand, autoBackupsOn) } ?: return 0
                     val files = autoBackups.filter { it.exists() }
-                    if (files.isEmpty() || backupFolderSaved >= files[0].lastModified()) return 0
+                    if (files.isEmpty()) return 0
+                    // Asked for by hand, the folder is looked at whatever its date: a file there may be gone.
+                    if (!byHand && backupFolderSaved >= files[0].lastModified()) return 0
                     folder to files.map { it.name to it.readBytes() }
                 }
             val tree = android.net.Uri.parse(folder)
             val cr = context.contentResolver
             // ponytail: each copy is written in place, so a write cut short leaves that one damaged until the next
-            // run (the copies inside Vulcan stay whole). Upgrade to write-then-rename if a folder app is seen to do it.
+            // run (the copies inside Vulcan stay whole); one that is there already isn't written again, and each is
+            // read back. Upgrade to write-then-rename if a folder app is seen to do it.
+            fun read(doc: android.net.Uri): ByteArray =
+                (cr.openInputStream(doc) ?: throw java.io.IOException("Could not read back")).use {
+                    it.readAtMost(MAX_BACKUP_BYTES, "too large")
+                }
             val ok = runCatching {
                 val dir = DocumentsContract.getTreeDocumentId(tree)
                 val there = HashMap<String, String>() // name to document ID
@@ -1155,8 +1211,11 @@ class Store(private val context: Context) {
                     ?.use { c -> while (c.moveToNext()) there[c.getString(0)] = c.getString(1) }
                 // Oldest first, as the rotation: the newest copy is the last one replaced.
                 for ((name, bytes) in copies.asReversed()) {
+                    val old = there[name]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) }
+                    // fallback: a file that can't be read is written over
+                    if (old != null && runCatching { read(old).contentEquals(bytes) }.getOrDefault(false)) continue
                     val doc =
-                        there[name]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) }
+                        old
                             ?: DocumentsContract.createDocument(
                                 cr,
                                 DocumentsContract.buildDocumentUriUsingTree(tree, dir),
@@ -1167,9 +1226,8 @@ class Store(private val context: Context) {
                     (cr.openOutputStream(doc, "wt") ?: throw java.io.IOException("Could not open $name")).use {
                         it.write(bytes)
                     }
-                    // A folder app that took the write and kept nothing (#167): not a backup.
-                    if (cr.openFileDescriptor(doc, "r")?.use { it.statSize } == 0L)
-                        throw java.io.IOException("$name is empty")
+                    // A folder app that took the write and kept nothing (#167), or a part of it: not a backup.
+                    if (!read(doc).contentEquals(bytes)) throw java.io.IOException("$name is not whole")
                 }
             }
                 .onFailure { android.util.Log.w("Vulcan", "backup folder: not saved", it) }
@@ -1395,11 +1453,15 @@ fun SavedEdit.restore(
     if (whole) clearKeeping(Store.FILES + "usage", KEPT_ON_RESTORE)
     var homeIds = emptySet<Int>()
     files["layout"]?.let { l ->
-        val items = restoredWidgets(itemsFromJson(l.getValue("items")), provider, canAdd)
-        homeIds = items.flatMap { it.widgetIds }.toSet()
+        // The unfolded screen's home too.
+        val homes =
+            listOf("items", "innerItems").filter { it in l }.associateWith {
+                restoredWidgets(itemsFromJson(l.getValue(it)), provider, canAdd)
+            }
+        homeIds = homes.values.flatten().flatMap { it.widgetIds }.toSet()
         file("layout").apply {
             l.forEach { (k, v) -> putString(k, v) }
-            putString("items", itemsToJson(items))
+            homes.forEach { (k, items) -> putString(k, itemsToJson(items)) }
         }
     }
     files["looks"]?.forEach { (k, v) ->

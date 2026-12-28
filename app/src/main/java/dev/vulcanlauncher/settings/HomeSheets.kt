@@ -42,6 +42,7 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.dockBg
 import dev.vulcanlauncher.model.dockPaddingOf
 import dev.vulcanlauncher.model.paddingOf
+import dev.vulcanlauncher.model.shownCols
 import dev.vulcanlauncher.model.togglesDock
 import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.blend
@@ -120,7 +121,10 @@ fun SettingsActivity.homeGridPaddingRow(): View {
     val subChoice = choiceOf("subgrid")!!
     val padChoice = choiceOf("pageMargin")!!
 
-    val curCols = looks.cols
+    // As stored: the unfolded screen shows twice as many, and saving those would double them again.
+    val storedCols = looks.int("cols")
+    fun onScreen(stored: Int) = shownCols(looks.inner, stored)
+    val curCols = onScreen(storedCols)
     val curRows = looks.rows
     val curSub = looks.on("subgrid")
     val (curPx, curPt, curPb) = paddingOf(looks[padChoice])
@@ -197,7 +201,7 @@ fun SettingsActivity.homeGridPaddingRow(): View {
         }
 
     return thumbRow(getString(R.string.sheet_grid_padding), summary, thumb) {
-        var cols = curCols
+        var cols = storedCols
         var rows = curRows
         var subgrid = curSub
         var px = curPx
@@ -208,7 +212,7 @@ fun SettingsActivity.homeGridPaddingRow(): View {
         val preview =
             GridPaddingPreview(
                     this,
-                    cols,
+                    curCols,
                     rows,
                     subgrid,
                     looks.dockCols,
@@ -249,13 +253,13 @@ fun SettingsActivity.homeGridPaddingRow(): View {
                     listOf(
                         sheetSlider(
                             getString(colsChoice.title),
-                            cols.toString(),
+                            onScreen(cols).toString(),
                             colsChoice.values.size - 1,
                             colsChoice.values.indexOf(cols.toString()).coerceAtLeast(0),
                         ) { i, valView ->
                             cols = colsChoice.values[i].toInt()
-                            valView.text = choiceName(colsChoice, i)
-                            preview.setGrid(cols, rows, subgrid)
+                            valView.text = onScreen(cols).toString()
+                            preview.setGrid(onScreen(cols), rows, subgrid)
                         },
                         sheetSlider(
                             getString(rowsChoice.title),
@@ -265,7 +269,7 @@ fun SettingsActivity.homeGridPaddingRow(): View {
                         ) { i, valView ->
                             rows = rowsChoice.values[i].toInt()
                             valView.text = choiceName(rowsChoice, i)
-                            preview.setGrid(cols, rows, subgrid)
+                            preview.setGrid(onScreen(cols), rows, subgrid)
                         },
                     ),
                 )

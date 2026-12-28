@@ -484,7 +484,7 @@ class MainActivity : VulcanActivity() {
     val chrome = HomeChrome(this)
     val nowAhead = NowAhead(this)
     val glance = Glance(this)
-    private val wifiWarnings = WifiWarnings(this)
+    val wifiWarnings = WifiWarnings(this)
     val badges = Badges(this)
     /** Notifications come in bursts (a busy chat): the glance line and the Now page follow once the burst settles. */
     private var notifyQueued = false

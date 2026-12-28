@@ -37,15 +37,61 @@ enum class BackupMade {
 /** Whether a copy goes to the folder too: one made [byHand] always does, one by the schedule only with it [on]. */
 fun copiesToFolder(byHand: Boolean, on: Boolean) = byHand || on
 
-/** One of the launcher's backups found in a folder: its [text] and when the file was written (ms, 0 unknown). */
-class FolderBackup(val text: String, val at: Long)
+/**
+ * One of the launcher's files found in a folder: its [text], when it was written (ms, 0 unknown) and its place among
+ * the copies ([slot], 0 the newest).
+ */
+class FolderBackup(val text: String, val at: Long, val slot: Int = 0) {
+    /** What is in it, or null when home can't be restored from it: the file is damaged. */
+    val holds: BackupHolds? by lazy { backupHolds(text) }
+}
+
+/** The folded home a backup holds: enough to tell one copy from another. [first]: the page that opens, and the dock. */
+class BackupHolds(
+    val pages: Int,
+    val icons: Int,
+    val widgets: Int,
+    val cols: Int,
+    val rows: Int,
+    val first: List<Item>,
+)
+
+/** What backup [text] holds, or null when it has no home that can be restored. */
+fun backupHolds(text: String): BackupHolds? = runCatching {
+    val files = decodeBackup(text).value?.first ?: return null
+    val layout = files["layout"] ?: return null
+    val items = itemsFromJson(layout.getValue("items"))
+    val sub = layout["sub"]?.toIntOrNull() ?: 1
+    fun size(key: String) = choiceOf(key)!!.intOf(files["looks"]?.get(key)) * sub
+    val page = layout["defaultPage"]?.toIntOrNull() ?: 0
+    val (widgets, icons) = items.partition { it.isWidget || it.isWidgetSlot || it.isClock }
+    BackupHolds(
+        layout["pages"]?.toIntOrNull() ?: 1,
+        icons.size,
+        widgets.size,
+        size("cols"),
+        size("rows"),
+        items.filter { it.page == page || isDock(it.page) },
+    )
+}
+    .getOrNull()
 
 /** Whether [text] is one of this launcher's backups; anything else in a file of that name is nothing to keep. */
 fun isBackup(text: String) = runCatching { JSONObject(text).optString("format").startsWith("vulcan-backup") }
     .getOrDefault(false)
 
-/** The backups in [there] that hold a setup none of [inside] does: writing over them would lose it. */
+/**
+ * What in [there] must not be written over unasked: backups of a setup none of [inside] holds, and files that hold
+ * something but no longer read as a backup.
+ */
 fun foreignBackups(there: List<FolderBackup>, inside: List<String>): List<FolderBackup> {
     val known = inside.map(::backupIdentity).toSet()
-    return there.filter { isBackup(it.text) && backupIdentity(it.text) !in known }
+    return there.filter { it.text.isNotBlank() && (!isBackup(it.text) || backupIdentity(it.text) !in known) }
 }
+
+/**
+ * The copies kept once [found] of a folder are taken in: the newest of [inside], then the found ones, then the older
+ * ones inside while there is room. Both newest first.
+ */
+fun adoptedBackups(inside: List<String>, found: List<String>, slots: Int): List<String> =
+    (inside.take(1) + found + inside.drop(1)).distinctBy(::backupIdentity).take(slots)

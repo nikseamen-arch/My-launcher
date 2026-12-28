@@ -1834,10 +1834,23 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="backup_made_no_folder">Внутри лаунчера сохранено, в папку не удалось</string>
     <string name="backup_folder_by_hand">Только вручную, кнопкой выше.</string>
     <string name="backup_found_title">В папке уже есть копии</string>
-    <string name="backup_found_message">Последняя: %1$s.\n\nВосстановить рабочий стол из неё? Пока вы не выберете, в папке ничего не изменится.</string>
-    <string name="backup_found_message_undated">Восстановить рабочий стол из неё? Пока вы не выберете, в папке ничего не изменится.</string>
-    <string name="backup_found_restore">Восстановить стол</string>
+    <string name="backup_found_message">Какую восстановить? Пока вы не выберете, в папке ничего не изменится.</string>
+    <string name="backup_found_restore">Восстановить выбранную</string>
     <string name="backup_found_keep">Оставить нынешний стол</string>
     <string name="backup_found_keep_info">Новая копия встанет первой, две последние старые останутся за ней</string>
     <string name="backup_found_other">Выбрать другую папку</string>
+    <string name="backup_found_message_bad">Восстановить стол из них нельзя. Пока вы не выберете, в папке ничего не изменится.</string>
+    <string name="backup_found_newest">Свежая</string>
+    <string name="backup_found_previous">Предыдущая</string>
+    <string name="backup_found_oldest">Самая старая</string>
+    <string name="backup_found_damaged">Повреждена, восстановить нельзя</string>
+    <string name="widget_resized">Размер виджета изменён</string>
+    <string name="widget_moved">Виджет перемещён</string>
+    <string name="undo_too_late">Стол уже изменился, отменить нельзя</string>
+    <string name="wallpaper_folded">Экран сменился, пока ставилась картинка. Поставьте её ещё раз</string>
+    <string name="wifi_answer_failed">WiFi Traffic не ответил. Попробуйте в самой программе</string>
+    <string name="glass_own_title">Отдельно для элементов</string>
+    <string name="glass_own_none">Все как в общих настройках</string>
+    <string name="glass_own_some">Свои параметры: %1$s</string>
+    <string name="glass_back">‹ К общим настройкам</string>
 </resources>

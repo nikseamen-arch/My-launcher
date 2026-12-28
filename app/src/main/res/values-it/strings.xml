@@ -1427,11 +1427,24 @@
     <string name="backup_made_no_folder">Salvata nel launcher, ma non nella cartella</string>
     <string name="backup_folder_by_hand">Solo a mano, con il pulsante qui sopra.</string>
     <string name="backup_found_title">La cartella contiene già delle copie</string>
-    <string name="backup_found_message">L’ultima: %1$s.\n\nRipristinare la schermata Home da questa? Nella cartella non cambia nulla finché non scegli.</string>
-    <string name="backup_found_message_undated">Ripristinare la schermata Home da questa? Nella cartella non cambia nulla finché non scegli.</string>
-    <string name="backup_found_restore">Ripristina la schermata Home</string>
+    <string name="backup_found_message">Quale ripristinare? Nella cartella non cambia nulla finché non scegli.</string>
+    <string name="backup_found_restore">Ripristina quella scelta</string>
     <string name="backup_found_keep">Tieni la schermata attuale</string>
     <string name="backup_found_keep_info">Una nuova copia va al primo posto, le due ultime vecchie restano dietro</string>
     <string name="backup_found_other">Scegli un’altra cartella</string>
     <string name="about_text">Niente pubblicità, analisi o tracciamento. La rete è usata solo dall’IA, quando lo chiedi: per ordinare le cartelle smart e trovare un oggetto sullo sfondo.\n\nBasato su Vulcan Launcher © Krishnanunni R, licenza MIT.</string>
+    <string name="backup_found_message_bad">Non è possibile ripristinare la schermata Home da queste. Nella cartella non cambia nulla finché non scegli.</string>
+    <string name="backup_found_newest">La più recente</string>
+    <string name="backup_found_previous">Precedente</string>
+    <string name="backup_found_oldest">La più vecchia</string>
+    <string name="backup_found_damaged">Danneggiata, non ripristinabile</string>
+    <string name="widget_resized">Dimensione del widget modificata</string>
+    <string name="widget_moved">Widget spostato</string>
+    <string name="undo_too_late">La schermata Home è cambiata, non si può più annullare</string>
+    <string name="wallpaper_folded">Lo schermo è cambiato mentre l’immagine veniva impostata. Impostala di nuovo</string>
+    <string name="wifi_answer_failed">WiFi Traffic non ha risposto. Riprova dall’app</string>
+    <string name="glass_own_title">Per singolo elemento</string>
+    <string name="glass_own_none">Tutti come il vetro comune</string>
+    <string name="glass_own_some">Impostazioni proprie: %1$s</string>
+    <string name="glass_back">‹ Al vetro comune</string>
 </resources>

@@ -1438,11 +1438,24 @@
     <string name="backup_made_no_folder">Guardada dentro del launcher, pero no en la carpeta</string>
     <string name="backup_folder_by_hand">Solo a mano, con el botón de arriba.</string>
     <string name="backup_found_title">La carpeta ya tiene copias</string>
-    <string name="backup_found_message">La última: %1$s.\n\n¿Restaurar la pantalla de inicio desde ella? Nada cambia en la carpeta hasta que elijas.</string>
-    <string name="backup_found_message_undated">¿Restaurar la pantalla de inicio desde ella? Nada cambia en la carpeta hasta que elijas.</string>
-    <string name="backup_found_restore">Restaurar la pantalla de inicio</string>
+    <string name="backup_found_message">¿Cuál restaurar? Nada cambia en la carpeta hasta que elijas.</string>
+    <string name="backup_found_restore">Restaurar la elegida</string>
     <string name="backup_found_keep">Conservar la pantalla actual</string>
     <string name="backup_found_keep_info">Una copia nueva pasa a ser la primera, las dos últimas antiguas quedan detrás</string>
     <string name="backup_found_other">Elegir otra carpeta</string>
     <string name="about_text">Sin anuncios, analíticas ni seguimiento. Solo la IA usa la red, cuando tú lo pides: para ordenar las carpetas inteligentes y encontrar un objeto en el fondo.\n\nBasado en Vulcan Launcher © Krishnanunni R, licencia MIT.</string>
+    <string name="backup_found_message_bad">No se puede restaurar la pantalla de inicio desde ellas. Nada cambia en la carpeta hasta que elijas.</string>
+    <string name="backup_found_newest">La más reciente</string>
+    <string name="backup_found_previous">Anterior</string>
+    <string name="backup_found_oldest">La más antigua</string>
+    <string name="backup_found_damaged">Dañada, no se puede restaurar</string>
+    <string name="widget_resized">Tamaño del widget cambiado</string>
+    <string name="widget_moved">Widget movido</string>
+    <string name="undo_too_late">La pantalla de inicio ha cambiado, ya no se puede deshacer</string>
+    <string name="wallpaper_folded">La pantalla cambió mientras se ponía la imagen. Ponla otra vez</string>
+    <string name="wifi_answer_failed">WiFi Traffic no respondió. Inténtalo allí</string>
+    <string name="glass_own_title">Por elemento</string>
+    <string name="glass_own_none">Todos como el cristal común</string>
+    <string name="glass_own_some">Ajustes propios: %1$s</string>
+    <string name="glass_back">‹ Al cristal común</string>
 </resources>

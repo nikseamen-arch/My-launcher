@@ -1,6 +1,7 @@
 package dev.vulcanlauncher.settings
 
 import android.app.AlertDialog
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -51,7 +52,6 @@ private fun themeValue(style: GlassStyle, key: String) =
 
 private val PART_NAMES =
     mapOf(
-        null to R.string.glass_part_all,
         "dock" to R.string.glass_part_dock,
         "news" to R.string.glass_part_news,
         "menu" to R.string.glass_part_menu,
@@ -71,7 +71,7 @@ fun SettingsActivity.glassRow(): View {
     return thumbRow(getString(c.title), themeName(c, looks[c]), sample) { showGlassSheet() }
 }
 
-/** The glass of the whole launcher, or ([part] set) of one element over it. */
+/** The glass of the whole launcher, or ([part] set) of one element over it, on a sheet of its own. */
 private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String? = null) {
     val theme = choiceOf("glassTheme")!!
     val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -85,10 +85,16 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
     }
     val parts = choiceOf("glassParts")!!
     fun own() = glassParts(looks.str("glassParts"))
-    if (GLASS_THEMES[looks[theme]] != null) {
-        // The news glass is also that of the Wi-Fi page and its windows: left out when neither app is there.
-        val shown = GLASS_PARTS.keys.filter { it != "news" || home.newsAvailable() || home.trafficPackage() != null }
-        val ids = listOf<String?>(null) + shown
+    // The news glass is also that of the Wi-Fi page and its windows: left out when neither app is there.
+    val ids = GLASS_PARTS.keys.filter { it != "news" || home.newsAvailable() || home.trafficPackage() != null }
+    if (part != null) {
+        body.addView(
+            text(getString(R.string.glass_back), 14f, m3.primary, medium = true).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = (44 * dp).toInt()
+                setOnClickListener { reopen(to = null) }
+            },
+        )
         body.addView(
             wrappingChipsRow(
                 getString(R.string.glass_part_title),
@@ -99,11 +105,6 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
             },
         )
     }
-    if (part == null) body.addView(
-        listItem(null, getString(R.string.wallpaper_saturation_title), getString(R.string.wallpaper_saturation_info)) {
-            chooseWallpaper()
-        },
-    )
     if (part == null) body.addView(
         visualCardGrid(
             theme.values.map { VisualCardItem(themeName(theme, it), GlassSwatch(GLASS_THEMES[it], dp)) },
@@ -164,6 +165,18 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
                 },
             )
         }
+        if (part == null) {
+            val set = ids.filter { id -> own().keys.any { it.startsWith("$id.") } }
+            val summary =
+                if (set.isEmpty()) getString(R.string.glass_own_none)
+                else getString(R.string.glass_own_some, set.joinToString { getString(PART_NAMES.getValue(it)) })
+            body.addView(
+                listItem(null, getString(R.string.glass_own_title), summary) {
+                    reopen(to = set.firstOrNull() ?: ids.first())
+                },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * dp).toInt() },
+            )
+        }
         body.addView(
             text(
                     getString(if (part == null) R.string.glass_reset else R.string.glass_part_reset),
@@ -185,5 +198,15 @@ private fun SettingsActivity.showGlassSheet(fade: Boolean = false, part: String?
             },
         )
     }
-    dialog = compositeSheet(R.string.sec_glass, body, staged = false)
+    if (part == null)
+        body.addView(
+            listItem(
+                null,
+                getString(R.string.wallpaper_saturation_title),
+                getString(R.string.wallpaper_saturation_info),
+            ) {
+                chooseWallpaper()
+            },
+        )
+    dialog = compositeSheet(if (part == null) R.string.sec_glass else R.string.glass_own_title, body, staged = false)
 }

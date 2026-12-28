@@ -1428,11 +1428,24 @@
     <string name="backup_made_no_folder">Salva dentro do launcher, mas não na pasta</string>
     <string name="backup_folder_by_hand">Só à mão, com o botão acima.</string>
     <string name="backup_found_title">A pasta já tem cópias</string>
-    <string name="backup_found_message">A última: %1$s.\n\nRestaurar a tela inicial a partir dela? Nada muda na pasta até você escolher.</string>
-    <string name="backup_found_message_undated">Restaurar a tela inicial a partir dela? Nada muda na pasta até você escolher.</string>
-    <string name="backup_found_restore">Restaurar a tela inicial</string>
+    <string name="backup_found_message">Qual restaurar? Nada muda na pasta até você escolher.</string>
+    <string name="backup_found_restore">Restaurar a escolhida</string>
     <string name="backup_found_keep">Manter a tela inicial atual</string>
     <string name="backup_found_keep_info">Uma cópia nova fica em primeiro, as duas últimas antigas ficam atrás</string>
     <string name="backup_found_other">Escolher outra pasta</string>
     <string name="about_text">Sem anúncios, análises ou rastreamento. Só a IA usa a rede, quando você pede: para organizar as pastas inteligentes e encontrar um objeto no papel de parede.\n\nBaseado no Vulcan Launcher © Krishnanunni R, licença MIT.</string>
+    <string name="backup_found_message_bad">Não é possível restaurar a tela inicial a partir delas. Nada muda na pasta até você escolher.</string>
+    <string name="backup_found_newest">Mais recente</string>
+    <string name="backup_found_previous">Anterior</string>
+    <string name="backup_found_oldest">Mais antiga</string>
+    <string name="backup_found_damaged">Danificada, não pode ser restaurada</string>
+    <string name="widget_resized">Tamanho do widget alterado</string>
+    <string name="widget_moved">Widget movido</string>
+    <string name="undo_too_late">A tela inicial já mudou, não dá para desfazer</string>
+    <string name="wallpaper_folded">A tela mudou enquanto a imagem era definida. Defina-a de novo</string>
+    <string name="wifi_answer_failed">O WiFi Traffic não respondeu. Tente no próprio app</string>
+    <string name="glass_own_title">Por elemento</string>
+    <string name="glass_own_none">Todos como o vidro comum</string>
+    <string name="glass_own_some">Ajustes próprios: %1$s</string>
+    <string name="glass_back">‹ Voltar ao vidro comum</string>
 </resources>

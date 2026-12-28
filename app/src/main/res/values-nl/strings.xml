@@ -1426,11 +1426,24 @@
     <string name="backup_made_no_folder">In de launcher bewaard, maar niet in de map</string>
     <string name="backup_folder_by_hand">Alleen met de hand, met de knop hierboven.</string>
     <string name="backup_found_title">Deze map heeft al kopieën</string>
-    <string name="backup_found_message">De laatste: %1$s.\n\nHet startscherm hieruit herstellen? Tot je kiest, verandert er niets in de map.</string>
-    <string name="backup_found_message_undated">Het startscherm hieruit herstellen? Tot je kiest, verandert er niets in de map.</string>
-    <string name="backup_found_restore">Startscherm herstellen</string>
+    <string name="backup_found_message">Welke herstellen? Tot je kiest, verandert er niets in de map.</string>
+    <string name="backup_found_restore">Gekozen kopie herstellen</string>
     <string name="backup_found_keep">Huidig startscherm houden</string>
     <string name="backup_found_keep_info">Een nieuwe kopie komt vooraan, de laatste twee oude blijven erachter</string>
     <string name="backup_found_other">Andere map kiezen</string>
     <string name="about_text">Geen advertenties, analyse of tracking. Alleen de AI gebruikt het netwerk, als jij erom vraagt: om slimme mappen te sorteren en een voorwerp op de achtergrond te vinden.\n\nGebaseerd op Vulcan Launcher © Krishnanunni R, MIT-licentie.</string>
+    <string name="backup_found_message_bad">Het startscherm kan hieruit niet worden hersteld. Tot je kiest, verandert er niets in de map.</string>
+    <string name="backup_found_newest">Nieuwste</string>
+    <string name="backup_found_previous">Vorige</string>
+    <string name="backup_found_oldest">Oudste</string>
+    <string name="backup_found_damaged">Beschadigd, niet te herstellen</string>
+    <string name="widget_resized">Widgetgrootte gewijzigd</string>
+    <string name="widget_moved">Widget verplaatst</string>
+    <string name="undo_too_late">Het startscherm is intussen veranderd, ongedaan maken kan niet meer</string>
+    <string name="wallpaper_folded">Het scherm wisselde terwijl de afbeelding werd ingesteld. Stel hem opnieuw in</string>
+    <string name="wifi_answer_failed">WiFi Traffic antwoordde niet. Probeer het daar</string>
+    <string name="glass_own_title">Apart per element</string>
+    <string name="glass_own_none">Alles zoals het gemeenschappelijke glas</string>
+    <string name="glass_own_some">Eigen instellingen: %1$s</string>
+    <string name="glass_back">‹ Naar het gemeenschappelijke glas</string>
 </resources>

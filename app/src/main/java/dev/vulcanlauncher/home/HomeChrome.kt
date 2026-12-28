@@ -262,6 +262,7 @@ class HomeChrome(private val a: MainActivity) {
                 ),
             )
 
+        a.wifiWarnings.homeChanged()
         if (state.reconciledHomeState != a.drag.homeState) a.drag.recoverToNormal()
         if (snapAnimations && state.reconciledHomeState == HomeState.NORMAL) a.drag.settleSpringIfNormal()
 

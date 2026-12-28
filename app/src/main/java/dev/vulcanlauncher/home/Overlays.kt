@@ -4,6 +4,7 @@ import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.PageLayout
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.ui.snackbar
 
@@ -154,5 +155,17 @@ fun MainActivity.showUndo(item: Item, finalize: () -> Unit) {
         } else {
             editItems { it += item }
         }
+    }
+}
+
+/** "[message] · Undo" after a widget was moved or resized: puts home back as it was [before]. */
+fun MainActivity.showChangeUndo(message: Int, before: PageLayout) {
+    val after = pageLayout
+    if (!looks.on("undoBar") || after == before) return
+    snackbar(getString(message)) {
+        // Something else changed home since (an app installed, the phone unfolded): that must not be undone with it.
+        if (pageLayout != after) return@snackbar toast(R.string.undo_too_late)
+        cutTouch()
+        editLayout { before }
     }
 }

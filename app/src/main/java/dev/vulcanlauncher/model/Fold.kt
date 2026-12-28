@@ -20,6 +20,9 @@ fun useInnerLayout(on: Boolean, foldable: Boolean, smallestWidthDp: Int) = on &&
 /** The unfolded grid is two folded ones side by side, so a widget keeps its size and the halves are equal. */
 fun innerCols(cols: Int) = cols * 2
 
+/** The columns a screen shows for the [stored] ones; a sheet shows these and saves the stored. */
+fun shownCols(inner: Boolean, stored: Int) = if (inner) innerCols(stored) else stored
+
 /** The folded screen's [items] as the unfolded one starts with them: in the same cells, on a grid twice as wide. */
 fun besideFolded(items: List<Item>): List<Item> = items.map { i ->
     i.copy(free = i.free?.let { it.copy(cols = innerCols(it.cols)) })

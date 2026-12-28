@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
 import dev.vulcanlauncher.MainActivity
+import dev.vulcanlauncher.R
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.isDock
@@ -25,6 +26,14 @@ fun clampResizeHandle(x: Float, y: Float, radius: Float, width: Float, height: F
     val cy = if (height >= 2f * radius) y.coerceIn(radius, height - radius) else height / 2f
     return cx to cy
 }
+
+/** Which of [handles] (by edge) is nearest to ([x], [y]), of those within [reach]: on a small widget several are. */
+fun nearestHandle(handles: List<Pair<Int, Pair<Float, Float>>>, x: Float, y: Float, reach: Float): Int? =
+    handles
+        .map { (e, p) -> e to hypot(x - p.first, y - p.second) }
+        .filter { it.second < reach }
+        .minByOrNull { it.second }
+        ?.first
 
 /**
  * Insets a resize frame rectangle only where an edge lies within [pad] of the view's boundary so strokes don't clip.
@@ -76,7 +85,11 @@ fun MainActivity.showResize(cell: CellLayout, item: Item, v: View, minW: Int, mi
         ) {
             val n = frame.result()
             val i = items.indexOf(item)
-            if (n != item && i >= 0) replace(i, n) else frame.restore() // the live preview, undone
+            if (n != item && i >= 0) {
+                val before = pageLayout
+                replace(i, n)
+                showChangeUndo(R.string.widget_resized, before)
+            } else frame.restore() // the live preview, undone
         },
     )
 }
@@ -93,11 +106,14 @@ class ResizeFrame(
     /** Whether (x, y), in this view, is on a resize handle. */
     fun onHandle(x: Float, y: Float): Boolean {
         val r = 10.5f * a.dp
-        return handles(rect()).any { (_, p) ->
-            val (hx, hy) = clampResizeHandle(p.first, p.second, r, width.toFloat(), height.toFloat())
-            hypot(x - hx, y - hy) < 32 * a.dp
-        }
+        return nearestHandle(places(r), x, y, 32 * a.dp) != null
     }
+
+    /** The handles as drawn, by edge. */
+    private fun places(r: Float) =
+        handles(rect()).map { (e, p) ->
+            e to clampResizeHandle(p.first, p.second, r, width.toFloat(), height.toFloat())
+        }
 
     fun rebind(v: View) {
         if (v !== widget) settleWidget()
@@ -114,6 +130,8 @@ class ResizeFrame(
 
     /** The widget as resized so far. */
     private var now = item
+    /** [now] when the finger came down: what a gesture the system takes away goes back to. */
+    private var start = item
     /** On home a widget takes the very size of the frame; in the dock, whole columns. */
     private val loose = !isDock(item.page)
     private var edge = -1
@@ -383,15 +401,8 @@ class ResizeFrame(
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 settling?.cancel()
-                val haloR = 10.5f * a.dp
-                edge =
-                    handles(rc)
-                        .firstOrNull { (_, p) ->
-                            val (hx, hy) =
-                                clampResizeHandle(p.first, p.second, haloR, width.toFloat(), height.toFloat())
-                            hypot(ev.x - hx, ev.y - hy) < 32 * a.dp
-                        }
-                        ?.first ?: -1
+                start = now
+                edge = nearestHandle(places(10.5f * a.dp), ev.x, ev.y, 32 * a.dp) ?: -1
                 if (edge >= 0)
                     grab =
                         when (side(edge)) {
@@ -409,6 +420,11 @@ class ResizeFrame(
                 }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                if (ev.actionMasked == MotionEvent.ACTION_CANCEL && now != start) {
+                    now = start
+                    settleWidget()
+                    widget.layoutParams = params(now)
+                }
                 edge = -1
                 release()
             }

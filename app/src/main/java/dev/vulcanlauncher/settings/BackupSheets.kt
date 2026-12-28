@@ -39,11 +39,13 @@ import dev.vulcanlauncher.home.backupIoWorker
 import dev.vulcanlauncher.home.launch
 import dev.vulcanlauncher.importer.importLaunchers
 import dev.vulcanlauncher.model.BackupEvery
+import dev.vulcanlauncher.model.BackupHolds
 import dev.vulcanlauncher.model.BackupMade
 import dev.vulcanlauncher.model.FolderBackup
 import dev.vulcanlauncher.model.Store
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
+import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.restoreBackup
 import dev.vulcanlauncher.toastRestored
@@ -360,7 +362,7 @@ private fun SettingsActivity.makeCopyNow() {
 internal fun SettingsActivity.folderPicked(uri: Uri) {
     val s = store
     backupIoWorker.execute {
-        val found = runCatching { s.foreignBackupsIn(uri) }
+        val found = runCatching { s.foreignBackupsIn(uri).onEach { it.holds } } // read here, not on the main thread
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             found
@@ -375,12 +377,17 @@ internal fun SettingsActivity.folderPicked(uri: Uri) {
 
 private fun SettingsActivity.useFolder(uri: Uri) {
     copyNow.result = null
-    runCatching { store.setBackupFolder(uri) }.onFailure { return toast(R.string.backup_folder_failed) }
-    refresh()
-    if (!store.autoBackupsOn) return // it waits for a copy by hand
     val s = store
-    // The copies go there now, so a folder that can't be written says so while the user is here.
     backupIoWorker.execute {
+        // Asks the folder's app, which may be slow to answer.
+        val taken = runCatching { s.setBackupFolder(uri) }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (taken.isFailure) toast(R.string.backup_folder_failed)
+            refresh()
+        }
+        if (taken.isFailure || !s.autoBackupsOn) return@execute // off: it waits for a copy by hand
+        // The copies go there now, so a folder that can't be written says so while the user is here.
         runCatching { if (!s.autoBackups[0].exists()) s.rotateAutoBackup() }
         val copied = s.copyAutoBackupsToFolder()
         runOnUiThread {
@@ -398,50 +405,173 @@ private fun SettingsActivity.useFolder(uri: Uri) {
     }
 }
 
+/** What to do with the copies [found] in a folder: restore the one chosen, or keep the current home. */
 private fun SettingsActivity.askAboutFolder(uri: Uri, found: List<FolderBackup>) {
     var dlg: AlertDialog? = null
-    fun button(label: Int, chosen: Boolean = false, run: () -> Unit) =
+    fun button(label: Int, bright: Boolean = false, run: () -> Unit) =
         cardButton(
             CardButton(getString(label)) {
                 dlg?.dismiss()
                 run()
             },
-            chosen,
+            bright,
             null,
             m3,
         )
     val gap = LinearLayout.LayoutParams(-1, -2).apply { topMargin = (8 * dp).toInt() }
+    var chosen = found.indexOfFirst { it.holds != null }
+    val whole = chosen >= 0
+    val copies = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    fun fill() {
+        copies.removeAllViews()
+        found.forEachIndexed { i, copy ->
+            copies.addView(
+                foundCopy(copy, i == chosen) {
+                    chosen = i
+                    fill()
+                },
+                LinearLayout.LayoutParams(gap),
+            )
+        }
+    }
+    fill()
     val body =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((24 * dp).toInt(), (8 * dp).toInt(), (24 * dp).toInt(), (20 * dp).toInt())
-            addView(
-                button(R.string.backup_found_restore, chosen = true) { restoreFromFolder(uri, found) },
-                LinearLayout.LayoutParams(gap),
-            )
+            setPadding((24 * dp).toInt(), (4 * dp).toInt(), (24 * dp).toInt(), (20 * dp).toInt())
+            addView(copies)
+            if (whole)
+                addView(
+                    button(R.string.backup_found_restore, bright = true) {
+                        // The chosen copy first: of what is kept behind the new one, it matters most.
+                        restoreFromFolder(uri, listOf(found[chosen]) + (found - found[chosen]))
+                    },
+                    LinearLayout.LayoutParams(gap),
+                )
             addView(
                 button(R.string.backup_found_keep) { keepWithFolder(uri, found) },
                 LinearLayout.LayoutParams(gap),
             )
-            addView(
-                text(getString(R.string.backup_found_keep_info), 13f, m3.onSurfaceVariant).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
-                },
-            )
+            if (whole)
+                addView(
+                    text(getString(R.string.backup_found_keep_info), 13f, m3.onSurfaceVariant).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+                    },
+                )
             addView(button(R.string.backup_found_other) { pickFolder() }, LinearLayout.LayoutParams(gap))
         }
-    val at = found[0].at
-    val message =
-        if (at > 0) getString(R.string.backup_found_message, whenSaved(at))
-        else getString(R.string.backup_found_message_undated)
     dlg =
         dialog()
             .setTitle(R.string.backup_found_title)
-            .setMessage(message)
+            .setMessage(if (whole) R.string.backup_found_message else R.string.backup_found_message_bad)
             .setView(android.widget.ScrollView(this).apply { addView(body) })
             .show()
 }
+
+private val FOUND_NAMES =
+    listOf(R.string.backup_found_newest, R.string.backup_found_previous, R.string.backup_found_oldest)
+
+/** One copy found in a folder: its home in small, its date and what is on it; a damaged one says so. */
+private fun SettingsActivity.foundCopy(copy: FolderBackup, chosen: Boolean, choose: () -> Unit): View {
+    val holds = copy.holds
+    val radius = 18 * dp
+    return LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        val face =
+            if (chosen) rounded(withAlpha(m3.primary, 0x24), radius, m3.primary, 1.5f * dp)
+            else rounded(m3.surfaceContainer, radius, m3.outlineVariant, dp)
+        setPadding((10 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
+        addView(
+            ImageView(context).apply { setImageDrawable(smallHome(holds)) },
+            LinearLayout.LayoutParams((50 * dp).toInt(), (70 * dp).toInt()),
+        )
+        addView(
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding((12 * dp).toInt(), 0, (8 * dp).toInt(), 0)
+                addView(text(getString(FOUND_NAMES[copy.slot.coerceIn(0, 2)]), 16f, m3.onSurface, medium = true))
+                if (copy.at > 0) addView(text(whenSaved(copy.at), 13f, m3.onSurfaceVariant))
+                val r = resources
+                val words =
+                    if (holds == null) getString(R.string.backup_found_damaged)
+                    else
+                        listOf(
+                                r.getQuantityString(R.plurals.review_pages, holds.pages, holds.pages),
+                                r.getQuantityString(R.plurals.review_icons, holds.icons, holds.icons),
+                                r.getQuantityString(R.plurals.review_widgets, holds.widgets, holds.widgets),
+                            )
+                            .joinToString(" · ")
+                addView(text(words, 13f, if (holds == null) m3.error else m3.onSurfaceVariant))
+            },
+            LinearLayout.LayoutParams(0, -2, 1f),
+        )
+        if (holds == null) {
+            background = face
+            return@apply
+        }
+        addView(
+            View(context).apply {
+                background =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setStroke(((if (chosen) 6 else 2) * dp).toInt(), if (chosen) m3.primary else m3.outline)
+                    }
+            },
+            LinearLayout.LayoutParams((20 * dp).toInt(), (20 * dp).toInt()),
+        )
+        background = pressable(face, radius, m3.onSurface)
+        isSelected = chosen
+        setOnClickListener { choose() }
+    }
+}
+
+/** The page [holds] opens on, drawn small: widgets as panes, icons as dots. Null: a damaged copy. */
+private fun SettingsActivity.smallHome(holds: BackupHolds?): Drawable =
+    canvasDrawable(50f, 70f) { c, w, h ->
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = if (holds == null) withAlpha(m3.error, 0x2E) else m3.well
+        c.drawRoundRect(RectF(0f, 0f, w, h), 9 * dp, 9 * dp, p)
+        if (holds == null) {
+            p.color = m3.error
+            p.textSize = 24 * dp
+            p.textAlign = Paint.Align.CENTER
+            c.drawText("!", w / 2, h / 2 + 9 * dp, p)
+            return@canvasDrawable
+        }
+        val pad = 4 * dp
+        val dock = 11 * dp
+        val cell = (w - 2 * pad) / holds.cols
+        val tall = (h - 2 * pad - dock) / holds.rows
+        val docked = holds.first.filter { it.page == -1 }
+        for (i in holds.first) if (!isDock(i.page)) {
+            val left = pad + i.x * cell
+            val top = pad + i.y * tall
+            if (i.isWidget || i.isWidgetSlot || i.isClock) {
+                p.color = withAlpha(m3.onSurface, 0x38)
+                val gap = 0.8f * dp
+                c.drawRoundRect(
+                    RectF(left + gap, top + gap, left + i.w * cell - gap, top + i.h * tall - gap),
+                    3 * dp,
+                    3 * dp,
+                    p,
+                )
+            } else {
+                p.color = m3.primary
+                val r = minOf(i.w * cell, i.h * tall) * 0.32f
+                c.drawCircle(left + i.w * cell / 2, top + i.h * tall / 2, r, p)
+            }
+        }
+        if (docked.isNotEmpty()) {
+            p.color = withAlpha(m3.onSurface, 0x24)
+            c.drawRoundRect(RectF(pad, h - pad - dock, w - pad, h - pad), 4 * dp, 4 * dp, p)
+            p.color = m3.primary
+            val step = (w - 2 * pad) / docked.size
+            docked.indices.forEach {
+                c.drawCircle(pad + step * (it + 0.5f), h - pad - dock / 2, minOf(step * 0.32f, dock * 0.28f), p)
+            }
+        }
+    }
 
 /** Makes [uri] the copies' folder with [found] kept behind the newest copy. False when it couldn't be written. */
 private fun takeFolder(s: Store, uri: Uri, found: List<FolderBackup>): Boolean =
@@ -458,15 +588,22 @@ private fun SettingsActivity.keepWithFolder(uri: Uri, found: List<FolderBackup>)
     val s = store
     backupIoWorker.execute {
         // The setup as it is now goes first; without it saved, nothing is touched.
-        val ok = runCatching { s.rotateAutoBackup() }.isSuccess && takeFolder(s, uri, found)
+        val saved = runCatching { s.rotateAutoBackup() }.getOrDefault(false)
+        val said =
+            when {
+                !saved -> R.string.auto_backup_not_saved
+                takeFolder(s, uri, found) -> R.string.backup_folder_saved
+                else -> R.string.backup_folder_failed
+            }
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            toast(if (ok) R.string.backup_folder_saved else R.string.backup_folder_failed)
+            toast(said)
             refresh()
         }
     }
 }
 
+/** Restores the first of [found]. */
 private fun SettingsActivity.restoreFromFolder(uri: Uri, found: List<FolderBackup>) {
     val h = MainActivity.running?.get()?.takeUnless { it.isDestroyed } ?: return finish()
     val s = store

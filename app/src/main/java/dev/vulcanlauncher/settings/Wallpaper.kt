@@ -70,12 +70,37 @@ fun Context.saturationOf(spot: WallpaperSpot): Int =
  * one's where the phone keeps one for both. Null: not set from here, or set before the spots.
  */
 private fun Context.shownSpot(): WallpaperSpot? {
-    val id = WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-    val inner = onInnerScreen()
-    return listOf(WallpaperSpot.of(false, inner), WallpaperSpot.of(false, !inner)).firstOrNull {
-        shownOn(it).exists() && wallpaperPrefs().getInt("id.${it.key}", -1) == id
+    val now = WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+    val here = WallpaperSpot.of(false, onInnerScreen())
+    val there = WallpaperSpot.of(false, !here.inner)
+    fun id(spot: WallpaperSpot) = if (shownOn(spot).exists()) wallpaperPrefs().getInt("id.${spot.key}", -1) else null
+    // Samsung's foldables keep a wallpaper for each screen, whatever number they give it.
+    val apart = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    return when (shownPhoto(id(here), id(there), now, apart)) {
+        Shown.HERE -> here
+        Shown.THERE -> there
+        Shown.NONE -> null
     }
 }
+
+enum class Shown {
+    HERE,
+    THERE,
+    NONE,
+}
+
+/**
+ * Whose photo a screen shows: [here] and [there] are the numbers of the wallpapers set from here on it and on the other
+ * screen (null: none), [now] the one Android gives. With the screens' wallpapers [apart], the other's number means that
+ * the number is common, not the picture: this screen's own photo still stands.
+ */
+fun shownPhoto(here: Int?, there: Int?, now: Int, apart: Boolean): Shown =
+    when {
+        here == now -> Shown.HERE
+        there != now -> Shown.NONE
+        here != null && apart -> Shown.HERE
+        else -> Shown.THERE
+    }
 
 /** The picture home shows, as set from here ([ownWallpaper]). */
 fun Context.wallpaperSource(): File = shownSpot()?.let(::shownOn) ?: oldPicture()
@@ -127,7 +152,10 @@ private fun Context.decode(uri: Uri): Bitmap {
 fun saturationFilter(percent: Int) =
     ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(percent / 100f) })
 
-/** Sets [photo], read from [file], on [spots] of the screen of [w]×[h] px that is open now. Off the main thread. */
+/**
+ * Sets [photo], read from [file], on [spots] of the screen of [w]×[h] px that is open now. Off the main thread. False,
+ * with nothing noted, when that screen is no longer the open one ([still]): the picture may be on neither or the other.
+ */
 fun Context.setWallpaper(
     photo: Bitmap,
     file: File,
@@ -136,7 +164,8 @@ fun Context.setWallpaper(
     saturation: Int,
     w: Int,
     h: Int,
-) {
+    still: () -> Boolean,
+): Boolean {
     val at = place(crop, photo.width, photo.height, w, h)
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val matrix = Matrix().apply {
@@ -148,7 +177,9 @@ fun Context.setWallpaper(
     val manager = WallpaperManager.getInstance(this)
     var which = 0
     for (spot in spots) which = which or if (spot.lock) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+    if (!still()) return false
     manager.setBitmap(out, null, true, which)
+    if (!still()) return false
     val prefs = wallpaperPrefs()
     for (spot in spots) {
         val kept = photoOf(spot)
@@ -165,4 +196,5 @@ fun Context.setWallpaper(
         }
         edit.apply()
     }
+    return true
 }

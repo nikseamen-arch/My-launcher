@@ -18,6 +18,9 @@ class FoldTest {
     fun theUnfoldedGridIsTwoFoldedOnes() {
         assertEquals(10, innerCols(5))
         assertEquals(16, innerCols(8))
+        // What the grid sheet shows on each screen for the number it saves.
+        assertEquals(10, shownCols(inner = true, stored = 5))
+        assertEquals(5, shownCols(inner = false, stored = 5))
     }
 
     @Test

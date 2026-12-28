@@ -1382,11 +1382,24 @@
     <string name="backup_made_no_folder">已保存在启动器内部，但未能保存到文件夹</string>
     <string name="backup_folder_by_hand">仅通过上方按钮手动保存。</string>
     <string name="backup_found_title">该文件夹中已有副本</string>
-    <string name="backup_found_message">最近一份：%1$s。\n\n要从中恢复主屏幕吗？在你选择之前，文件夹中的内容不会改变。</string>
-    <string name="backup_found_message_undated">要从中恢复主屏幕吗？在你选择之前，文件夹中的内容不会改变。</string>
-    <string name="backup_found_restore">恢复主屏幕</string>
+    <string name="backup_found_message">要恢复哪一份？在你选择之前，文件夹中的内容不会改变。</string>
+    <string name="backup_found_restore">恢复所选副本</string>
     <string name="backup_found_keep">保留当前主屏幕</string>
     <string name="backup_found_keep_info">新副本排在最前，最近的两份旧副本保留在其后</string>
     <string name="backup_found_other">选择其他文件夹</string>
     <string name="about_text">无广告、无分析、无跟踪。只有在你操作时，AI 才会使用网络：整理智能文件夹，以及在壁纸上查找物体。\n\n基于 Vulcan Launcher © Krishnanunni R，MIT 许可证。</string>
+    <string name="backup_found_message_bad">无法从中恢复主屏幕。在你选择之前，文件夹中的内容不会改变。</string>
+    <string name="backup_found_newest">最新</string>
+    <string name="backup_found_previous">上一份</string>
+    <string name="backup_found_oldest">最旧</string>
+    <string name="backup_found_damaged">已损坏，无法恢复</string>
+    <string name="widget_resized">小部件大小已更改</string>
+    <string name="widget_moved">小部件已移动</string>
+    <string name="undo_too_late">主屏幕已发生变化，无法撤销</string>
+    <string name="wallpaper_folded">设置图片时屏幕发生了切换，请重新设置</string>
+    <string name="wifi_answer_failed">WiFi Traffic 没有响应，请在该应用中重试</string>
+    <string name="glass_own_title">各元素单独设置</string>
+    <string name="glass_own_none">全部与通用玻璃相同</string>
+    <string name="glass_own_some">单独设置：%1$s</string>
+    <string name="glass_back">‹ 返回通用玻璃</string>
 </resources>

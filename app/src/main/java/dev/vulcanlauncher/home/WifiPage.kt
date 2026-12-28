@@ -862,7 +862,9 @@ fun MainActivity.buildWifiPage(): NowPanel {
                 object : Runnable {
                     override fun run() {
                         if (!alive()) return
-                        if (!windowOpen) load(android.os.SystemClock.elapsedRealtime() - lastFull >= FULL_MS)
+                        val full = android.os.SystemClock.elapsedRealtime() - lastFull >= FULL_MS
+                        // A day's or a week's amounts hardly change in between: only speeds are worth asking for.
+                        if (!windowOpen && (full || period() == "now" || latest == null)) load(full)
                         postDelayed(this, QUICK_MS)
                     }
                 }

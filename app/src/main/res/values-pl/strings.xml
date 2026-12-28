@@ -1518,11 +1518,24 @@
     <string name="backup_made_no_folder">Zapisano w launcherze, ale nie w folderze</string>
     <string name="backup_folder_by_hand">Tylko ręcznie, przyciskiem powyżej.</string>
     <string name="backup_found_title">W folderze są już kopie</string>
-    <string name="backup_found_message">Ostatnia: %1$s.\n\nPrzywrócić z niej ekran główny? Dopóki nie wybierzesz, w folderze nic się nie zmieni.</string>
-    <string name="backup_found_message_undated">Przywrócić z niej ekran główny? Dopóki nie wybierzesz, w folderze nic się nie zmieni.</string>
-    <string name="backup_found_restore">Przywróć ekran główny</string>
+    <string name="backup_found_message">Którą przywrócić? Dopóki nie wybierzesz, w folderze nic się nie zmieni.</string>
+    <string name="backup_found_restore">Przywróć wybraną</string>
     <string name="backup_found_keep">Zostaw obecny ekran główny</string>
     <string name="backup_found_keep_info">Nowa kopia będzie pierwsza, dwie ostatnie stare zostaną za nią</string>
     <string name="backup_found_other">Wybierz inny folder</string>
     <string name="about_text">Bez reklam, analityki i śledzenia. Z sieci korzysta tylko AI, na twoje polecenie: do sortowania inteligentnych folderów i znalezienia przedmiotu na tapecie.\n\nNa podstawie Vulcan Launcher © Krishnanunni R, licencja MIT.</string>
+    <string name="backup_found_message_bad">Nie można przywrócić z nich ekranu głównego. Dopóki nie wybierzesz, w folderze nic się nie zmieni.</string>
+    <string name="backup_found_newest">Najnowsza</string>
+    <string name="backup_found_previous">Poprzednia</string>
+    <string name="backup_found_oldest">Najstarsza</string>
+    <string name="backup_found_damaged">Uszkodzona, nie można przywrócić</string>
+    <string name="widget_resized">Zmieniono rozmiar widżetu</string>
+    <string name="widget_moved">Przeniesiono widżet</string>
+    <string name="undo_too_late">Ekran główny już się zmienił, nie można cofnąć</string>
+    <string name="wallpaper_folded">Ekran zmienił się podczas ustawiania obrazu. Ustaw go ponownie</string>
+    <string name="wifi_answer_failed">WiFi Traffic nie odpowiedział. Spróbuj w tej aplikacji</string>
+    <string name="glass_own_title">Osobno dla elementów</string>
+    <string name="glass_own_none">Wszystkie jak wspólne szkło</string>
+    <string name="glass_own_some">Własne ustawienia: %1$s</string>
+    <string name="glass_back">‹ Do wspólnego szkła</string>
 </resources>

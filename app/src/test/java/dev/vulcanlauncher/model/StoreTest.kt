@@ -734,6 +734,27 @@ class StoreTest {
         assertFalse(key in f["data"].map)
     }
 
+    /** Another install's widget IDs name nothing here, or another widget: on the unfolded screen's home too. */
+    @Test
+    fun aRestoreMendsTheWidgetsOfBothHomes() {
+        val f = FakeFiles()
+        val outer = Item(0, 0, 0, 2, 2, pkg = "p", cls = "W", widgetId = 5)
+        val stack =
+            Item(0, 4, 0, 2, 2, pkg = "p", cls = "W", widgetId = 6)
+                .copy(children = listOf(Item(0, 0, 0, pkg = "q", cls = "V", widgetId = 7)))
+        val app = Item(0, 0, 3, pkg = "a", cls = "A")
+        val layout = layoutFile(listOf(outer), 1, 1, 0) + asInner(layoutFile(listOf(stack, app), 1, 1, 0))
+        val files = mapOf("layout" to layout, "looks" to emptyMap(), "data" to emptyMap())
+        // 6 is a widget of another app here.
+        val providers = mapOf(6 to "x/Y")
+        editSaved(f::get, sync = true) { restore(files, true, providers::get) { true } }
+        fun home(key: String) = itemsFromJson(f["layout"].map[key] as String)
+        assertEquals(listOf(WIDGET_SLOT), home("items").map { it.action })
+        assertEquals(listOf(WIDGET_SLOT, ""), home("innerItems").map { it.action })
+        assertEquals(listOf("p/W", "q/V"), home("innerItems")[0].spots.map { "${it.pkg}/${it.cls}" })
+        assertEquals("1", f["layout"].map["innerPages"])
+    }
+
     @Test
     fun clearKeepingNotifiesRemovedModelKeysOnPreApi30() {
         val f = FakeFiles()

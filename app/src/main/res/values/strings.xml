@@ -1771,10 +1771,23 @@
     <string name="backup_made_no_folder">Saved inside the launcher, but not to the folder</string>
     <string name="backup_folder_by_hand">Only by hand, with the button above.</string>
     <string name="backup_found_title">This folder already has copies</string>
-    <string name="backup_found_message">The latest one: %1$s.\n\nRestore the home screen from it? Nothing in the folder changes until you choose.</string>
-    <string name="backup_found_message_undated">Restore the home screen from it? Nothing in the folder changes until you choose.</string>
-    <string name="backup_found_restore">Restore the home screen</string>
+    <string name="backup_found_message">Which one to restore? Nothing in the folder changes until you choose.</string>
+    <string name="backup_found_restore">Restore the chosen one</string>
     <string name="backup_found_keep">Keep the current home screen</string>
     <string name="backup_found_keep_info">A new copy goes first, the two latest old ones stay behind it</string>
     <string name="backup_found_other">Choose another folder</string>
+    <string name="backup_found_message_bad">Home can’t be restored from them. Nothing in the folder changes until you choose.</string>
+    <string name="backup_found_newest">Newest</string>
+    <string name="backup_found_previous">Previous</string>
+    <string name="backup_found_oldest">Oldest</string>
+    <string name="backup_found_damaged">Damaged, can’t be restored</string>
+    <string name="widget_resized">Widget resized</string>
+    <string name="widget_moved">Widget moved</string>
+    <string name="undo_too_late">Home has changed since, this can’t be undone</string>
+    <string name="wallpaper_folded">The screen changed while the picture was being set. Set it again</string>
+    <string name="wifi_answer_failed">WiFi Traffic didn’t answer. Try again there</string>
+    <string name="glass_own_title">Separate for elements</string>
+    <string name="glass_own_none">All as in the common glass</string>
+    <string name="glass_own_some">Own settings: %1$s</string>
+    <string name="glass_back">‹ Back to the common glass</string>
 </resources>

@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import dev.vulcanlauncher.MainActivity
+import dev.vulcanlauncher.R
 import dev.vulcanlauncher.ui.CardButton
 import dev.vulcanlauncher.ui.CardFrame
 import dev.vulcanlauncher.ui.wifiCard
@@ -21,14 +22,29 @@ import org.json.JSONObject
 class WifiWarnings(private val a: MainActivity) {
     private var pkg: String? = null
     private var watching = false
+    private val handler = Handler(Looper.getMainLooper())
     private val observer =
-        object : ContentObserver(Handler(Looper.getMainLooper())) {
+        object : ContentObserver(handler) {
             override fun onChange(selfChange: Boolean) = look()
         }
     /** Warnings already shown: one closed with Back isn't put up again. */
     private val shown = HashSet<String>()
 
     private var open: Pair<Overlay, String>? = null
+
+    /** A warning came while something was open over home: it is asked for again once that closes. */
+    private var late = false
+
+    private val busy
+        get() = a.overlay != null || a.overlays.menu != null || a.drawerOrNull?.visible == true
+
+    /** Something over home opened or closed. */
+    fun homeChanged() {
+        if (!late || busy) return
+        late = false
+        // Not at once: a panel often closes only for the next one to open.
+        handler.postDelayed({ if (a.resumed) look() }, 400)
+    }
 
     private fun events(p: String) = Uri.parse("content://$p.launcher/events")
 
@@ -69,7 +85,11 @@ class WifiWarnings(private val a: MainActivity) {
         val (old, id) = open ?: (null to "")
         if (old != null && old === a.overlays.menu && list.none { it.id == id }) a.overlays.close(old)
         // Not over something the owner is busy with.
-        if (!a.resumed || a.overlay != null || a.overlays.menu != null || a.drawerOrNull?.visible == true) return
+        if (!a.resumed) return // looked for again on return
+        if (busy) {
+            late = list.any { it.id !in shown }
+            return
+        }
         shown.retainAll(list.map { it.id }.toSet())
         val event = list.firstOrNull { it.id !in shown } ?: return
         shown += event.id
@@ -91,7 +111,11 @@ class WifiWarnings(private val a: MainActivity) {
                 putBoolean("yes", yes)
             }
         wifiIo.execute {
-            runCatching { a.contentResolver.call(Uri.parse("content://$p.launcher"), "eventAction", null, extras) }
+            val done =
+                runCatching { a.contentResolver.call(Uri.parse("content://$p.launcher"), "eventAction", null, extras) }
+                    .getOrNull()
+            // It says itself why it couldn't; nothing back means that it never got the answer.
+            if (done == null) a.runOnUiThread { if (!a.isDestroyed) a.toast(R.string.wifi_answer_failed) }
         }
     }
 

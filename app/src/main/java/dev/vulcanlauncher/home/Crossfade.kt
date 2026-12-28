@@ -13,12 +13,22 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.Drawable
 import android.view.View
 import dev.vulcanlauncher.model.Motion
+import kotlin.math.sqrt
 
-/** A picture of [v] as it looks now; null when it can't be drawn (no size yet, or a widget's hardware bitmap). */
+/** The most pixels a [snapshot] has: on an unfolded screen a whole page of widget would take 17 MB for a quick fade. */
+private const val MOST_PIXELS = 1_500_000f
+
+/** A picture of [v] as it looks now, a large one scaled down; null when it can't be drawn (no size yet, or a widget's hardware bitmap). */
 fun snapshot(v: View): Bitmap? {
     if (v.width <= 0 || v.height <= 0) return null
     return runCatching {
-            Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+            val by = minOf(1f, sqrt(MOST_PIXELS / v.width / v.height))
+            val (w, h) = maxOf(1, (v.width * by).toInt()) to maxOf(1, (v.height * by).toInt())
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                val canvas = Canvas(it)
+                if (by < 1f) canvas.scale(w / v.width.toFloat(), h / v.height.toFloat())
+                v.draw(canvas)
+            }
         }
         .getOrNull()
 }

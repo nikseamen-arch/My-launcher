@@ -1420,11 +1420,24 @@
     <string name="backup_made_no_folder">Enregistrée dans le launcher, mais pas dans le dossier</string>
     <string name="backup_folder_by_hand">À la main uniquement, avec le bouton ci-dessus.</string>
     <string name="backup_found_title">Ce dossier contient déjà des copies</string>
-    <string name="backup_found_message">La dernière : %1$s.\n\nRestaurer l’écran d’accueil à partir de celle-ci ? Rien ne change dans le dossier avant votre choix.</string>
-    <string name="backup_found_message_undated">Restaurer l’écran d’accueil à partir de celle-ci ? Rien ne change dans le dossier avant votre choix.</string>
-    <string name="backup_found_restore">Restaurer l’écran d’accueil</string>
+    <string name="backup_found_message">Laquelle restaurer ? Rien ne change dans le dossier avant votre choix.</string>
+    <string name="backup_found_restore">Restaurer la copie choisie</string>
     <string name="backup_found_keep">Garder l’écran d’accueil actuel</string>
     <string name="backup_found_keep_info">Une nouvelle copie passe en premier, les deux dernières anciennes restent derrière</string>
     <string name="backup_found_other">Choisir un autre dossier</string>
     <string name="about_text">Sans publicité, analyse ni suivi. Seule l’IA utilise le réseau, à votre demande : pour trier les dossiers intelligents et trouver un objet sur le fond d’écran.\n\nBasé sur Vulcan Launcher © Krishnanunni R, licence MIT.</string>
+    <string name="backup_found_message_bad">Impossible de restaurer l’écran d’accueil à partir de celles-ci. Rien ne change dans le dossier avant votre choix.</string>
+    <string name="backup_found_newest">La plus récente</string>
+    <string name="backup_found_previous">Précédente</string>
+    <string name="backup_found_oldest">La plus ancienne</string>
+    <string name="backup_found_damaged">Endommagée, restauration impossible</string>
+    <string name="widget_resized">Taille du widget modifiée</string>
+    <string name="widget_moved">Widget déplacé</string>
+    <string name="undo_too_late">L’écran d’accueil a changé depuis, annulation impossible</string>
+    <string name="wallpaper_folded">L’écran a changé pendant la mise en place de l’image. Réessayez</string>
+    <string name="wifi_answer_failed">WiFi Traffic n’a pas répondu. Réessayez dans l’application</string>
+    <string name="glass_own_title">Par élément</string>
+    <string name="glass_own_none">Tous comme le verre commun</string>
+    <string name="glass_own_some">Réglages propres : %1$s</string>
+    <string name="glass_back">‹ Retour au verre commun</string>
 </resources>

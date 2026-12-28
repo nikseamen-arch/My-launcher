@@ -4,6 +4,20 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.4 (47)
+
+Fixes from two code reviews. Not checked on a device.
+
+- Unfolded screen: "Grid & padding" no longer doubles the columns each time it is applied.
+- Restore: the widgets of the unfolded screen's home come back as spots to add again, as the folded one's do, instead of vanishing or turning into another widget.
+- Backup & restore: a folder with copies shows each of them (date, pages, icons, widgets, a small picture) and the chosen one is restored; a damaged file is shown and not written over unasked. Taking in the folder's copies no longer deletes the launcher's own older ones while there is room. If the current home can't be saved first, nothing changes. Each copy in the folder is read back after it is written, and one that is already there isn't written again.
+- Restore, import, reset: if the backup of what was replaced can't be put in its place, it is kept and put there later.
+- Wi-Fi: an app's window stops asking WiFi Traffic while it isn't on screen; the page asks less often for a day or a week; a warning that comes while something is open over home shows once it closes; an answer that didn't reach WiFi Traffic says so.
+- Wallpaper: folding the phone while a photo is being set no longer notes it for the wrong screen, and the launcher says to set it again. Weather no longer takes the other screen's photo on a Samsung foldable.
+- Widgets: the resize handle nearest to the finger is taken; a resize the system interrupts goes back; "Undo" after a widget is moved or resized.
+- Glass: the common settings come first, those of single elements are on a sheet of their own.
+- Older icon bitmaps, the icon reshape, the long Menu key, the dock's endless scroll and the app launch animation, long gone from Settings, now have the value of a new install, also with old backups.
+
 ## 0.37.3.3 (46)
 
 Not checked on a device.
