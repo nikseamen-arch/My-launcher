@@ -31,6 +31,7 @@ import dev.vulcanlauncher.home.folderLabelShadow
 import dev.vulcanlauncher.home.folderPreview
 import dev.vulcanlauncher.home.glassTint
 import dev.vulcanlauncher.home.launch
+import dev.vulcanlauncher.home.leads
 import dev.vulcanlauncher.home.openFolder
 import dev.vulcanlauncher.home.openFolderWindow
 import dev.vulcanlauncher.home.refreshOverlay
@@ -39,8 +40,10 @@ import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.ShapePlaceholderDrawable
 import dev.vulcanlauncher.icons.accessibleActions
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.ALL_HIDDEN
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
 import dev.vulcanlauncher.model.DrawerSort
 import dev.vulcanlauncher.model.DrawerStyle
@@ -48,6 +51,8 @@ import dev.vulcanlauncher.model.FolderPlace
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.LOOK
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.SORT_NAMES
 import dev.vulcanlauncher.model.Section
 import dev.vulcanlauncher.model.SortKey
@@ -86,25 +91,36 @@ import dev.vulcanlauncher.settings.drawerTabFill
 import dev.vulcanlauncher.settings.editAllTab
 import dev.vulcanlauncher.settings.editGroup
 import dev.vulcanlauncher.settings.hideAppsMenu
+import dev.vulcanlauncher.settings.newGroup
+import dev.vulcanlauncher.settings.offerNewAppFolder
 import dev.vulcanlauncher.settings.saveGroups
 import dev.vulcanlauncher.settings.withWorkSlot
 import dev.vulcanlauncher.showSettings
+import dev.vulcanlauncher.ui.attachImeBottomAnimation
 import dev.vulcanlauncher.ui.divider
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
+import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.holdBuzz
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.iconButton
+import dev.vulcanlauncher.ui.ink
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.snackbar
 import dev.vulcanlauncher.ui.symbol
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tick
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.tonalButton
+import dev.vulcanlauncher.ui.topCornerRadiusPx
 import dev.vulcanlauncher.ui.viewBlur
 import dev.vulcanlauncher.ui.well
+import dev.vulcanlauncher.ui.windowBlur
 import kotlin.math.abs
 
 internal data class TabChipBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
@@ -561,6 +577,11 @@ class Drawer(private val a: MainActivity) {
     internal val glass = style == DrawerStyle.GLASS
     /** Appliance housing: an opaque warm-grey body, a recessed search slot at the bottom and a letter index. */
     internal val housing = style == DrawerStyle.HOUSING
+    /** A glass theme's page: the wallpaper blurred under the theme's tint. The housing keeps its opaque sheet. */
+    internal val pageGlass = if (housing || ownBg != null) null else a.glassFor("drawer")
+    /** The title and the menu button, in a row over the search bar; only with a glass theme and the bar on top. */
+    private var header: View? = null
+    private var clearButton: View? = null
     /**
      * Our own letter index over the grid's end edge, as Nova's and Launcher3's: the grid keeps its full width, centred.
      * Android's fast scroller took taps on a 48 dp strip over the last column, visible or not, so the right edge of
@@ -581,16 +602,18 @@ class Drawer(private val a: MainActivity) {
     private val stackFromBottom = a.looks.str("fillFromBottom") == "on" && style != DrawerStyle.PAGES
     /** As Nova: the grid's height holds this many rows; the icons shrink to fit if they must. */
     private val rows = drawerGridRows(a.looks, screen)
-    /** A row's height, which neither the keyboard nor a search moves (DrawerCells.kt). */
-    private val cells = DrawerCells(style, rows)
+    /** A row's height, which neither the keyboard nor a search moves, and a column's width (DrawerCells.kt). */
+    private val cells = DrawerCells(style, rows, cols)
+    /** The least the list keeps at each side: the paged style's results none, as its pages have none. */
+    private val gridSide = if (style == DrawerStyle.PAGES) 0 else ((if (bottomBar) 12 else 8) * a.dp).toInt()
     /**
      * The cells' area (px) as last laid out, inside the grid's side padding: 0 high until measured, and in the list
      * style, whose rows wrap. Settings divides it by the columns and rows it's about to save, for its size hint.
      */
     val cellArea
-        get() = content.width - grid.paddingLeft - grid.paddingRight to rows * cells.rowHeight
+        get() = cols * cells.columnWidth to rows * cells.rowHeight
 
-    /** How much of the bottom inset is the keyboard's: see [applyInsets]. */
+    /** How much of [root]'s bottom padding is the keyboard's now, as it glides too: see [applyInsets]. */
     private var keyboard = 0
     private val index = LetterIndex()
     /** Search bar → Colour, when it sets one: the bar here wears it too, opacity and all, as the Now page's (#168). */
@@ -610,27 +633,26 @@ class Drawer(private val a: MainActivity) {
                 a,
                 0,
                 drawerPageIndicatorStyle(a.looks.str("indicator")),
-                m3.onSurface,
-                m3.signalInk,
+                pageGlass?.ink ?: m3.onSurface,
+                pageGlass?.ink ?: m3.signalInk,
                 shadow = false,
                 collapseWhenSingle = false,
             )
         else null
     private val search: EditText =
         EditText(a).apply {
-            hint = a.getString(R.string.search_apps)
+            hint = a.getString(if (pageGlass != null) R.string.search else R.string.search_apps)
             textSize = if (style == DrawerStyle.GLASS || style == DrawerStyle.HOUSING) 15f else 16f
             setSingleLine()
             setTextColor(barInk)
             setHintTextColor(barInk2)
             background = null
             setPadding(0, 0, 0, 0)
-            imeOptions =
-                android.view.inputmethod.EditorInfo.IME_ACTION_GO or
-                    android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             addTextChangedListener(
                 object : TextWatcher {
                     override fun afterTextChanged(s: Editable?) {
+                        clearButton?.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                         if (!clearing) refresh()
                     }
 
@@ -682,6 +704,24 @@ class Drawer(private val a: MainActivity) {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
         }
+    /** On the Work tab: work profile status and a quick pause/resume toggle. */
+    private val workBar =
+        LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+        }
+    /** Floating magnified letter indicator shown beside the letter index while scrubbing. */
+    private val letterBubble =
+        a.text("", 24f, m3.onPrimary, medium = true).apply {
+            gravity = Gravity.CENTER
+            background = a.rounded(m3.primary, 28 * a.dp)
+            elevation = 6 * a.dp
+            visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+    /** Previous async search results retained while the next keystroke's background query runs so hits don't flash. */
+    private var lastAsyncHits = emptyList<Entry>()
+    private var lastAsyncPeople = emptyList<Entry>()
     /** The locked Private tab: built only when a locked Private Space tab is opened. */
     private var privateLockedView: LinearLayout? = null
 
@@ -736,13 +776,9 @@ class Drawer(private val a: MainActivity) {
             ),
             LinearLayout.LayoutParams(0, -2, 1f),
         )
-        // Install apps into the space: Android opens the app store inside it. Hidden with no store installed.
-        // ponytail: checks for a store in the main profile, not the space; a store only in the space hides the button.
-        val hasStore =
-            a.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET), 0) !=
-                null
+        // Install apps into the space: Android opens the app store inside it (null if no store is available there).
         val market =
-            if (!locked && hasStore && android.os.Build.VERSION.SDK_INT >= 35)
+            if (!locked && android.os.Build.VERSION.SDK_INT >= 35)
                 a.repo.spaces.privateUser?.let { u ->
                     runCatching { a.launcherApps.getAppMarketActivityIntent(null, u) }.getOrNull()
                 }
@@ -769,14 +805,38 @@ class Drawer(private val a: MainActivity) {
         )
     }
 
+    private fun buildWorkBar() {
+        workBar.removeAllViews()
+        val paused = a.repo.spaces.workPaused
+        workBar.addView(
+            a.text(
+                a.getString(if (paused) R.string.work_paused else R.string.work_resumed),
+                14f,
+                m3.onSurfaceVariant,
+                medium = true,
+            ),
+            LinearLayout.LayoutParams(0, -2, 1f),
+        )
+        workBar.addView(
+            a.iconButton(
+                if (paused) "play" else "pause",
+                a.getString(R.string.action_work),
+                m3.onSurfaceVariant,
+            ) {
+                a.homeMenus.perform("work")
+            },
+        )
+    }
+
     private val motion = DrawerMotion(a, this)
 
     /** A search is under way: a query is typed, or the search bar that is otherwise off is showing for one. */
     private fun searching() = search.text.isNotBlank() || barOff && searchBar.visibility == View.VISIBLE
 
     /**
-     * The list area: the grid, or the paged style's pager. The one place the row height is measured, before either
-     * measures its rows, from the height and the keyboard's inset of the same pass.
+     * The list area: the grid, or the paged style's pager. The one place the cells are measured, before either measures
+     * its rows, from the size and the keyboard's inset of the same pass: on every pass, so a new width re-centres the
+     * columns.
      */
     private val content =
         object : FrameLayout(a) {
@@ -785,7 +845,12 @@ class Drawer(private val a: MainActivity) {
                     val list: View = if (style == DrawerStyle.PAGES) pager else grid
                     val had = cells.rowHeight > 0
                     val area = MeasureSpec.getSize(heightSpec) - list.paddingTop - list.paddingBottom
-                    val changed = cells.measure(area, keyboard, searching())
+                    val column = cells.columnWidth
+                    val changed = cells.measure(MeasureSpec.getSize(widthSpec), gridSide, area, keyboard, searching())
+                    if (cells.columnWidth != column) {
+                        grid.lay()
+                        peek.lay()
+                    }
                     // The pages keep their rows' height whatever the keyboard leaves; this area clips the rest.
                     if (style == DrawerStyle.PAGES && cells.rowHeight > 0)
                         pager.layoutParams.height = rows * cells.rowHeight
@@ -810,7 +875,11 @@ class Drawer(private val a: MainActivity) {
                         // nothing.
                         (grid.parent as? View)?.takeIf { ev.y >= it.top && ev.y < it.bottom }?.let { tabAnim?.end() }
                     }
-                    return super.dispatchTouchEvent(ev)
+                    val tap = tappedOutsideSearch(ev)
+                    val handled = super.dispatchTouchEvent(ev)
+                    // After the children: what was tapped still gets its click.
+                    if (tap) hideKeyboard()
+                    return handled
                 }
             }
             .apply {
@@ -818,7 +887,10 @@ class Drawer(private val a: MainActivity) {
                 // Glass: a tint over the blurred home screen, lighter where Samsung really blurs what's behind.
                 background =
                     if (housing) Sheet()
-                    else if (glass) android.graphics.drawable.ColorDrawable(a.glassTint(a.viewBlur, m3.dark, ownBg))
+                    else if (pageGlass != null)
+                        android.graphics.drawable.ColorDrawable(pageGlass.pageTint(a.viewBlur))
+                    else if (glass)
+                        android.graphics.drawable.ColorDrawable(a.glassTint(a.viewBlur || a.windowBlur, m3.dark, ownBg))
                     else a.panelBg(a.looks.int("drawerAlpha"), 0f, m3.surface)
                 visibility = View.GONE
                 setOnDragListener(a.drag.passDrag)
@@ -827,6 +899,7 @@ class Drawer(private val a: MainActivity) {
                 // M3 search bar: a pill with a leading search icon and a trailing menu button. Glass puts it at the
                 // bottom,
                 // under the thumb; it rides up with the keyboard.
+                val titled = pageGlass != null && !bottomBar && !bottomControls && !a.landscape
                 val bar =
                     LinearLayout(a).apply {
                         gravity = Gravity.CENTER_VERTICAL
@@ -840,6 +913,8 @@ class Drawer(private val a: MainActivity) {
                                     a.dp,
                                 )
                             else if (housing) a.well(24 * a.dp, m3.well, m3.dark)
+                            else if (pageGlass != null)
+                                a.glassPane(pageGlass, 28 * a.dp, pageGlass.tint(true))
                             else if (glass)
                                 a.rounded(
                                     if (m3.dark) 0x1FFFFFFF else 0x8CFFFFFF.toInt(),
@@ -852,16 +927,43 @@ class Drawer(private val a: MainActivity) {
                         addView(searchIcon, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = pad })
                         // The bar's full height, so the field TalkBack focuses is a 48 dp target too.
                         addView(search, LinearLayout.LayoutParams(0, -1, 1f))
-                        menuButton = a.iconButton("more", a.getString(R.string.more_options), barInk2) { menu() }
-                        addView(menuButton)
+                        menuButton =
+                            a.iconButton(
+                                "more",
+                                a.getString(R.string.more_options),
+                                if (titled) m3.onSurface else barInk2,
+                            ) {
+                                menu()
+                            }
+                        if (titled) {
+                            clearButton =
+                                a.iconButton("close", a.getString(R.string.clear_search), barInk2) { search.setText("") }
+                                    .also {
+                                        it.visibility = View.GONE
+                                        addView(it)
+                                    }
+                        } else addView(menuButton)
                         setOnClickListener { focusSearch() }
                         if (barOff) visibility = View.GONE
                     }
                 searchBar = bar
                 val barParams =
-                    LinearLayout.LayoutParams(-1, ((if (bottomBar) 48 else 56) * a.dp).toInt()).apply {
+                    LinearLayout.LayoutParams(-1, ((if (bottomBar || titled) 48 else 56) * a.dp).toInt()).apply {
                         setMargins(pad, pad / 2, pad, pad / 2)
                     }
+                if (titled) {
+                    header =
+                        LinearLayout(a).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPaddingRelative(pad * 5 / 4, pad / 2, pad / 4, 0)
+                            addView(
+                                a.text(a.getString(R.string.page_apps), 30f, m3.onSurface, medium = true),
+                                LinearLayout.LayoutParams(0, -2, 1f),
+                            )
+                            addView(menuButton)
+                        }
+                    addView(header, LinearLayout.LayoutParams(-1, -2))
+                }
                 if (!bottomBar) addView(bar, barParams)
                 val tabTop = if (bottomBar || bottomControls) pad / 2 else (tabMetrics.topPadDp * a.dp).toInt()
                 tabs.setPaddingRelative(
@@ -883,13 +985,23 @@ class Drawer(private val a: MainActivity) {
                     empty,
                     FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(pad * 2, 0, pad * 2, 0) },
                 )
-                if (letterIndex) content.addView(index, FrameLayout.LayoutParams((28 * a.dp).toInt(), -1, Gravity.END))
+                if (letterIndex) {
+                    content.addView(index, FrameLayout.LayoutParams((28 * a.dp).toInt(), -1, Gravity.END))
+                    val bubbleSize = (56 * a.dp).toInt()
+                    content.addView(
+                        letterBubble,
+                        FrameLayout.LayoutParams(bubbleSize, bubbleSize, Gravity.TOP or Gravity.END).apply {
+                            marginEnd = (40 * a.dp).toInt()
+                        },
+                    )
+                }
                 if (bottomControls) addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
                 // Nova: above the tabs, except horizontal pages, where it sits under them. A divider closes it off.
                 if (style != DrawerStyle.PAGES) addView(frequentRow, LinearLayout.LayoutParams(-1, -2))
                 addView(tabScroll, LinearLayout.LayoutParams(-1, -2))
                 if (style == DrawerStyle.PAGES) addView(frequentRow, LinearLayout.LayoutParams(-1, -2))
                 addView(privateBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(pad, 0, pad / 2, 0) })
+                addView(workBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(pad, 0, pad / 2, 0) })
                 if (!bottomControls) addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
                 if (pageIndicator != null) addView(pageIndicator, LinearLayout.LayoutParams(-1, (18 * a.dp).toInt()))
                 if (bottomBar) addView(bar, barParams)
@@ -931,7 +1043,9 @@ class Drawer(private val a: MainActivity) {
      */
     internal fun pullFrom(root: HomeRoot, x: Float, y: Float) =
         when {
-            root.hits(searchBar, x, y) || root.hits(frequentRow, x, y) -> PullFrom.BAR
+            root.hits(searchBar, x, y) ||
+                root.hits(frequentRow, x, y) ||
+                header?.let { root.hits(it, x, y) } == true -> PullFrom.BAR
             // Within the list area: the pager keeps its height under the keyboard and runs past it.
             style == DrawerStyle.PAGES &&
                 (root.hits(content, x, y) && pager.isShown || pageIndicator?.let { root.hits(it, x, y) } == true) ->
@@ -974,12 +1088,45 @@ class Drawer(private val a: MainActivity) {
     private val gripArea = 28 * a.dp
 
     /**
-     * System insets: the housing sheet starts below the status bar, over a dimmed home. [keyboard] is how much of [b]
-     * is the keyboard's, which the row height must not follow.
+     * System insets (ui/Insets.kt): the housing sheet starts below the status bar, over a dimmed home. The keyboard's
+     * part of the bottom is kept apart, as the row height must not follow it. On API 30+, a WindowInsetsAnimation
+     * callback glides the bottom padding in sync with the keyboard.
      */
-    fun applyInsets(l: Int, t: Int, r: Int, b: Int, keyboard: Int) {
-        this.keyboard = keyboard
-        root.setPadding(l, t + if (housing) (sheetGap + gripArea).toInt() else 0, r, b)
+    private var imeAnimWired = false
+    private var restBottom = 0
+
+    private val glide = dev.vulcanlauncher.ui.BottomGlide()
+
+    fun applyInsets(s: dev.vulcanlauncher.ui.SystemInsets) {
+        restBottom = (s.bottom - s.keyboard).coerceAtLeast(0)
+        glide.insets(s.bottom)
+        root.setPadding(s.left, s.top + if (housing) (sheetGap + gripArea).toInt() else 0, s.right, root.paddingBottom)
+        followKeyboard()
+        if (!imeAnimWired) {
+            imeAnimWired = true
+            root.attachImeBottomAnimation(glide, { restBottom }, ::awaitKeyboard, ::followKeyboard)
+        }
+    }
+
+    /**
+     * The bottom padding as the keyboard has it now, and [keyboard] along with it: the insets say "no keyboard" as soon
+     * as it starts to leave, and each frame's room then set a new height for the folders, which shook.
+     */
+    private fun followKeyboard() {
+        keyboard = keyboardPart(glide.bottom, restBottom)
+        if (root.paddingBottom != glide.bottom)
+            root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, glide.bottom)
+    }
+
+    /** A keyboard that said it would move and didn't must not leave the bar where it was. */
+    private fun awaitKeyboard() {
+        val moves = glide.moves
+        a.later(1000) {
+            if (glide.gliding && glide.moves == moves) {
+                glide.stop()
+                followKeyboard()
+            }
+        }
     }
 
     /**
@@ -988,12 +1135,22 @@ class Drawer(private val a: MainActivity) {
      */
     private inner class Sheet : android.graphics.drawable.Drawable() {
         private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val radius = 22 * a.dp
-        private val face = a.housingFace(m3.surface, radius, m3.dark)
+        private var radius = 22 * a.dp
+        private var face = a.housingFace(m3.surface, radius, m3.dark)
         private val grip = a.well(3 * a.dp, m3.well, m3.dark)
         private var shadeTop = Float.NaN
 
+        private fun syncCornerRadius() {
+            val rPx = root.topCornerRadiusPx() ?: return
+            val target = rPx.toFloat().coerceIn(18 * a.dp, 36 * a.dp)
+            if (kotlin.math.abs(target - radius) >= 1f) {
+                radius = target
+                face = a.housingFace(m3.surface, radius, m3.dark)
+            }
+        }
+
         override fun draw(c: android.graphics.Canvas) {
+            syncCornerRadius()
             val b = bounds
             val top = root.paddingTop - gripArea
             c.drawColor(0x66000000)
@@ -1030,14 +1187,19 @@ class Drawer(private val a: MainActivity) {
         @Deprecated("Required override") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    /** The list's layout, shared by the swipe's neighbouring tab so the two line up. */
+    /**
+     * The list's layout, shared by the swipe's neighbouring tab so the two line up. The columns are the cells' own
+     * (DrawerCells.kt), not GridView's stretch, which kept the width of the first measure (#264).
+     */
     private fun GridView.lay() {
         numColumns = cols
+        stretchMode = GridView.NO_STRETCH
+        horizontalSpacing = 0
+        if (cells.columnWidth > 0) columnWidth = cells.columnWidth
         // Grid styles: the row height holds the air between rows.
         verticalSpacing = if (style == DrawerStyle.LIST) (16 * a.dp).toInt() else 0
-        // The paged style's results: no side padding, as its pages have none, so the columns stay where they were.
-        val side = if (style == DrawerStyle.PAGES) 0 else ((if (bottomBar) 12 else 8) * a.dp).toInt()
-        setPaddingRelative(side, (if (bottomBar) 16 * a.dp else 8 * a.dp).toInt(), side, (8 * a.dp).toInt())
+        val (start, end) = if (cells.columnWidth > 0) cells.startPad to cells.endPad else gridSide to gridSide
+        setPaddingRelative(start, (if (bottomBar) 16 * a.dp else 8 * a.dp).toInt(), end, (8 * a.dp).toInt())
         clipToPadding = false
     }
 
@@ -1074,16 +1236,9 @@ class Drawer(private val a: MainActivity) {
                     }
                 }
             }
-            // Pass touches on the indicator strip to the pager so swipes starting near the bottom turn pages too.
-            pageIndicator?.setOnTouchListener { v, e ->
-                val at = IntArray(2).also(v::getLocationInWindow)
-                val pages = IntArray(2).also(pager::getLocationInWindow)
-                val ev =
-                    MotionEvent.obtain(e).apply {
-                        offsetLocation((at[0] - pages[0]).toFloat(), (at[1] - pages[1]).toFloat())
-                    }
-                pager.dispatchTouchEvent(ev).also { ev.recycle() }
-            }
+            // Touches on the indicator strip go to the pager too, so swipes starting near the bottom turn pages, and a
+            // tap on a dot opens its page.
+            pageIndicator?.leads(pager)
         }
         peek.apply {
             lay()
@@ -1231,8 +1386,10 @@ class Drawer(private val a: MainActivity) {
     internal fun prepare() {
         // Not while it's open and at rest; a close still animating is fair game, so the next open lands at the top.
         if (visible && motion.progress >= 1f) return
-        if (search.text.isNotEmpty()) search.text.clear()
-        // A close cut short by this open never reached gone(): what it resets is reset here.
+        // Once it has had time to open: a folder for a newly installed app is offered over it.
+        a.later(700) { a.offerNewAppFolder() }
+        // A close cut short by this open never reached gone(): what it resets (including guarded search clear) is
+        // reset here without triggering a duplicate refresh via TextWatcher.
         closed(release = false)
         if (!a.looks.on("rememberPosition")) forgetPosition()
         if (inputs() != shown) refresh()
@@ -1243,7 +1400,8 @@ class Drawer(private val a: MainActivity) {
     }
 
     internal fun opened() {
-        if (keyboardOnOpen || a.looks.on("showKeyboard")) focusSearch()
+        val hasKeyboardRoom = a.resources.configuration.screenHeightDp >= 480
+        if (keyboardOnOpen || (a.looks.on("showKeyboard") && hasKeyboardRoom)) focusSearch()
         keyboardOnOpen = false
     }
 
@@ -1311,6 +1469,35 @@ class Drawer(private val a: MainActivity) {
         motion.openNow()
     }
 
+    private var tapX = 0f
+    private var tapY = 0f
+    private var tapping = false
+
+    /** True on the lift of a finger that tapped, not dragged or held, anywhere but the search bar with search live. */
+    private fun tappedOutsideSearch(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                tapX = ev.rawX
+                tapY = ev.rawY
+                tapping =
+                    search.hasFocus() &&
+                        !android.graphics.Rect()
+                            .also { searchBar.getGlobalVisibleRect(it) }
+                            .contains(ev.rawX.toInt(), ev.rawY.toInt())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop
+                if (kotlin.math.hypot(ev.rawX - tapX, ev.rawY - tapY) > slop) tapping = false
+            }
+            MotionEvent.ACTION_CANCEL,
+            MotionEvent.ACTION_POINTER_DOWN -> tapping = false
+            MotionEvent.ACTION_UP ->
+                return tapping &&
+                    ev.eventTime - ev.downTime < android.view.ViewConfiguration.getLongPressTimeout()
+        }
+        return false
+    }
+
     /** Puts the keyboard away and takes the focus off search, as Launcher3's ExtendedEditText.hideKeyboard. */
     internal fun hideKeyboard() {
         a.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(search.windowToken, 0)
@@ -1322,6 +1509,9 @@ class Drawer(private val a: MainActivity) {
         prefetchGen++
         flinging = false
         found?.forget()
+        lastAsyncHits = emptyList()
+        lastAsyncPeople = emptyList()
+        letterBubble.visibility = View.GONE
         showHidden = false
         // Here, once it's gone, not as the close starts: that rebuilt the list on the close's first frame, and the
         // results swapped to the tab's apps while the sheet faded. Clearing silently avoids a full refresh while GONE.
@@ -1415,6 +1605,8 @@ class Drawer(private val a: MainActivity) {
     /** What [Lists] reads; unchanged while typing search or switching tabs, so neither re-sorts or re-parses JSON. */
     private fun baseInputs() =
         listOf(
+            // Apps, profiles, hidden apps, custom names and icons, the date (docs/ARCHITECTURE.md, Caches).
+            a.repo.version,
             a.repo.apps,
             a.store.data.all,
             usage(),
@@ -1471,7 +1663,7 @@ class Drawer(private val a: MainActivity) {
         private val work = snapshot.values.filter { spaces.isWork(it) }.map { it.key }.toSet()
         val workTab = a.workTabShown() && work.isNotEmpty()
         private val private = snapshot.values.filter { spaces.isPrivate(it) }.map { it.key }.toSet()
-        val privateTab = spaces.privateUser != null
+        val privateTab = spaces.privateTabShown
         // All apps can be hidden while there's a tab to show instead; its folders then show on that tab.
         val homeTab =
             groups.firstOrNull { it.type == GroupType.TAB }?.takeIf { a.store.data.getBoolean(ALL_HIDDEN, false) }?.name
@@ -1627,7 +1819,10 @@ class Drawer(private val a: MainActivity) {
                 val apps =
                     oneRow(
                         s.quick(q) +
-                            searchOrderNormalized(lists.searchable, { it.second }, sq).map { Entry.AppE(it.first) },
+                            searchOrderNormalized(lists.searchable, { it.second }, sq) {
+                                    lists.launches.optInt(it.first.key)
+                                }
+                                .map { Entry.AppE(it.first) },
                         gridCols,
                         allAppsFor == q,
                     ) { more ->
@@ -1660,7 +1855,7 @@ class Drawer(private val a: MainActivity) {
                                 GlyphIcon(m3.primaryContainer, m3.onPrimaryContainer, symbol = "folder"),
                             ) {
                                 if (isDock(f.page)) {
-                                    if (a.looks.dockOn) a.dock.snapTo(dockIndex(f.page), animate = false)
+                                    if (a.chrome.dockShown) a.dock.snapTo(dockIndex(f.page), animate = false)
                                 } else a.workspace.snapTo(f.page, animate = false)
                                 a.openFolder(f)
                             }
@@ -1671,17 +1866,23 @@ class Drawer(private val a: MainActivity) {
                 val web =
                     if (a.looks.on("webSearch")) listOf(Entry.WebE(q)) + s.elsewhereHits(q)
                     else if (apps.isEmpty()) s.storeHit(q) else emptyList()
-                // Apps show at once; shortcuts and contacts join them when the worker finishes, if no key came since.
+                // Apps show at once; previous async contacts/shortcuts stay visible until the fresh query returns.
                 val alive = a.lifetime.token()
                 s.later(q, lists.shownInSearch, iconStyle.sizePx) { hits, people ->
-                    if (!alive() || (hits.isEmpty() && people.isEmpty())) return@later
+                    if (!alive()) return@later
+                    val changed = hits != lastAsyncHits || people != lastAsyncPeople
+                    lastAsyncHits = hits
+                    lastAsyncPeople = people
+                    if (!changed && hits.isEmpty() && people.isEmpty()) return@later
                     entries = apps + hits + settings + people + web
-                    if (entries.any { it !is Entry.WebE }) empty.visibility = View.GONE
+                    empty.visibility = if (entries.none { it !is Entry.WebE }) View.VISIBLE else View.GONE
                     showEntries()
                 }
-                apps + settings + web
+                apps + lastAsyncHits + settings + lastAsyncPeople + web
             } else {
                 found?.cancel()
+                lastAsyncHits = emptyList()
+                lastAsyncPeople = emptyList()
                 entriesOf(tab)
             }
         // As Nova: the row sits above the tabs and stays whichever tab is open.
@@ -1703,6 +1904,8 @@ class Drawer(private val a: MainActivity) {
         else privateLockedView?.visibility = View.GONE
         privateBar.visibility = if (q.isEmpty() && tab == "private" && !locked) View.VISIBLE else View.GONE
         if (privateBar.visibility == View.VISIBLE) buildPrivateBar()
+        workBar.visibility = if (q.isEmpty() && tab == "work" && lists.workTab) View.VISIBLE else View.GONE
+        if (workBar.visibility == View.VISIBLE) buildWorkBar()
         val prefetchStart = if (restoreScroll >= 0 && q.isEmpty() && !forgetScroll) adapter.lead + restoreScroll else 0
         showEntries()
         // Queue a modest lookahead only *after* GridView lays out and queues visible cells, so off-screen prefetches
@@ -1740,11 +1943,11 @@ class Drawer(private val a: MainActivity) {
         if (missing != null) a.repo.prefetchIcons(missing) { prefetchGen == gen && !flinging }
     }
 
-    /** Something it shows changed: rebuilt now if open, else on the next open. */
+    /**
+     * Something it shows changed: redrawn now if open, else on the next open. Its lists rebuild on their own when what
+     * they read moved ([baseInputs], with the model's version), so they aren't dropped here.
+     */
     fun invalidate() {
-        cachedBaseInputs = null
-        cachedLists = null
-        lastFrequentKeys = null
         if (visible) refresh()
         else {
             shown = null
@@ -2204,13 +2407,95 @@ class Drawer(private val a: MainActivity) {
         folderPreview(a.looks.str("folderPreview"), MAX_FOLDER_PREVIEW, a.looks.on("folderFirstBig")).size
 
     /** Bind only drawn slots, keeping every member for badges. Never open an APK or decode a bitmap during scroll. */
+    /** The folder tiles built, for an app dragged onto one. */
+    private val folderTiles = java.util.WeakHashMap<IconView, Group>()
+    private var hovered: IconView? = null
+
+    private fun tileAt(x: Float, y: Float): IconView? {
+        val at = IntArray(2)
+        return folderTiles.keys.firstOrNull { v ->
+            if (!v.isAttachedToWindow || !v.isShown) return@firstOrNull false
+            v.getLocationOnScreen(at)
+            x >= at[0] && x < at[0] + v.width && y >= at[1] && y < at[1] + v.height
+        }
+    }
+
+    /** Above this (px on screen) a dragged app leaves the menu for home: [menuExit]. */
+    internal fun exitLine(): Float {
+        val at = IntArray(2).also(content::getLocationOnScreen)
+        return menuExit(a.insets.top, at[1], a.dp)
+    }
+
+    internal fun foldersShown() = folderTiles.keys.any { it.isAttachedToWindow && it.isShown }
+
+    internal fun hoverFolder(x: Float, y: Float) {
+        val over = tileAt(x, y)
+        if (over === hovered) return
+        clearFolderHover()
+        hovered = over
+        over?.image?.animate()?.scaleX(1.2f)?.scaleY(1.2f)?.setDuration(Motion.ms(120))?.start()
+    }
+
+    internal fun clearFolderHover() {
+        hovered?.image?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(Motion.ms(120))?.start()
+        hovered = null
+    }
+
+    /**
+     * [carried] dropped in the menu at a screen point. An app goes into the folder under it; an app out of a folder
+     * moves to the folder under it, or just leaves its own when dropped anywhere else.
+     */
+    internal fun dropInMenu(x: Float, y: Float, carried: Any) {
+        val target = tileAt(x, y)?.let { folderTiles[it] }?.name
+        val from = (carried as? GroupChild)?.group
+        val app = (carried as? GroupChild)?.app ?: carried as? App ?: return
+        if (target == from) return // nowhere for an app, or back into its own folder
+        a.later {
+            val all = groups()
+            val into = all.firstOrNull { it.name == target && it.type == GroupType.FOLDER }
+            if (from == null && into != null && app.key in into.apps) {
+                a.toast(R.string.already_in_folder, into.name)
+                return@later
+            }
+            a.saveGroups(
+                all.mapNotNull { g ->
+                    when {
+                        g.type != GroupType.FOLDER -> g
+                        g.name == into?.name -> if (app.key in g.apps) g else g.copy(apps = g.apps + app.key)
+                        // A folder left empty goes, as from its menu.
+                        g.name == from -> g.copy(apps = g.apps - app.key).takeIf { it.apps.isNotEmpty() }
+                        else -> g
+                    }
+                },
+            )
+            if (into != null) a.toast(R.string.added_to_folder, into.name)
+            else from?.let { a.toast(R.string.removed_from_folder, it) }
+            refresh()
+        }
+    }
+
     private fun folderView(group: Group, prefetch: Boolean): IconView {
         val apps = folderApps(group)
         val keys = apps.map { a.repo.badgeKey(it.pkg, it.serial) }.distinct().joinToString("|")
         val icons = MutableList(minOf(previewLimit, apps.size)) { a.repo.cachedIcon(apps[it]) ?: placeholder }
-        val view = IconView(a, group.name, a.folderFace(icons, m3.surfaceHigh), iconStyle, badgeStyle, keys)
+        val view =
+            IconView(
+                    a,
+                    group.name,
+                    a.folderFace(icons, m3.surfaceHigh),
+                    iconStyle,
+                    badgeStyle,
+                    keys,
+                    showProfile = false,
+                )
+                .apply {
+                    contentDescription =
+                        if (group.name.isEmpty()) a.getString(R.string.folder)
+                        else a.getString(R.string.a11y_folder_item, group.name)
+                }
         if (showBadges) a.badges.show(view.image, keys)
         accessibleActions(view, { a.homeMenus.showPopup(view, group) })
+        folderTiles[view] = group
         if (icons.none { it === placeholder }) return view
 
         // Folder views are never rebound. A tab change or a released view cancels outstanding work.
@@ -2232,11 +2517,13 @@ class Drawer(private val a: MainActivity) {
         return view
     }
 
-    /** Hidden apps stay out of a folder as they do out of a tab. */
+    /** Hidden apps and Private Space apps stay out of a drawer folder as they do out of a tab. */
     private fun folderApps(g: Group) =
         a.repo.spaces.let { s ->
             val hidden = s.hidden
-            g.apps.mapNotNull { a.repo.app(it) }.filter { s.shows(it, Surface.DRAWER, hidden, showHidden) }
+            g.apps
+                .mapNotNull { a.repo.app(it) }
+                .filter { !s.isPrivate(it) && s.shows(it, Surface.DRAWER, hidden, showHidden) }
         }
 
     private fun folderItems(apps: List<App>) = apps.map { Item(0, 0, 0, pkg = it.pkg, cls = it.cls, user = it.serial) }
@@ -2358,8 +2645,19 @@ class Drawer(private val a: MainActivity) {
             row("drag", a.getString(R.string.arrange_apps)) { arrange() }
             row("star", a.getString(R.string.favourites)) { a.chooseFavourites() }
             row("tabs", a.getString(R.string.group_tabs)) { settings(TABS_GROUP) }
+            row("add", a.getString(R.string.new_folder)) {
+                // Into the tab on show; All apps is where unassigned folders already are.
+                val into = tab.takeIf { it == "work" || groups().any { g -> g.name == it && g.type == GroupType.TAB } }
+                a.newGroup(GroupType.FOLDER, into) { refresh() }
+            }
             row("folder", a.getString(R.string.group_drawer_folders)) { settings(DRAWER_FOLDERS) }
+            row("sort", a.getString(R.string.smart_sort)) {
+                a.showSettings(SMART_FOLDERS, sort = true)
+                closeOnStop = true
+            }
             row("hide", a.getString(R.string.choose_hidden_apps)) { a.hideAppsMenu() }
+            row("apps", a.getString(R.string.group_drawer)) { settings(DRAWER) }
+            row("palette", a.getString(R.string.group_look)) { settings(LOOK) }
             row("settings", a.getString(R.string.launcher_settings)) { settings() }
         }
     }
@@ -2447,11 +2745,21 @@ class Drawer(private val a: MainActivity) {
 
         override fun onDraw(c: android.graphics.Canvas) {
             val s = adapter.getSections()
-            if (s.size < 2) return
+            val hasLetters = s.size >= 2
+            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+            if (!hasLetters) {
+                if (entries.size <= cols * rows) return
+                val pad = 8 * a.dp
+                val h = 44 * a.dp
+                val y = pad + at * (height - 2 * pad - h).coerceAtLeast(0f)
+                val x = if (rtl) 3 * a.dp else width - 7 * a.dp
+                fill.color = alpha(if (dragging) m3.primary else m3.onSurfaceVariant, if (dragging) 0.9f else 0.55f)
+                c.drawRoundRect(x, y, x + 4 * a.dp, y + h, 2 * a.dp, 2 * a.dp, fill)
+                return
+            }
             val step = step(s.size)
             val top = (height - step * s.size) / 2
             val bottom = top + step * s.size
-            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
             // It sits on the right edge: with gesture navigation a scrub starting there was read as Back and closed the
             // drawer. Android honours up to 200 dp of each edge; the whole strip is asked for, set again as it changes.
             if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -2488,6 +2796,13 @@ class Drawer(private val a: MainActivity) {
             }
         }
 
+        private fun showBubble(letter: String, centerY: Float) {
+            letterBubble.text = letter
+            val bh = if (letterBubble.height > 0) letterBubble.height.toFloat() else 56 * a.dp
+            letterBubble.translationY = (centerY - bh / 2f).coerceIn(0f, (height - bh).coerceAtLeast(0f))
+            if (letterBubble.visibility != View.VISIBLE) letterBubble.visibility = View.VISIBLE
+        }
+
         /** Whether [e] lands on the icon of a grid cell shown under this view. */
         private fun overIcon(e: MotionEvent): Boolean {
             val at = IntArray(2)
@@ -2502,27 +2817,40 @@ class Drawer(private val a: MainActivity) {
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val s = adapter.getSections()
-            if (s.size < 2) return false
+            val hasLetters = s.size >= 2
+            if (!hasLetters && entries.size <= cols * rows) return false
             // At rest the last column's icons keep their taps (#47): on a dense grid they reach under the strip.
-            if (e.actionMasked == MotionEvent.ACTION_DOWN && shown < 0.5f && overIcon(e)) return false
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && (!hasLetters || shown < 0.5f) && overIcon(e)) return false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_MOVE -> {
-                    if (!dragging) awake(true)
+                    if (!dragging && hasLetters) awake(true)
                     dragging = true
                     parent.requestDisallowInterceptTouchEvent(true)
-                    val step = step(s.size)
-                    val i = ((e.y - (height - step * s.size) / 2) / step).toInt().coerceIn(0, s.size - 1)
-                    if (i != current) {
-                        current = i
-                        tick()
+                    if (hasLetters) {
+                        val step = step(s.size)
+                        val top = (height - step * s.size) / 2
+                        val i = ((e.y - top) / step).toInt().coerceIn(0, s.size - 1)
+                        if (i != current) {
+                            current = i
+                            tick()
+                        }
+                        showBubble(s[i], top + step * i + step / 2)
+                        grid.setSelection(adapter.getPositionForSection(i))
+                    } else {
+                        val pad = 8 * a.dp
+                        val frac = ((e.y - pad) / (height - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        at = frac
+                        val target = (frac * (adapter.count - 1).coerceAtLeast(0)).toInt()
+                        grid.setSelection(target)
+                        invalidate()
                     }
-                    grid.setSelection(adapter.getPositionForSection(i))
                 }
                 else -> {
                     if (dragging) {
                         dragging = false
-                        awake(false)
+                        letterBubble.visibility = View.GONE
+                        if (hasLetters) awake(false) else invalidate()
                         if (visible && entries.isNotEmpty()) {
                             val gen = prefetchGen
                             val start =
@@ -2588,6 +2916,10 @@ class Drawer(private val a: MainActivity) {
         override fun getItemId(pos: Int) = pos.toLong()
 
         override fun isEnabled(pos: Int) = getItem(pos) != null
+
+        override fun getViewTypeCount() = 2
+
+        override fun getItemViewType(pos: Int) = if (getItem(pos) is Entry.AppE) 0 else 1
 
         override fun getView(pos: Int, convert: View?, parent: ViewGroup): View {
             return (getItem(pos)

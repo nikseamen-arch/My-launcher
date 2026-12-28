@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission on purpose: nothing can leave the device. -->
+<!-- The one use of the network is Smart folders' AI step (settings/SmartAiClient.kt), on the owner's tap. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Smart folders: asks the owner's Cloudflare AI address about apps the phone can't place. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Swipe down on home opens the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Glass → Wallpaper and saturation: sets the picture the owner picked. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <!-- Uninstall from the long-press menu or drop target (the system asks the user to confirm). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -26,17 +32,36 @@
 
     <!-- Lets us see launchable apps without QUERY_ALL_PACKAGES. -->
     <queries>
+        <!-- The news page reads Premium News's feed and opens its stories. -->
+        <package android:name="com.premiumnews.reader" />
+        <!-- Weather effects on home read the current weather from the user's clock app. -->
+        <package android:name="app.flipclock" />
+        <!-- The Wi-Fi page reads WiFi Traffic's numbers, from the release app or a test build of it. -->
+        <package android:name="app.steklo.traffic" />
+        <package android:name="app.steklo.traffic.test" />
+        <package android:name="app.steklo.traffic.debug" />
+        <!-- The Wi-Fi page opens Shizuku when blocking needs it. -->
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- Icon packs (the two common theme intent actions), listed in Settings → Icon pack. -->
+        <!-- Icon packs (ADW, Nova, GO and Apex theme intent actions), listed in Settings → Icon pack. -->
         <intent>
             <action android:name="org.adw.launcher.THEMES" />
         </intent>
         <intent>
             <action android:name="com.novalauncher.THEME" />
         </intent>
+        <intent>
+            <action android:name="com.gau.go.launcherex.theme" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="com.anddoes.launcher.THEME" />
+        </intent>
+        <!-- Alloy live icon pack provider, listed in Settings → Icon pack when Alloy is installed. -->
+        <provider android:authorities="dev.vulcanlauncher.alloy.icons" />
         <!-- Widget providers, for apps with widgets but no icon of their own (Android's Battery widget): without this the
              widget list leaves them out, and an imported one can't be made again. -->
         <intent>
@@ -81,6 +106,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
             android:taskAffinity=""
             android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustResize">
@@ -136,6 +162,27 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Placing a photo as the wallpaper. It stays through a fold, to place the same photo on the other screen. -->
+        <activity
+            android:name=".WallpaperActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <!-- WiFi Traffic's question before it connects Starlink, in home's theme; it checks the caller. -->
+        <activity
+            android:name=".WifiAskActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.premiumnews.launcher.WIFI_ASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Receives "add to home screen" requests from apps (pinned shortcuts and widgets). -->
         <activity
             android:name=".PinActivity"
@@ -145,6 +192,34 @@
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
                 <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- One-tap apply from icon pack companion apps (always confirms with the user). -->
+        <activity
+            android:name=".ApplyIconPackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="dev.vulcanlauncher.APPLY_ICON_THEME" />
+                <action android:name="com.anddoes.launcher.SET_THEME" />
+                <action android:name="org.adw.launcher.SET_THEME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Exposes safe built-in launcher actions to KWGT, Tasker and other shortcut hosts. -->
+        <activity
+            android:name=".ActionShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/launcher_action"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

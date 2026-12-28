@@ -86,13 +86,13 @@ class DrawerCellsTest {
 
     @Test
     fun measureSaysWhenItChanged() {
-        val cells = DrawerCells(DrawerStyle.GRID, 6)
+        val cells = DrawerCells(DrawerStyle.GRID, 6, 5)
         assertEquals(0, cells.rowHeight)
-        assertTrue(cells.measure(1200, 0, false))
+        assertTrue(cells.measure(1080, 0, 1200, 0, false))
         assertEquals(200, cells.rowHeight)
-        assertFalse(cells.measure(1200, 0, false))
-        assertFalse(cells.measure(700, 500, false))
-        assertTrue(cells.measure(1080, 0, false))
+        assertFalse(cells.measure(1080, 0, 1200, 0, false))
+        assertFalse(cells.measure(1080, 0, 700, 500, false))
+        assertTrue(cells.measure(1080, 0, 1080, 0, false))
         assertEquals(180, cells.rowHeight)
     }
 
@@ -100,8 +100,8 @@ class DrawerCellsTest {
     @Test
     fun aSearchSessionNeverMovesTheRow() {
         for (style in grids) {
-            val cells = DrawerCells(style, 6)
-            cells.measure(1200, 0, false) // opened
+            val cells = DrawerCells(style, 6, 5)
+            cells.measure(1080, 0, 1200, 0, false) // opened
             val rest = cells.rowHeight
             val steps =
                 listOf(
@@ -114,10 +114,43 @@ class DrawerCellsTest {
                     Triple(1200, 0, false), // the keyboard put away
                 )
             for ((area, keyboard, searching) in steps) {
-                assertFalse("$style $area/$keyboard/$searching", cells.measure(area, keyboard, searching))
+                assertFalse("$style $area/$keyboard/$searching", cells.measure(1080, 0, area, keyboard, searching))
                 assertEquals(rest, cells.rowHeight)
             }
         }
+    }
+
+    /** #280: whatever the area left after the drawer's chrome, the rows fit inside it, with nothing cut. */
+    @Test
+    fun issue280_rowsFitTheAreaLeft() {
+        for (rows in 3..9) for (area in listOf(1200, 1855, 2109, 2530, 2531, 2537)) {
+            for (style in grids) {
+                val cells = DrawerCells(style, rows, 4)
+                cells.measure(1440, 0, area, 0, false)
+                assertTrue("$style $rows/$area", rows * cells.rowHeight in (area - rows + 1)..area)
+            }
+        }
+    }
+
+    @Test
+    fun issue264_columnsFillTheWidthWithEqualMargins() {
+        // Pixel 9a, 1080 px, 8 dp (17 px) sides, five columns: 209 px each, 17 and 18 px margins (not 17 and 63).
+        assertEquals(209 to 17, drawerColumns(1080, 5, 17))
+        for (width in listOf(1035, 1080, 1440, 2400)) for (cols in 1..9) for (side in listOf(0, 17, 31)) {
+            val cells = DrawerCells(DrawerStyle.GRID, 6, cols)
+            cells.measure(width, side, 1200, 0, false)
+            assertEquals(width, cells.startPad + cols * cells.columnWidth + cells.endPad)
+            assertTrue("$width/$cols/$side", cells.endPad - cells.startPad in 0..1)
+            assertTrue(cells.startPad >= side)
+        }
+        // A new width is followed at once (#264: the grid kept the columns of its first, narrower measure).
+        val cells = DrawerCells(DrawerStyle.GRID, 6, 5)
+        cells.measure(1035, 17, 1200, 0, false)
+        cells.measure(1080, 17, 1200, 0, false)
+        assertEquals(209, cells.columnWidth)
+        assertEquals(17, cells.startPad)
+        assertEquals(18, cells.endPad)
+        assertEquals(0 to 17, drawerColumns(30, 5, 17))
     }
 
     /**
@@ -234,5 +267,30 @@ class DrawerCellsTest {
         assertEquals("Games" to true, pagedTabSwipe(keys, "", "swipeLeft", isolated = false))
         assertEquals(null, pagedTabSwipe(keys, "", "swipeLeft", isolated = true))
         assertEquals(null, pagedTabSwipe(keys, "Games", "swipeRight", isolated = true))
+    }
+
+    @Test
+    fun rowsHoldStillWhileTheKeyboardGlides() {
+        val rest = 60
+        val full = 2400
+        val cells = DrawerCells(DrawerStyle.entries.first { it != DrawerStyle.LIST }, 6, 5)
+        cells.measure(1080, 0, full, 0, false)
+        val row = cells.rowHeight
+        // It leaves: the insets already say it is gone, the padding still follows it down.
+        for (bottom in listOf(rest, 900, 500, 120, rest)) {
+            val area = full - (bottom - rest)
+            assertEquals(false, cells.measure(1080, 0, area, keyboardPart(bottom, rest), false))
+            assertEquals(row, cells.rowHeight)
+        }
+    }
+
+    @Test
+    fun theFirstRowOfFoldersIsNotTheWayOut() {
+        // The search bar on top: 72 dp under the status bar, as before.
+        assertEquals(316f, menuExit(100, 420, 3f))
+        // At the bottom, the list starts right under the status bar.
+        assertEquals(124f, menuExit(100, 124, 3f))
+        // With no status bar a strip is left at the edge.
+        assertEquals(48f, menuExit(0, 0, 3f))
     }
 }

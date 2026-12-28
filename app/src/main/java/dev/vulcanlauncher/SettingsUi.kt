@@ -2,6 +2,7 @@ package dev.vulcanlauncher
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.text.Editable
@@ -13,9 +14,29 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.vulcanlauncher.drawer.EASE
+import dev.vulcanlauncher.home.WIFI_BLOCKS
+import dev.vulcanlauncher.home.HAND_OFF
+import dev.vulcanlauncher.home.HandOff
+import dev.vulcanlauncher.home.HandOffEnd
+import dev.vulcanlauncher.home.HandOffs
+import dev.vulcanlauncher.home.REQ_ACTION_SHORTCUT
+import dev.vulcanlauncher.home.REQ_BACKUP
+import dev.vulcanlauncher.home.REQ_BACKUP_FOLDER
+import dev.vulcanlauncher.home.REQ_DOC
+import dev.vulcanlauncher.home.REQ_PERMISSION
+import dev.vulcanlauncher.home.REQ_RESTORE
+import dev.vulcanlauncher.home.backupIoWorker
 import dev.vulcanlauncher.home.granted
-import dev.vulcanlauncher.home.readForReview
+import dev.vulcanlauncher.home.readForReviewAsync
+import dev.vulcanlauncher.home.setWifiPage
 import dev.vulcanlauncher.home.showImport
+import dev.vulcanlauncher.home.showWifiBlock
+import dev.vulcanlauncher.home.newsAvailable
+import dev.vulcanlauncher.home.trafficPackage
+import dev.vulcanlauncher.home.weatherInstalled
+import dev.vulcanlauncher.home.wifiHidden
+import dev.vulcanlauncher.home.wifiPageOn
+import dev.vulcanlauncher.home.wifiPlace
 import dev.vulcanlauncher.icons.SHAPES
 import dev.vulcanlauncher.icons.SHAPE_NAMES
 import dev.vulcanlauncher.icons.customCorners
@@ -23,20 +44,24 @@ import dev.vulcanlauncher.icons.iconPacks
 import dev.vulcanlauncher.importer.ImportedBackup
 import dev.vulcanlauncher.importer.MAX_BACKUP_BYTES
 import dev.vulcanlauncher.importer.RESTORING_WIDGETS
+import dev.vulcanlauncher.importer.SKIPPED_WIDGETS
 import dev.vulcanlauncher.importer.isJsonText
 import dev.vulcanlauncher.importer.readAtMost
+import dev.vulcanlauncher.model.ALL_SETTINGS
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
+import dev.vulcanlauncher.model.FOCUS_FALLBACK
 import dev.vulcanlauncher.model.FOCUS_TARGET
 import dev.vulcanlauncher.model.FOLDERS
 import dev.vulcanlauncher.model.GESTURES
 import dev.vulcanlauncher.model.GESTURE_KEYS
 import dev.vulcanlauncher.model.GROUP_TITLES
 import dev.vulcanlauncher.model.GroupType
+import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.HOME
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.LOOK
@@ -45,20 +70,27 @@ import dev.vulcanlauncher.model.LOOKS_BY_KEY
 import dev.vulcanlauncher.model.NIGHT_MODES
 import dev.vulcanlauncher.model.NIGHT_MODE_NAMES
 import dev.vulcanlauncher.model.NOW
+import dev.vulcanlauncher.model.NotSavedException
 import dev.vulcanlauncher.model.PAGES_CHOICE
 import dev.vulcanlauncher.model.PAGE_CHOICES
 import dev.vulcanlauncher.model.PAGE_KEYS
 import dev.vulcanlauncher.model.Reload
 import dev.vulcanlauncher.model.SEARCH_GROUP
 import dev.vulcanlauncher.model.SECTIONS
+import dev.vulcanlauncher.model.SMART_FOLDERS
+import dev.vulcanlauncher.model.Store
 import dev.vulcanlauncher.model.TABS_GROUP
+import dev.vulcanlauncher.model.TRIMMED_SETTINGS
+import dev.vulcanlauncher.model.WEATHER_PAGE
 import dev.vulcanlauncher.model.actionName
+import dev.vulcanlauncher.model.checked
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
-import dev.vulcanlauncher.model.editLayout
+import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
 import dev.vulcanlauncher.model.groupsToJson
 import dev.vulcanlauncher.model.importedLayout
+import dev.vulcanlauncher.model.innerScreen
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.isSchedule
 import dev.vulcanlauncher.model.mergedGroups
@@ -68,8 +100,12 @@ import dev.vulcanlauncher.model.scheduleName
 import dev.vulcanlauncher.settings.COLORS
 import dev.vulcanlauncher.settings.CONTRIBUTORS_PAGE
 import dev.vulcanlauncher.settings.ICON_PACK_PAGE
+import dev.vulcanlauncher.settings.VisualCardItem
 import dev.vulcanlauncher.settings.backupPage
 import dev.vulcanlauncher.settings.badgesPage
+import dev.vulcanlauncher.settings.canvasDrawable
+import dev.vulcanlauncher.settings.card
+import dev.vulcanlauncher.settings.chooseWallpaper
 import dev.vulcanlauncher.settings.colorsLink
 import dev.vulcanlauncher.settings.colorsPage
 import dev.vulcanlauncher.settings.confirmRestoreFile
@@ -84,6 +120,7 @@ import dev.vulcanlauncher.settings.drawerGridIconsRow
 import dev.vulcanlauncher.settings.drawerSearchRow
 import dev.vulcanlauncher.settings.drawerSortRow
 import dev.vulcanlauncher.settings.drawerStyleOpacityRow
+import dev.vulcanlauncher.settings.drawerTabsPositionRow
 import dev.vulcanlauncher.settings.folderGridRow
 import dev.vulcanlauncher.settings.folderIconRow
 import dev.vulcanlauncher.settings.folderLabelsRow
@@ -91,7 +128,10 @@ import dev.vulcanlauncher.settings.folderWindowRow
 import dev.vulcanlauncher.settings.foldersLink
 import dev.vulcanlauncher.settings.foldersPage
 import dev.vulcanlauncher.settings.gestureActionRow
+import dev.vulcanlauncher.settings.glassRow
+import dev.vulcanlauncher.settings.glassWindow
 import dev.vulcanlauncher.settings.hideAppsMenu
+import dev.vulcanlauncher.settings.homeClockStyleRow
 import dev.vulcanlauncher.settings.homeDefaultPageRow
 import dev.vulcanlauncher.settings.homeFirstRow
 import dev.vulcanlauncher.settings.homeGridPaddingRow
@@ -110,26 +150,34 @@ import dev.vulcanlauncher.settings.lookIconPackRow
 import dev.vulcanlauncher.settings.lookIconShapeRow
 import dev.vulcanlauncher.settings.lookNightModeRow
 import dev.vulcanlauncher.settings.lookWiggleRow
+import dev.vulcanlauncher.settings.NEWS_SETTINGS
 import dev.vulcanlauncher.settings.nowPage
+import dev.vulcanlauncher.settings.pageArrow
 import dev.vulcanlauncher.settings.pickTheme
 import dev.vulcanlauncher.settings.popupItemsRow
 import dev.vulcanlauncher.settings.popupStyleRow
 import dev.vulcanlauncher.settings.searchEngineRow
 import dev.vulcanlauncher.settings.sheetToggle
+import dev.vulcanlauncher.settings.analyzeSmart
+import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
-import dev.vulcanlauncher.ui.PANEL_RADIUS
-import dev.vulcanlauncher.ui.PANEL_REST
+import dev.vulcanlauncher.settings.visualCardGrid
+import dev.vulcanlauncher.settings.weatherPage
+import dev.vulcanlauncher.ui.CardPlace
 import dev.vulcanlauncher.ui.Toggle
+import dev.vulcanlauncher.ui.glass
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.readAsSwitch
+import dev.vulcanlauncher.ui.showSampleCard
 import dev.vulcanlauncher.ui.symbol
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tonalButton
 import kotlin.math.roundToInt
+import org.json.JSONArray
 import org.json.JSONObject
 
 // Settings: a screen of its own (SettingsActivity), as Launcher3's: categories, then one page per category. Picking a
@@ -139,6 +187,7 @@ import org.json.JSONObject
 private val CATEGORY_INFO =
     mapOf(
         HOME to ("home" to R.string.cat_home),
+        DOCK_GROUP to ("dock" to R.string.cat_dock),
         DRAWER to ("apps" to R.string.cat_drawer),
         FOLDERS to ("folder" to R.string.cat_folders),
         LOOK to ("palette" to R.string.cat_look),
@@ -157,7 +206,6 @@ private val PARENT =
     mapOf(
         COLORS to LOOK,
         ICON_PACK_PAGE to LOOK,
-        DOCK_GROUP to HOME,
         TABS_GROUP to DRAWER,
         DRAWER_FOLDERS to DRAWER,
     )
@@ -181,12 +229,16 @@ fun MainActivity.showSettings(
     focus: String? = null,
     opened: String? = null,
     openedFile: String? = null,
+    wallpaper: Boolean = false,
+    sort: Boolean = false,
 ) {
     // Its own task, as in Nova and Lawnchair: in home's task the Home gesture animated home away with it (#100).
     // Cleared each time so it opens on [page], not where it was left.
     startActivity(
         Intent(this, SettingsActivity::class.java)
             .putExtra("page", page)
+            .putExtra("wallpaper", wallpaper)
+            .putExtra("sort", sort)
             .putExtra("focus", focus)
             .putExtra("opened", opened)
             .putExtra("openedFile", openedFile)
@@ -210,8 +262,27 @@ class SettingsActivity : VulcanActivity() {
     private var userLeft = false
     internal var pendingBackup: Pair<String, String>? = null
 
+    /** Pre-built searchable index of settings choices and launcher subpages, computed once per SettingsActivity. */
+    internal data class SearchEntry(
+        val title: String,
+        val subtitle: String,
+        val titleNorm: String,
+        val haystackNorm: String,
+        val open: (View) -> Unit,
+    )
+
+    internal val searchIndex: List<SearchEntry> by
+        lazy(LazyThreadSafetyMode.NONE) {
+            buildSearchIndex()
+        }
+
+    /** Settings' open hand-off (a file or folder picker), kept across a rotation; without home, Settings closes. */
+    private var handOff: String? = null
+    override val handOffs = HandOffs(read = { handOff }, write = { handOff = it }, ended = ::handedBack)
+
     override fun onCreate(state: android.os.Bundle?) {
         super.onCreate(state)
+        handOff = state?.getString(HAND_OFF)
         val h = MainActivity.running?.get()
         if (h == null || h.isDestroyed) {
             finish()
@@ -228,6 +299,7 @@ class SettingsActivity : VulcanActivity() {
         root = android.widget.FrameLayout(this).apply { addView(pages) }
         setContentView(root)
         bars()
+        glassWindow()
         showPage(
             state?.getString("page") ?: intent.getStringExtra("page").orEmpty(),
             state?.getInt("scroll") ?: 0,
@@ -237,6 +309,8 @@ class SettingsActivity : VulcanActivity() {
         val openedName = if (state == null) intent.getStringExtra("opened") else state.getString("openedName")
         val openedFile = if (state == null) intent.getStringExtra("openedFile") else state.getString("openedFile")
         if (openedName != null && openedFile != null) openBackup(openedName, openedFile)
+        if (state == null && intent.getBooleanExtra("wallpaper", false)) chooseWallpaper()
+        if (state == null && intent.getBooleanExtra("sort", false)) analyzeSmart()
     }
 
     /**
@@ -249,6 +323,7 @@ class SettingsActivity : VulcanActivity() {
         applyOrientation()
         recolor()
         bars()
+        glassWindow()
         refresh()
     }
 
@@ -263,9 +338,11 @@ class SettingsActivity : VulcanActivity() {
             finish()
             return
         }
-        // Back from the Android page that grants one: show its new state. (Not on the first resume: it was just built.)
+        // A fold while settings were up: show and change the settings of the screen now in use.
+        h.looks.inner = innerScreen(this, h.looks)
+        // Back from the Android page that grants one, or from installing an app with settings here: show the new state. (Not on the first resume: it was just built.)
         val searching = panel?.findViewWithTag<EditText>("settingsSearch")?.visibility == View.VISIBLE
-        if ((page == PERMISSIONS || page == BADGES || (page == "" && !searching)) && panel?.isAttachedToWindow == true)
+        if ((page == PERMISSIONS || page == BADGES || page == NOW || (page == "" && !searching)) && panel?.isAttachedToWindow == true)
             refresh()
     }
 
@@ -317,6 +394,7 @@ class SettingsActivity : VulcanActivity() {
 
     override fun onSaveInstanceState(out: android.os.Bundle) {
         super.onSaveInstanceState(out)
+        out.putString(HAND_OFF, handOff)
         page?.let {
             out.putString("page", it)
             out.putInt("scroll", scroll?.scrollY ?: 0)
@@ -359,23 +437,36 @@ class SettingsActivity : VulcanActivity() {
             .show()
     }
 
-    /** After a restore, an import or a reset: home starts again from what was stored, and settings closes. */
-    fun restartHome() {
-        MainActivity.running?.get()?.takeUnless { it.isDestroyed }?.recreate()
+    /**
+     * After a restore, an import, a reset or manual restart: home starts again from what was stored, and settings
+     * closes. [clearIconCache] also wipes the disk and RAM icon caches so any OEM theme engine refreshes cleanly
+     * (#270).
+     */
+    fun restartHome(clearIconCache: Boolean = false) {
+        MainActivity.running
+            ?.get()
+            ?.takeUnless { it.isDestroyed }
+            ?.let {
+                if (clearIconCache) it.repo.clearDiskIcons()
+                it.recreate()
+            }
         finish()
     }
 
     @Deprecated("Plain Activity result API is fine without androidx")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        val h = MainActivity.running?.get()?.takeUnless { it.isDestroyed }
-        if (h == null) {
-            finish()
-            return
-        }
-        if (shortcutMade(requestCode, resultCode, data)) return
-        val uri = data?.data?.takeIf { resultCode == RESULT_OK } ?: return
-        when (requestCode) {
-            MainActivity.REQ_BACKUP -> runCatching {
+        if (MainActivity.running?.get()?.takeUnless { it.isDestroyed } == null) return finish()
+        handOffs.result(requestCode, resultCode == RESULT_OK, data)
+    }
+
+    /** Every way one of Settings' hand-offs ends, once each. */
+    private fun handedBack(handOff: HandOff, end: HandOffEnd, data: Intent?) {
+        if (handOff.code == REQ_ACTION_SHORTCUT) return shortcutMade(end == HandOffEnd.DELIVERED, data, end)
+        if (end == HandOffEnd.FAILED) return toast(R.string.no_app_handles)
+        val uri = data?.data?.takeIf { end == HandOffEnd.DELIVERED } ?: return
+        val h = home
+        when (handOff.code) {
+            REQ_BACKUP -> runCatching {
                     val bytes = store.export(h.repo.apps.values.toList()).toByteArray()
                     val out =
                         contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("Could not open file")
@@ -387,29 +478,39 @@ class SettingsActivity : VulcanActivity() {
                 }
                     .onSuccess { toast(R.string.backup_saved) }
                     .onFailure { toast(R.string.backup_failed, it.message) }
-            MainActivity.REQ_RESTORE -> confirmRestoreFile(uri)
-            MainActivity.REQ_BACKUP_FOLDER ->
+            REQ_RESTORE -> confirmRestoreFile(uri)
+            REQ_BACKUP_FOLDER ->
                 runCatching { store.setBackupFolder(uri) }
                     .onFailure { toast(R.string.backup_folder_failed) }
                     .onSuccess {
                         refresh()
+                        if (!store.dailyBackups) return // it waits for the copies to be switched on
                         // The copies go there now, so a folder that can't be written says so while the user is here.
                         Thread {
                             runCatching { if (!store.autoBackups[0].exists()) store.rotateAutoBackup() }
-                            val ok = store.copyAutoBackupsToFolder()
+                            val copied = store.copyAutoBackupsToFolder()
                             runOnUiThread {
                                 if (isFinishing || isDestroyed) return@runOnUiThread
-                                toast(if (ok) R.string.backup_folder_saved else R.string.backup_folder_failed)
+                                // "Saved" only for copies really written; none means there was no backup to copy.
+                                toast(
+                                    when {
+                                        copied == null -> R.string.backup_folder_failed
+                                        copied == 0 -> R.string.auto_backup_not_saved
+                                        else -> R.string.backup_folder_saved
+                                    },
+                                )
                                 refresh()
                             }
                         }
                             .start()
                     }
             // The same review (and widget) steps as the first run, over home: settings closes onto them.
-            MainActivity.REQ_DOC ->
-                h.readForReview(uri)?.let {
-                    h.showImport(it)
-                    finish()
+            REQ_DOC ->
+                h.readForReviewAsync(uri) { picked ->
+                    if (picked != null && !isFinishing && !isDestroyed) {
+                        h.showImport(picked)
+                        finish()
+                    }
                 }
         }
     }
@@ -438,10 +539,13 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         PERMISSIONS -> permissionsPage(list)
         TABS_GROUP -> tabsPage(list)
         DRAWER_FOLDERS -> foldersPage(list)
+        SMART_FOLDERS -> smartFoldersPage(list)
+        WEATHER_PAGE -> weatherPage(list)
         CONTRIBUTORS_PAGE -> contributorsPage(list)
         else -> settingsCategory(page, list)
     }
-    val maxW = (640 * dp).roundToInt()
+    // The front page's two columns need more room than a list does.
+    val maxW = ((if (page == "" && twoColumns()) 900 else 640) * dp).roundToInt()
     val container =
         object : android.widget.FrameLayout(this) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -469,6 +573,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                         BACKUP -> R.string.backup_restore
                         PERMISSIONS -> R.string.permissions
                         CONTRIBUTORS_PAGE -> R.string.contributors
+                        SMART_FOLDERS -> R.string.smart_title
+                        WEATHER_PAGE -> R.string.weather_title
                         else -> GROUP_TITLES.getValue(page)
                     },
                 ),
@@ -529,7 +635,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
     val panel =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(m3.surface)
+            // With Glass the window's blurred wallpaper is the page.
+            if (home.glass() == null) setBackgroundColor(m3.surface)
             isClickable = true
             addView(
                 LinearLayout(context).apply {
@@ -567,7 +674,10 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                 override fun onPreDraw(): Boolean {
                     scrollView.viewTreeObserver.removeOnPreDrawListener(this)
                     val target = focus?.let { FOCUS_TARGET[it] ?: it }
-                    val row = target?.let { list.findViewWithTag<View>(it) }
+                    val row = target?.let {
+                        list.findViewWithTag<View>(it)
+                            ?: FOCUS_FALLBACK[it]?.let { up -> list.findViewWithTag<View>(up) }
+                    }
                     if (row == null) scrollView.scrollTo(0, scroll)
                     else {
                         val r = android.graphics.Rect().also(row::getDrawingRect)
@@ -589,7 +699,8 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         // The first page comes with the screen, in the system's own animation.
         old == null -> {}
         // A setting changed, or the page is refreshed: at once.
-        restoring || samePage -> pages.removeView(old)
+        // A see-through page over another would show both.
+        restoring || samePage || home.glass() != null -> pages.removeView(old)
         // The parent stays put under it.
         backward -> {
             old.animate()
@@ -615,31 +726,35 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
     }
 }
 
+private fun SettingsActivity.twoColumns() = home.store.inner && resources.configuration.screenWidthDp >= 600
+
 /** Builds the settings home into [page]; returns the search: given a query, its matches replace the page. */
 private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit {
     val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    list.addView(nameplate())
     page.addView(results)
     page.addView(list)
     val search = { q: String ->
         results.removeAllViews()
         list.visibility = if (q.isBlank()) View.VISIBLE else View.GONE
         if (q.isNotBlank()) {
-            val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
-            val words = q.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val words = q.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val queryFull = words.joinToString(" ")
             val hits =
-                (listOf(iconPack) + LOOKS + PAGE_CHOICES).filter { c ->
-                    c.group in GROUP_TITLES &&
-                        shows(c) &&
-                        run {
-                            val haystack =
-                                listOf(c.title, c.info, GROUP_TITLES.getValue(c.group))
-                                    .filter { it != 0 }
-                                    .joinToString(" ") { getString(it) }
-                            words.all { w -> haystack.contains(w, ignoreCase = true) }
-                        }
-                }
+                searchIndex
+                    .mapNotNull { entry ->
+                        if (!words.all { it in entry.haystackNorm }) return@mapNotNull null
+                        val rank =
+                            when {
+                                entry.titleNorm.startsWith(queryFull) -> 3
+                                queryFull in entry.titleNorm -> 2
+                                words.all { it in entry.titleNorm } -> 1
+                                else -> 0
+                            }
+                        entry to rank
+                    }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
             if (hits.isEmpty())
                 results.addView(
                     text(getString(R.string.settings_no_match), 15f, m3.onSurfaceVariant).apply {
@@ -651,11 +766,11 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                 panel(
                     results,
                     null,
-                    hits.map { c ->
-                        listItem(null, getString(c.title), getString(GROUP_TITLES.getValue(c.group))) { v ->
+                    hits.map { entry ->
+                        listItem(null, entry.title, entry.subtitle) { v ->
                             getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                                 .hideSoftInputFromWindow(v.windowToken, 0)
-                            showPage(c.group, focus = c.key)
+                            entry.open(v)
                         }
                     },
                 )
@@ -672,13 +787,49 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                 showPage(name)
             }
         }
+    // The unfolded screen of a foldable: the name on top, then the two panels side by side.
+    val wide = twoColumns()
+    val (first, second) =
+        if (!wide) list to list
+        else {
+            list.addView(nameplate())
+            val columns = List(2) { LinearLayout(this).apply { orientation = LinearLayout.VERTICAL } }
+            list.addView(
+                LinearLayout(this).apply { columns.forEach { addView(it, LinearLayout.LayoutParams(0, -2, 1f)) } },
+            )
+            columns[0] to columns[1]
+        }
+    val smart =
+        listItem(
+            symbol("sparkle", m3.onPrimaryContainer),
+            getString(R.string.smart_title),
+            getString(R.string.smart_info),
+            tonalIcon = true,
+        ) {
+            showPage(SMART_FOLDERS)
+        }
+    // Only with the clock app, which is where the weather comes from.
+    val weather =
+        if (!weatherInstalled()) emptyList()
+        else
+            listOf(
+                listItem(
+                    symbol("sparkle", m3.onPrimaryContainer),
+                    getString(R.string.weather_title),
+                    getString(R.string.weather_info),
+                    tonalIcon = true,
+                ) {
+                    showPage(WEATHER_PAGE)
+                },
+            )
     panel(
-        list,
-        getString(R.string.settings),
-        listOf(HOME, DRAWER, FOLDERS, LOOK, SEARCH_GROUP, GESTURES, NOW, BADGES).map(::category),
+        first,
+        getString(R.string.panel_screens),
+        listOf(HOME, DOCK_GROUP, DRAWER, FOLDERS).map(::category) + smart + weather + category(NOW),
     )
+    panel(first, getString(R.string.panel_controls), listOf(LOOK, GESTURES, SEARCH_GROUP, BADGES).map(::category))
     panel(
-        list,
+        second,
         getString(R.string.panel_launcher),
         listOf(
             listItem(
@@ -718,29 +869,84 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                 runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
                     .onFailure { toast(R.string.no_app_handles) }
             },
-            listItem(symbol("refresh", m3.onPrimaryContainer), getString(R.string.restart), null, tonalIcon = true) {
-                restartHome()
-            },
-            listItem(
-                symbol("person", m3.onPrimaryContainer),
-                getString(R.string.contributors),
-                getString(R.string.contrib_info),
-                tonalIcon = true,
-            ) {
-                showPage(CONTRIBUTORS_PAGE)
+            Toggle(this, allSettings).let { toggle ->
+                listItem(
+                        symbol("show", m3.onPrimaryContainer),
+                        getString(R.string.show_all_settings),
+                        getString(R.string.show_all_settings_info),
+                        trailing = toggle,
+                        tonalIcon = true,
+                    ) {
+                        toggle.checked = !toggle.checked
+                        home.store.edit { data.putBoolean(ALL_SETTINGS, toggle.checked) }
+                    }
+                    .apply { readAsSwitch(toggle) }
             },
             listItem(symbol("info", m3.onPrimaryContainer), getString(R.string.about), null, tonalIcon = true) {
-                dialog()
-                    .setTitle(R.string.app_name)
-                    .setIcon(R.mipmap.ic_launcher)
-                    .setMessage(R.string.about_text)
-                    .setNeutralButton(R.string.privacy_policy) { _, _ -> showPrivacyPolicy() }
-                    .setPositiveButton(R.string.ok, null)
-                    .show()
+                showAboutDialog()
             },
         ),
     )
+    // Name and version close the page: the settings themselves come first.
+    if (!wide) list.addView(nameplate())
     return search
+}
+
+private fun SettingsActivity.showAboutDialog() {
+    dialog()
+        .setTitle(R.string.app_name)
+        .setIcon(R.mipmap.ic_launcher)
+        .setMessage(R.string.about_text)
+        .setNeutralButton(R.string.copy_diagnostics) { _, _ ->
+            val text = CrashLog.deviceDiagnostics(this)
+            getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(android.content.ClipData.newPlainText("My Launcher diagnostics", text))
+            if (android.os.Build.VERSION.SDK_INT < 33) toast(R.string.copied)
+        }
+        // Also draws every icon afresh, for a phone theme that changed them unseen.
+        .setNegativeButton(R.string.restart) { _, _ -> restartHome(clearIconCache = true) }
+        .setPositiveButton(R.string.ok, null)
+        .show()
+}
+
+private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEntry> {
+    val out = ArrayList<SettingsActivity.SearchEntry>()
+    fun addEntry(title: String, subtitle: String, extraKeywords: String = "", open: (View) -> Unit) {
+        val hay = "$title $subtitle $extraKeywords".lowercase()
+        out += SettingsActivity.SearchEntry(title, subtitle, title.lowercase(), hay, open)
+    }
+    val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
+    for (c in listOf(iconPack) + LOOKS + PAGE_CHOICES) {
+        if (c.group !in GROUP_TITLES || !shows(c)) continue
+        val title = getString(c.title)
+        val group = getString(GROUP_TITLES.getValue(c.group))
+        val info = if (c.info != 0) getString(c.info) else ""
+        addEntry(title, group, info) { showPage(c.group, focus = c.key) }
+    }
+    val launcher = getString(R.string.panel_launcher)
+    val drawerTitle = getString(GROUP_TITLES.getValue(DRAWER))
+    val lookTitle = getString(GROUP_TITLES.getValue(LOOK))
+    // Always index English "language" so a user who accidentally switched locales can find Language immediately.
+    addEntry(getString(R.string.language), launcher, "language locale") { pickLanguage() }
+    addEntry(
+        getString(R.string.backup_restore),
+        launcher,
+        "${getString(R.string.backup_restore_info)} ${getString(R.string.import_launcher_backup)} backup import export restore",
+    ) {
+        showPage(BACKUP)
+    }
+    addEntry(getString(R.string.permissions), launcher, getString(R.string.permissions_info)) { showPage(PERMISSIONS) }
+    addEntry(getString(R.string.group_tabs), drawerTitle, getString(R.string.cat_drawer)) { showPage(TABS_GROUP) }
+    addEntry(getString(R.string.group_drawer_folders), drawerTitle, getString(R.string.cat_drawer)) {
+        showPage(DRAWER_FOLDERS)
+    }
+    addEntry(getString(R.string.hidden_apps), drawerTitle, getString(R.string.hidden_apps_info)) { hideAppsMenu() }
+    addEntry(getString(R.string.custom_colors), lookTitle, getString(R.string.cat_look)) { showPage(COLORS) }
+    addEntry(getString(R.string.contributors), launcher, getString(R.string.contrib_info)) {
+        showPage(CONTRIBUTORS_PAGE)
+    }
+    addEntry(getString(R.string.about), launcher, "version diagnostics crash log") { showAboutDialog() }
+    return out
 }
 
 private fun SettingsActivity.pickLanguage() {
@@ -777,8 +983,7 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
     list.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            housing(this, PANEL_RADIUS * dp)
-            elevation = PANEL_REST * dp
+            card(this)
             clipToOutline = true
             setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
             rows.forEachIndexed { i, row ->
@@ -807,12 +1012,11 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
     )
 }
 
-/** The rating plate at the top of settings: the name and version, printed on a raised face. */
+/** The rating plate at the foot of settings: the name and version, printed on a raised face. */
 private fun SettingsActivity.nameplate() =
     LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        housing(this, PANEL_RADIUS * dp)
-        elevation = PANEL_REST * dp
+        card(this)
         setPadding((20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt())
         addView(
             LinearLayout(context).apply {
@@ -843,17 +1047,27 @@ private fun SettingsActivity.nameplate() =
         )
         layoutParams =
             LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
+                setMargins((16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
             }
     }
 
 /** Android 17 ignores `icon_blacklist`'s `clock` token, so Hide the status bar clock is hidden on API 37+. */
-private fun SettingsActivity.shows(c: Choice) = c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37
+private val SettingsActivity.allSettings
+    get() = home.store.data.getBoolean(ALL_SETTINGS, false)
+
+/** Whether [key]'s control belongs on screen: not trimmed, or the owner asked for everything. */
+fun SettingsActivity.offered(key: String) = key !in TRIMMED_SETTINGS || allSettings
+
+private fun SettingsActivity.shows(c: Choice) =
+    c.key !in HIDDEN_SETTINGS &&
+        offered(c.key) &&
+        (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37) &&
+        (c.key !in NEWS_SETTINGS || home.newsAvailable())
 
 private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout) {
     val choices = LOOKS.filter { it.group == group && shows(it) }
     fun pickNamed(c: Choice) {
-        val names = c.values.indices.map { choiceName(c, it) }
+        val names = c.values.indices.map { i -> choiceName(c, i) }
         val checked = c.values.indexOf(looks[c])
         val onPick =
             android.content.DialogInterface.OnClickListener { d, j ->
@@ -879,17 +1093,10 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
     fun row(c: Choice): View =
         when {
             c.values.toSet() == setOf("on", "off") -> {
-                if (c.key in listOf("dockBehindNav", "dockOverlay", "dockInfinite") && !looks.dockOn) {
+                if (c.key == "dockOverlay" && !looks.dockOn) {
                     sheetToggle(
                         getString(c.title),
                         getString(R.string.dock_off_unused),
-                        checked = looks[c] == "on",
-                        enabled = false,
-                    ) {}
-                } else if (c.key == "dockInfinite" && looks.dockPages < 2) {
-                    sheetToggle(
-                        getString(c.title),
-                        getString(R.string.dock_infinite_single_page),
                         checked = looks[c] == "on",
                         enabled = false,
                     ) {}
@@ -913,7 +1120,8 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
         }.apply { tag = c.key }
     val byKey = choices.associateBy { it.key }
     fun link(key: String): View? =
-        when (key) {
+        if (!offered(key) || key in HIDDEN_SETTINGS) null
+        else when (key) {
             // Consolidated Home screen rows (HomeSheets.kt)
             "cols+rows+subgrid+pageMargin" -> homeGridPaddingRow()
             "iconSize+labels+labelSize+labelColor+labelFont+labelLines+labelShadow" -> homeIconsLabelsRow()
@@ -922,40 +1130,40 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             "@defaultPage" -> homeDefaultPageRow().apply { tag = "defaultPage" }
             "indicator+indicatorColor" -> homeIndicatorRow()
             "scrollEffect" -> homeTransitionRow()
+            "glanceStyle" -> homeClockStyleRow()
             "wallpaperScroll" -> homeWallpaperScrollRow()
             "widgetRadius+widgetPadding+widgetOverlap" -> homeWidgetFrameRow()
             "statusBar+darkStatusIcons+hideClock" -> homeStatusBarRow()
             "orientation" -> homeOrientationRow()
-            "@dock" ->
-                listItem(
-                    symbol("dock", m3.onPrimaryContainer),
-                    getString(R.string.group_dock),
-                    getString(R.string.cat_dock),
-                    tonalIcon = true,
-                ) {
-                    showPage(DOCK_GROUP)
-                }
+            "@dock" -> null
             // Consolidated Dock subpage rows (HomeSheets.kt)
-            "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" -> dockIconsLayoutRow()
-            "dockBg+dockColor+dockAlpha+dockShadow" -> dockBackgroundRow()
+            // The dock's own looks only while there is a dock.
+            "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" ->
+                if (looks.dockOn) dockIconsLayoutRow() else null
+            "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight" ->
+                if (looks.dockOn) dockBackgroundRow() else null
+            "dockBehindNav" -> byKey[key]?.takeIf { looks.dockOn }?.let(::row)
             "dockAfterLaunch" -> dockAfterLaunchRow()
             // Consolidated App drawer rows (DrawerSheets.kt)
             "drawerStyle+drawerAlpha+drawerTheme" -> drawerStyleOpacityRow()
-            "drawerCols+drawerRows+drawerGridLand+drawerIconSize+drawerLabels+drawerLabelSize" -> drawerGridIconsRow()
+            "drawerCols+drawerRows+drawerGridLand" -> drawerGridIconsRow(icons = false)
+            "drawerIconSize+drawerLabels+drawerLabelSize" -> drawerGridIconsRow(icons = true)
             "drawerSearch+pullToSearch+showKeyboard" -> drawerSearchRow()
             "drawerAnim" -> drawerAnimRow()
             "drawerSort" -> drawerSortRow()
+            "fillFromBottom" -> drawerTabsPositionRow()
             "frequent" -> drawerFrequentRow()
             "fastScroll" -> drawerFastScrollRow()
             // Consolidated Folders rows (FolderSheets.kt)
-            "folderPreview+folderBg+folderClip+folderFirstBig+folderIconColor" -> folderIconRow()
-            "folderWindow+folderScroll+folderColor+folderAlpha+folderRadius" -> folderWindowRow()
+            "folderPreview+folderBg+folderIconColor" -> folderIconRow()
+            "folderWindow+folderColor+folderAlpha+folderRadius" -> folderWindowRow()
             "folderCols+folderRows" -> folderGridRow()
             "folderIconSize+folderNames+folderLabelSize+folderLabelFont+folderLabelColor" -> folderLabelsRow()
             // Consolidated Look & feel rows (LookSheets.kt)
             "iconPack+themedIcons+autogen" -> lookIconPackRow()
-            "shape+reshape+normalize+iconShadow+legacyIcons" -> lookIconShapeRow()
+            "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons" -> lookIconShapeRow()
             "nightMode+nightStart+nightEnd" -> lookNightModeRow()
+            "glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassParts" -> glassRow()
             "launchAnim" -> lookAppAnimRow()
             "popupStyle" -> popupStyleRow()
             "popupItems" -> popupItemsRow()
@@ -972,6 +1180,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                 ) {
                     hideAppsMenu()
                 }
+            "foldLayout" -> byKey[key]?.takeIf { foldable(this) }?.let(::row)
             "@tabs" -> tabsLink()
             "@folders" -> foldersLink()
             "@colors" -> colorsLink()
@@ -981,8 +1190,86 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
     for ((title, keys) in sections) keys
         .mapNotNull(::link)
         .takeIf { it.isNotEmpty() }
-        ?.let { panel(list, getString(title), it) }
+        ?.let { panel(list, getString(sectionTitle(title)), it) }
 }
+
+/** The page to the right of home: on or off, and which blocks it shows. Nothing without WiFi Traffic to fill it. */
+internal fun SettingsActivity.wifiPageRows(): List<List<View>> {
+    if (home.trafficPackage() == null) return emptyList()
+    fun switch(title: Int, on: Boolean, set: (Boolean) -> Unit): View {
+        val toggle = Toggle(this, on)
+        return listItem(null, getString(title), null, trailing = toggle) {
+                toggle.checked = !toggle.checked
+                set(toggle.checked)
+            }
+            .apply { readAsSwitch(toggle) }
+    }
+    val page =
+        switch(R.string.wifi_title, home.wifiPageOn) {
+            home.setWifiPage(it)
+            refresh()
+        }
+    // The cards come up without the page too.
+    val place = listOf(listOf(wifiPlaceRow()))
+    if (!home.wifiPageOn) return listOf(listOf(page)) + place
+    val names = listOf(R.string.wifi_block_limit, R.string.wifi_block_apps, R.string.wifi_block_week)
+    val blocks = WIFI_BLOCKS.mapIndexed { i, block ->
+        switch(names[i], block !in home.wifiHidden) { home.showWifiBlock(block, it) }
+    }
+    return listOf(listOf(page)) + place + listOf(blocks)
+}
+
+/** Where WiFi Traffic's cards stand, as three small screens, and a sample card there. */
+private fun SettingsActivity.wifiPlaceRow(): View {
+    val places = CardPlace.entries
+    val names = listOf(R.string.wifi_place_top, R.string.wifi_place_center, R.string.wifi_place_bottom)
+    fun screen(place: CardPlace) =
+        canvasDrawable(44f, 84f) { c, w, h ->
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = m3.outlineVariant
+            c.drawRoundRect(0f, 0f, w, h, 8 * dp, 8 * dp, p)
+            val inset = 4 * dp
+            val tall = 26 * dp
+            val y =
+                when (place) {
+                    CardPlace.TOP -> inset
+                    CardPlace.CENTER -> (h - tall) / 2
+                    CardPlace.BOTTOM -> h - inset - tall
+                }
+            p.color = if (place == home.wifiPlace) m3.primary else m3.onSurfaceVariant
+            c.drawRoundRect(inset, y, w - inset, y + tall, 5 * dp, 5 * dp, p)
+        }
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val pad = (16 * dp).toInt()
+        setPadding(pad, pad * 3 / 4, pad, pad)
+        addView(text(getString(R.string.wifi_place), 16f, m3.onSurface))
+        addView(text(getString(R.string.wifi_place_info), 14f, m3.onSurfaceVariant))
+        addView(
+            visualCardGrid(
+                places.mapIndexed { i, it -> VisualCardItem(getString(names[i]), screen(it)) },
+                places.indexOf(home.wifiPlace),
+            ) { i ->
+                home.wifiPlace = places[i]
+                refresh()
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad * 3 / 4 },
+        )
+        addView(
+            tonalButton(getString(R.string.wifi_place_try)) { showSampleCard(home.wifiPlace) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad * 3 / 4 },
+        )
+    }
+}
+
+/** A section's title without the part whose rows are trimmed away. */
+private fun SettingsActivity.sectionTitle(title: Int) =
+    when {
+        title == R.string.sec_widgets_status && !offered("statusBar") -> R.string.sec_widgets_only
+        title == R.string.sec_behavior_orientation && !offered("orientation") -> R.string.sec_behavior_only
+        title == R.string.sec_colors_night && !offered("nightMode") -> R.string.sec_colors_only
+        else -> title
+    }
 
 /** A colour setting's current colour as a small circle, or null for other settings. */
 internal fun SettingsActivity.swatch(c: Choice): View? {
@@ -1067,7 +1354,7 @@ internal fun SettingsActivity.applyChoice(c: Choice, value: String) {
                 .setMessage(getString(R.string.hide_clock_help, packageName))
                 .setPositiveButton(R.string.ok, null)
                 .show()
-        perm != null && !granted(perm) -> requestPermissionsSafely(arrayOf(perm), MainActivity.REQ_PERMISSION)
+        perm != null && !granted(perm) -> requestPermissionsSafely(arrayOf(perm), REQ_PERMISSION)
     }
 }
 
@@ -1077,6 +1364,16 @@ internal fun SettingsActivity.applyChoice(c: Choice, value: String) {
  * Says how many restored icons home is about to drop because their apps aren't installed; the backup file still has
  * them.
  */
+/** What a restore left out or changed ([Store.RestoreResult]), and the apps its icons wait for. */
+fun VulcanActivity.toastRestored(result: Store.RestoreResult) {
+    if (result.rejected.isNotEmpty()) toast(R.string.skipped_settings, result.rejected.joinToString())
+    result.dropped.size.let { n ->
+        if (n > 0) toast(resources.getQuantityString(R.plurals.restore_dropped, n, n, result.dropped.joinToString()))
+    }
+    result.repaired.size.let { n -> if (n > 0) toast(resources.getQuantityString(R.plurals.restore_repaired, n, n)) }
+    if (result.replacedLayout) toastMissing()
+}
+
 fun VulcanActivity.toastMissing() {
     val n = missingApps(store.load(looks.sub).items, home.repo::uninstalled)
     if (n > 0) toast(resources.getQuantityString(R.plurals.restore_missing, n, n))
@@ -1120,38 +1417,43 @@ private fun SettingsActivity.openBackup(name: String, fileName: String) {
                     }
                     .show()
             } else {
-                home.readForReview(uri)?.let {
-                    home.showImport(it)
-                    finish()
+                home.readForReviewAsync(uri) { picked ->
+                    if (picked != null && !isFinishing && !isDestroyed) {
+                        home.showImport(picked)
+                        finish()
+                    }
+                    EntryActivity.deleteAsync(app, fileName)
                 }
-                EntryActivity.deleteAsync(app, fileName)
             }
         }
     }
         .start()
 }
 
-/** Restores a backup or applies an older style file, then [restart] rebuilds home. */
+/** Restores a backup or applies an older style file off the UI thread, then [restart] rebuilds home. */
 fun VulcanActivity.restoreBackup(uri: android.net.Uri, restart: () -> Unit) {
-    runCatching {
-        val stream = contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open file")
-        store.import(
-            stream.use { it.readAtMost(MAX_BACKUP_BYTES, getString(R.string.backup_too_large)) }.decodeToString(),
-            home.repo::mainActivity,
-        )
-    }
-        .onSuccess { result ->
-            if (result.rejected.isNotEmpty()) toast(R.string.skipped_settings, result.rejected.joinToString())
-            // Widget IDs belong to the install that made them; drop the ones this install doesn't own.
-            if (result.replacedLayout) {
-                home.widgetFlow.dropForeignWidgets()
-                toastMissing()
-            }
-            // Android opens a shortcut only for the launcher that pinned it: after a fresh install, none are.
-            home.repinShortcuts()
-            restart()
+    val app = applicationContext
+    val tooLarge = getString(R.string.backup_too_large)
+    val s = store
+    val h = home
+    backupIoWorker.execute {
+        val result = runCatching {
+            val stream = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open file")
+            s.import(stream.use { it.readAtMost(MAX_BACKUP_BYTES, tooLarge) }.decodeToString(), h.repo::mainActivity)
         }
-        .onFailure { toast(R.string.restore_failed, it.message) }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            result
+                .onSuccess { res ->
+                    // Widget IDs this install doesn't own became spots in the restore itself (Store.import).
+                    toastRestored(res)
+                    // Android opens a shortcut only for the launcher that pinned it: after a fresh install, none are.
+                    h.repinShortcuts()
+                    restart()
+                }
+                .onFailure { toast(R.string.restore_failed, it.message) }
+        }
+    }
 }
 
 /** One line of the review: a name and what it holds. [signal] marks the one that needs a step from the user later. */
@@ -1339,21 +1641,11 @@ fun VulcanActivity.importNote(backup: ImportedBackup): ImportNote {
 
 /**
  * Stores an imported layout and its settings in place of the current ones, and adds its drawer to this one (tabs and
- * folders by name, hidden apps, app names); home is rebuilt after (restart).
+ * folders by name, hidden apps, app names), in one edit; home is rebuilt after (restart). False, with a message and
+ * nothing changed, when it can't be saved.
  */
-fun VulcanActivity.applyImport(backup: ImportedBackup) {
+fun VulcanActivity.applyImport(backup: ImportedBackup): Boolean {
     val (layout, settings) = backup.layout to backup.settings
-    // The home this replaces stays restorable from Settings; like Store.import, nothing is replaced if that can't be
-    // saved.
-    runCatching { store.rotateAutoBackup() }
-        .onFailure {
-            toast(R.string.import_failed, it.message)
-            return
-        }
-    home.items.flatMap { it.widgetIds }.forEach(home.host::deleteAppWidgetId)
-    // The page count goes with the items, below.
-    settings.forEach { (k, v) -> if (k !in PAGE_KEYS) looks[k] = v }
-    looks["subgrid"] = if (layout.subgrid) "on" else "off"
     val drawer = backup.drawer
     // A Nova drawer-only custom icon writes into Vulcan's app-wide `custom` map; pin imported home/dock items that had
     // no home custom icon to their app's own icon so they don't inherit the drawer icon.
@@ -1366,40 +1658,61 @@ fun VulcanActivity.applyImport(backup: ImportedBackup) {
         else item.copy(icon = icon, children = children)
     }
     val importedItems = if (drawer.icons.isEmpty()) layout.items else layout.items.map(::keepOwnIcon)
-    store.editLayout(if (layout.subgrid) 2 else 1) {
-        importedLayout(
-            importedItems,
-            settings["pages"]?.toIntOrNull(),
-            settings["defaultPage"]?.toIntOrNull() ?: it.defaultPage,
-        )
-    }
-    store.data
-        .edit()
-        .apply {
+    val sub = if (layout.subgrid) 2 else 1
+    val oldIds = home.items.flatMap { it.widgetIds }
+    val saved = runCatching {
+        // The home this replaces stays restorable from Settings; like Store.import, nothing is replaced if that
+        // can't be saved.
+        store.replace {
+            // The page count goes with the items, below.
+            settings.forEach { (k, v) -> if (k !in PAGE_KEYS) looks.putString(k, v) }
+            looks.putString("subgrid", if (layout.subgrid) "on" else "off")
+            val imported =
+                importedLayout(
+                    importedItems,
+                    settings["pages"]?.toIntOrNull(),
+                    settings["defaultPage"]?.toIntOrNull() ?: store.load(sub).defaultPage,
+                )
+            saveLayout(imported.checked(), sub)
             if (drawer.groups.isNotEmpty())
-                putString(
+                data.putString(
                     "groups",
                     groupsToJson(mergedGroups(groupsFromJson(store.data.getString("groups", "[]")!!), drawer.groups)),
                 )
-            if (layout.widgets > 0) putBoolean(RESTORING_WIDGETS, true)
+            data.remove(SKIPPED_WIDGETS)
+            if (layout.widgets > 0) data.putBoolean(RESTORING_WIDGETS, true)
+            if (drawer.hidden.isNotEmpty())
+                data.putString("hidden", JSONArray((store.strings("hidden") + drawer.hidden).toList()).toString())
+            if (drawer.labels.isNotEmpty() || drawer.icons.isNotEmpty())
+                data.putString(
+                    "custom",
+                    store
+                        .obj("custom")
+                        .apply {
+                            drawer.labels.forEach { (key, label) ->
+                                put(key, (optJSONObject(key) ?: JSONObject().put("icon", "")).put("label", label))
+                            }
+                            drawer.icons.forEach { (key, icon) ->
+                                put(key, (optJSONObject(key) ?: JSONObject().put("label", "")).put("icon", icon))
+                            }
+                        }
+                        .toString(),
+                )
         }
-        .commit()
-    if (drawer.hidden.isNotEmpty()) store.putStrings("hidden", store.strings("hidden") + drawer.hidden)
-    if (drawer.labels.isNotEmpty() || drawer.icons.isNotEmpty())
-        store.putObj(
-            "custom",
-            store.obj("custom").apply {
-                drawer.labels.forEach { (key, label) ->
-                    put(key, (optJSONObject(key) ?: JSONObject().put("icon", "")).put("label", label))
-                }
-                drawer.icons.forEach { (key, icon) ->
-                    put(key, (optJSONObject(key) ?: JSONObject().put("label", "")).put("icon", icon))
-                }
-            },
+    }
+    saved.exceptionOrNull()?.let {
+        toast(
+            R.string.import_failed,
+            (it as? NotSavedException)?.let { getString(R.string.restore_not_saved) } ?: it.message,
         )
+        return false
+    }
+    // Only now that the imported home is stored: the widgets of the one it replaced go.
+    (oldIds - store.load(sub).items.flatMap { it.widgetIds }.toSet()).forEach(home.widgetFlow::dropWidget)
     // The same pins as these, from what was just stored; it waits for onResume when Vulcan isn't the default home app
     // yet.
     home.repinShortcuts()
+    return true
 }
 
 /** What Vulcan may reach outside itself, each with its state; a row opens the Android page that changes it. */

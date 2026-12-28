@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.Gravity
@@ -59,15 +60,57 @@ fun VulcanActivity.iconButton(name: String, label: String, color: Int = m3.onSur
         setOnClickListener(onClick)
     }
 
-/** Filled tonal button. */
-fun VulcanActivity.tonalButton(label: String, m3: Palette = this.m3, onClick: () -> Unit) =
-    text(label, 14f, m3.onSecondaryContainer, medium = true).apply {
+/** The fill of a chosen or filled button on glass: a cool blue on the dark glasses, near white on the light one. */
+fun chosenFill(dark: Boolean): Int = (if (dark) 0xD95C6480 else 0xF2FFFFFF).toInt()
+
+/** The hairline around a button on glass. */
+fun rimColor(dark: Boolean): Int = if (dark) 0x40FFFFFF else 0x26000000
+
+/**
+ * An icon on a rounded square of the glass theme: its tint lit from the top, with the theme's edge. Null with Glass off
+ * where the caller keeps its own face.
+ */
+fun VulcanActivity.glassTile(symbol: Drawable, sizeDp: Int): Drawable? {
+    val glass = chosenGlass() ?: return null
+    val size = (sizeDp * dp).roundToInt()
+    val base = 0xFF000000.toInt() or glass.rgb
+    val face =
+        GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    blend(base, Color.WHITE, (glass.gloss + 12) / 100f),
+                    blend(base, Color.WHITE, 0.02f),
+                    blend(base, Color.WHITE, glass.gloss / 200f),
+                ),
+            )
+            .apply {
+                cornerRadius = size * 0.26f
+                setSize(size, size)
+                // The theme's edge is made for large panes; on a small tile it needs to be brighter to show.
+                val edge = ((glass.edge * 2).coerceIn(40, 100) * 255 / 100) shl 24 or 0xFFFFFF
+                setStroke(maxOf(1, dp.roundToInt()), edge)
+            }
+    (symbol as? Symbol)?.color = glass.ink
+    return LayerDrawable(arrayOf(face, symbol)).apply {
+        setLayerGravity(1, Gravity.CENTER)
+        setLayerSize(1, symbol.intrinsicWidth, symbol.intrinsicHeight)
+    }
+}
+
+/** Filled tonal button; with a glass theme it wears the theme's fill and edge. */
+fun VulcanActivity.tonalButton(label: String, m3: Palette = this.m3, onClick: () -> Unit): TextView {
+    val glass = chosenGlass()?.takeUnless { m3.housing }
+    val fill = glass?.let { chosenFill(it.dark) } ?: m3.secondaryContainer
+    val content = glass?.ink ?: m3.onSecondaryContainer
+    val face = rounded(fill, 20 * dp, glass?.let { rimColor(it.dark) } ?: 0)
+    return text(label, 14f, content, medium = true).apply {
         gravity = Gravity.CENTER
-        minHeight = (40 * dp).toInt()
+        minHeight = (48 * dp).toInt()
         setPadding((24 * dp).toInt(), 0, (24 * dp).toInt(), 0)
-        background = pressable(rounded(m3.secondaryContainer, 20 * dp), 20 * dp, m3.onSecondaryContainer)
+        background = pressable(face, 20 * dp, content)
         setOnClickListener { onClick() }
     }
+}
 
 /**
  * M3 list item: leading icon, headline, optional supporting text and trailing view. [dense] is the 48 dp menu item.
@@ -93,12 +136,13 @@ fun VulcanActivity.listItem(
             background = pressable(null)
             setOnClickListener(onClick)
         }
+        val tile = if (tonalIcon && icon != null) glassTile(icon, 48) else null
         if (icon != null)
             addView(
                 ImageView(context).apply {
-                    setImageDrawable(icon)
+                    setImageDrawable(tile ?: icon)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    if (tonalIcon) {
+                    if (tonalIcon && tile == null) {
                         scaleType = ImageView.ScaleType.CENTER
                         background =
                             if (m3.housing) well(20 * dp)
@@ -110,8 +154,8 @@ fun VulcanActivity.listItem(
                     }
                 },
                 LinearLayout.LayoutParams(
-                        ((if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
-                        ((if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
+                        ((if (tile != null) 48 else if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
+                        ((if (tile != null) 48 else if (tonalIcon || appIcon) 40 else 24) * dp).toInt(),
                     )
                     .apply {
                         marginEnd = ((if (dense) 12 else 16) * dp).toInt()
@@ -513,39 +557,69 @@ class Toggle(private val a: VulcanActivity, on: Boolean) : View(a) {
 /** An M3 snackbar with Undo, just above the navigation bar, for [millis]; [onTimeout] runs if it wasn't undone. */
 @SuppressLint("SetTextI18n")
 fun VulcanActivity.snackbar(message: String, millis: Long = 2500, onTimeout: () -> Unit = {}, onUndo: () -> Unit) {
-    // M3 snackbar: inverse surface with an inverse-primary action.
+    // Only one snackbar at a time: finish and dismiss any earlier bar so its Undo isn't buried under a second one.
+    activeSnackbar?.invoke()
+    val host = root
+    // A pill of the theme's glass, as menus wear it, kept dense enough to read over any wallpaper; with Glass off,
+    // M3's inverse surface with an inverse-primary action.
+    val glass = home.glassFor("menu")?.let { it.copy(opacity = maxOf(it.opacity, 88)) }
+    val ink = glass?.ink ?: m3.inverseOnSurface
+    val action =
+        when {
+            glass == null -> m3.inversePrimary
+            glass.dark -> glass.inkAccent
+            else -> 0xFF2F5BBF.toInt()
+        }
+    val radius = 24 * dp
     val bar =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * dp).toInt()
             val p = (16 * dp).toInt()
-            setPadding(p, 0, p / 2, 0)
-            background = rounded(m3.inverseSurface, 8 * dp)
+            setPadding(p * 5 / 4, 0, p / 2, 0)
+            if (glass == null) background = rounded(m3.inverseSurface, radius)
+            else home.glassSurface(this, glass, radius)
             elevation = 6 * dp
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            addView(text(message, 14f, m3.inverseOnSurface), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text(message, 14f, ink, medium = true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(
-                text(getString(R.string.undo), 14f, m3.inversePrimary, medium = true).apply {
+                text(getString(R.string.undo), 14f, action, medium = true).apply {
                     gravity = Gravity.CENTER
                     setPadding(p * 3 / 4, 0, p * 3 / 4, 0)
-                    background = pressable(null, 20 * dp, m3.inversePrimary)
+                    background = pressable(null, 24 * dp, action)
                 },
-                LinearLayout.LayoutParams(-2, (40 * dp).toInt()),
+                LinearLayout.LayoutParams(-2, (48 * dp).toInt()),
             )
         }
+    var settled = false
+    lateinit var dismissTimeout: () -> Unit
+    val expire = Runnable { dismissTimeout() }
+    dismissTimeout = {
+        if (!settled) {
+            settled = true
+            if (activeSnackbar === dismissTimeout) activeSnackbar = null
+            bar.removeCallbacks(expire)
+            host.removeView(bar)
+            if (!isDestroyed) onTimeout()
+        }
+    }
+    activeSnackbar = dismissTimeout
     bar.getChildAt(1).setOnClickListener {
-        root.removeView(bar)
+        if (settled) return@setOnClickListener
+        settled = true
+        if (activeSnackbar === dismissTimeout) activeSnackbar = null
+        bar.removeCallbacks(expire)
+        host.removeView(bar)
         onUndo()
     }
     val w =
-        if (root.width <= 0) FrameLayout.LayoutParams.MATCH_PARENT
-        else maxOf((120 * dp).toInt(), minOf(root.width - (32 * dp).toInt(), (560 * dp).toInt()))
-    root.addView(
+        if (host.width <= 0) FrameLayout.LayoutParams.MATCH_PARENT
+        else maxOf((120 * dp).toInt(), minOf(host.width - (32 * dp).toInt(), (560 * dp).toInt()))
+    host.addView(
         bar,
         FrameLayout.LayoutParams(w, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             // Settings doesn't keep [insets]; the window's own say where the navigation bar is.
-            @Suppress("DEPRECATION") val nav = maxOf(insets.bottom, root.rootWindowInsets?.systemWindowInsetBottom ?: 0)
-            bottomMargin = nav + (16 * dp).toInt()
+            bottomMargin = maxOf(insets.bottom, host.systemInsets().bottom) + (16 * dp).toInt()
         },
     )
     bar.translationY = 24 * dp
@@ -561,13 +635,5 @@ fun VulcanActivity.snackbar(message: String, millis: Long = 2500, onTimeout: () 
                 )
                 .toLong()
         else millis
-    bar.postDelayed(
-        {
-            if (bar.parent != null) {
-                root.removeView(bar)
-                onTimeout()
-            }
-        },
-        timeout,
-    )
+    bar.postDelayed(expire, timeout)
 }

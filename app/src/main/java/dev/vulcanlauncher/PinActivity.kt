@@ -3,17 +3,21 @@ package dev.vulcanlauncher
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.UserManager
 import android.widget.Toast
+import dev.vulcanlauncher.home.HandOffEnd
+import dev.vulcanlauncher.home.HandOffs
+import dev.vulcanlauncher.home.REQ_BIND
+import dev.vulcanlauncher.home.launch
 import dev.vulcanlauncher.home.targetCells
 import dev.vulcanlauncher.home.widgetSpan
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.Store
-import dev.vulcanlauncher.model.editLayout
 
 /**
  * Accepts "add to home screen" requests from other apps (pinned shortcuts and widgets) and places them on the first
@@ -33,6 +37,14 @@ class PinActivity : Activity() {
 
     /** The widget request and the ID reserved for it, while Android asks whether Vulcan may add widgets. */
     private var binding: Pair<LauncherApps.PinItemRequest, Int>? = null
+    private var dialog: android.app.AlertDialog? = null
+    private var handOff: String? = null
+    private val handOffs =
+        HandOffs(
+            read = { handOff },
+            write = { handOff = it },
+            ended = { _, end, _ -> bound(end == HandOffEnd.DELIVERED) },
+        )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,15 +70,27 @@ class PinActivity : Activity() {
         val night =
             resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
-        android.app.AlertDialog.Builder(this, if (night) R.style.VulcanDialogDark else R.style.VulcanDialog)
-            .setTitle(R.string.menu_add)
-            .setMessage(label.ifEmpty { getString(R.string.app_name) })
-            .setPositiveButton(R.string.menu_add) { _, _ ->
-                if (req.isValid) add(req) else finish()
-            }
-            .setNegativeButton(R.string.cancel) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
-            .show()
+        dialog =
+            android.app.AlertDialog.Builder(this, if (night) R.style.VulcanDialogDark else R.style.VulcanDialog)
+                .setTitle(R.string.menu_add)
+                .setMessage(label.ifEmpty { getString(R.string.app_name) })
+                .setPositiveButton(R.string.menu_add) { _, _ ->
+                    if (req.isValid) add(req) else finish()
+                }
+                .setNegativeButton(R.string.cancel) { _, _ -> finish() }
+                .setOnCancelListener { finish() }
+                .show()
+    }
+
+    override fun onDestroy() {
+        dialog?.dismiss()
+        dialog = null
+        binding?.second?.let(Companion.binding::remove)
+        if (!isChangingConfigurations && handOff == null) {
+            binding?.second?.let { id -> runCatching { pinHost(this).deleteAppWidgetId(id) } }
+            binding = null
+        }
+        super.onDestroy()
     }
 
     /**
@@ -83,9 +107,40 @@ class PinActivity : Activity() {
             finish()
             return
         }
-        val host = AppWidgetHost(this, MainActivity.HOST_ID)
-        val id = host.allocateAppWidgetId()
-        if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) {
+        val looks = Looks(this)
+        val sub = looks.sub
+        val cols = looks.cols * sub
+        val rows = looks.rows * sub
+        val cell = resources.displayMetrics.widthPixels / cols.toFloat().coerceAtLeast(1f)
+        val (w, h) = widgetSpan(info.targetCells(), info.minWidth, info.minHeight, cell, cell, cols, rows, sub)
+        if (Store(this).load(sub).roomFor(w, h, cols, rows) == null) {
+            Toast.makeText(this, R.string.no_room, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        val host = pinHost(this)
+        val id = runCatching { host.allocateAppWidgetId() }.getOrNull()
+        if (id == null) {
+            finish()
+            return
+        }
+        val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val opts =
+            pinBindOptions(
+                runCatching { req.extras }.getOrNull(),
+                ((w * cell) / density).toInt().coerceAtLeast(1),
+                ((h * cell) / density).toInt().coerceAtLeast(1),
+            )
+        val bound = runCatching {
+            AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, opts)
+        }
+            .getOrNull()
+        if (bound == null) {
+            runCatching { host.deleteAppWidgetId(id) }
+            finish()
+            return
+        }
+        if (bound) {
             addPinned(this, req, id)
             finish()
             return
@@ -93,31 +148,54 @@ class PinActivity : Activity() {
         // ponytail: not kept across a restart of this activity under Android's question; the Add dialog then shows
         // again and home's sweep frees the ID.
         binding = req to id
-        runCatching {
-            @Suppress("DEPRECATION")
-            startActivityForResult(
-                Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile),
-                MainActivity.REQ_BIND,
-            )
-        }
-            .onFailure {
-                host.deleteAppWidgetId(id)
-                finish()
-            }
+        Companion.binding += id
+        handOffs.launch(
+            this,
+            REQ_BIND,
+            Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, opts),
+        )
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) =
+        handOffs.result(requestCode, resultCode == RESULT_OK, data)
+
+    /** Android's question was answered ([ok]: allowed), or couldn't be asked: the widget is added or its ID freed. */
+    private fun bound(ok: Boolean) {
         val (req, id) = binding ?: return
         binding = null
-        if (resultCode == RESULT_OK && req.isValid) addPinned(this, req, id)
-        else AppWidgetHost(this, MainActivity.HOST_ID).deleteAppWidgetId(id)
+        if (ok && req.isValid) addPinned(this, req, id) else runCatching { pinHost(this).deleteAppWidgetId(id) }
+        Companion.binding -= id
         finish()
     }
+
+    companion object {
+        /** IDs reserved while Android asks whether Vulcan may add widgets: home's sweep leaves them. */
+        val binding = HashSet<Int>()
+    }
 }
+
+private fun pinHost(activity: Activity): AppWidgetHost =
+    MainActivity.running?.get()?.takeIf { !it.isDestroyed }?.host ?: AppWidgetHost(activity, MainActivity.HOST_ID)
+
+/** Merges app-supplied [extras] from `requestPinAppWidget` with initial size and category options for widget bind. */
+fun pinBindOptions(extras: Bundle?, wDp: Int, hDp: Int): Bundle =
+    (extras?.let { Bundle(it) } ?: Bundle()).apply {
+        if (!containsKey(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+        if (!containsKey(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)
+        if (!containsKey(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wDp)
+        if (!containsKey(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, hDp)
+        if (!containsKey(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
+    }
 
 /**
  * Shared with the "Add shortcut" flow in MainActivity. Returns true when something was added. A widget request comes
@@ -128,7 +206,7 @@ fun addPinned(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: In
     try {
         added = pin(activity, req, widgetId)
     } finally {
-        if (!added && widgetId != 0) AppWidgetHost(activity, MainActivity.HOST_ID).deleteAppWidgetId(widgetId)
+        if (!added && widgetId != 0) runCatching { pinHost(activity).deleteAppWidgetId(widgetId) }
     }
     return added
 }
@@ -136,6 +214,8 @@ fun addPinned(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: In
 private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: Int): Boolean {
     val store = Store(activity)
     val looks = Looks(activity)
+    looks.inner = dev.vulcanlauncher.model.innerScreen(activity, looks)
+    store.useInner(looks.inner)
     val sub = looks.sub
     val layout = store.load(sub)
     val serial = { h: android.os.UserHandle ->
@@ -172,7 +252,7 @@ private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: 
     val added =
         if (req.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT) {
             val s = req.shortcutInfo ?: return false
-            if (!req.accept()) return false
+            if (!runCatching { req.accept() }.getOrDefault(false)) return false
             Item(
                 spot.page,
                 spot.x,
@@ -186,7 +266,11 @@ private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: 
             )
         } else {
             if (widgetId == 0) return false
-            if (!req.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId) })) return false
+            val accepted = runCatching {
+                req.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId) })
+            }
+                .getOrDefault(false)
+            if (!accepted) return false
             Item(spot.page, spot.x, spot.y, w, h, widgetId = widgetId)
         }
     store.editLayout(sub) { it.copy(items = it.items + added, pages = maxOf(it.pages, roomy.pages)) }

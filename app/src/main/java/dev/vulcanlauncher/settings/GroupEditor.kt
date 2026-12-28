@@ -40,6 +40,7 @@ import dev.vulcanlauncher.model.CAT_SHOPPING
 import dev.vulcanlauncher.model.CAT_TOOLS
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.DrawerSort
 import dev.vulcanlauncher.model.DrawerStyle
 import dev.vulcanlauncher.model.FolderPlace
@@ -77,6 +78,7 @@ import dev.vulcanlauncher.model.tabsInOrder
 import dev.vulcanlauncher.model.workAt
 import dev.vulcanlauncher.model.workAtAfter
 import dev.vulcanlauncher.model.workTabShown
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.Toggle
@@ -108,11 +110,14 @@ fun VulcanActivity.appSwitches(
     title: String,
     on: Collection<String>,
     others: Map<String, List<String>> = emptyMap(),
+    includePrivate: Boolean = false,
     onSave: (List<String>) -> Unit,
 ) {
     // Ticked apps first, as Supernova's app checklist: what's chosen is in view without searching.
     val all =
-        home.repo.apps.values.sortedWith(compareBy<App> { it.key !in on }.thenBy(labelOrder()) { home.repo.label(it) })
+        home.repo.apps.values
+            .filter { includePrivate || !home.repo.spaces.isPrivate(it) }
+            .sortedWith(compareBy<App> { it.key !in on }.thenBy(labelOrder()) { home.repo.label(it) })
     var list = all
     val chosen = on.toMutableSet()
     val adapter =
@@ -139,7 +144,11 @@ fun VulcanActivity.appSwitches(
                             )
                     }
                 return listItem(
-                        home.repo.icon(app),
+                        dev.vulcanlauncher.icons.withProfileBadge(
+                            this@appSwitches,
+                            home.repo.icon(app),
+                            home.repo.badgeKey(app.pkg, app.serial),
+                        ),
                         if (home.repo.spaces.isWork(app)) getString(R.string.work_app, home.repo.label(app))
                         else home.repo.label(app),
                         others[app.key]?.let { getString(R.string.in_groups, it.joinToString()) },
@@ -312,14 +321,23 @@ fun VulcanActivity.arrangeApps(
             a11yLabel = getString(R.string.a11y_folder_item, label)
             icon = drawerFolderIcon(g)
         }
-        iv = IconView(this, label, icon, iconStyle, offBadges, "")
+        iv =
+            IconView(
+                this,
+                label,
+                icon,
+                iconStyle,
+                offBadges,
+                app?.let { home.repo.badgeKey(it.pkg, it.serial) } ?: "",
+                showProfile = app != null,
+            )
         if (listMode) {
             LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = (56 * dp).toInt()
                 setPaddingRelative((16 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
                 isFocusable = true
-                contentDescription = a11yLabel
+                contentDescription = if (app != null) iv.contentDescription else a11yLabel
                 iv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(iv, LinearLayout.LayoutParams(0, -2, 1f))
                 if (order.size > 1) {
@@ -332,7 +350,7 @@ fun VulcanActivity.arrangeApps(
             iv.apply {
                 setPadding((4 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
                 isFocusable = true
-                contentDescription = a11yLabel
+                if (app == null) contentDescription = a11yLabel
             }
         }
     }
@@ -435,13 +453,13 @@ fun VulcanActivity.saveGroups(saved: List<Group>, renamed: Pair<String, String>?
     val newAt = workAtAfter(tabs(store.groups()), tabs(groups), at)
     val order = store.strings("drawerOrder").toList()
     val newOrder = foldersInOrder(order, groups, renamed)
-    store.data
-        .edit()
-        .putString("groups", groupsToJson(groups))
-        .apply { if (newAt != at) putInt(WORK_AT, newAt) }
-        .apply { if (newOrder != order) putString("drawerOrder", org.json.JSONArray(newOrder).toString()) }
-        .apply { if (groups.none { it.type == GroupType.TAB && !it.hidden }) remove(ALL_HIDDEN) }
-        .apply()
+    store.edit {
+        data
+            .putString("groups", groupsToJson(groups))
+            .apply { if (newAt != at) putInt(WORK_AT, newAt) }
+            .apply { if (newOrder != order) putString("drawerOrder", org.json.JSONArray(newOrder).toString()) }
+            .apply { if (groups.none { it.type == GroupType.TAB && !it.hidden }) remove(ALL_HIDDEN) }
+    }
     home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
     (this as? SettingsActivity)?.takeIf { it.page == TABS_GROUP || it.page == DRAWER_FOLDERS }?.refresh()
 }
@@ -690,7 +708,13 @@ fun SettingsActivity.tabsLink(): View {
     val summary =
         if (names.size <= 3) names.joinToString()
         else getString(R.string.names_and_more, names.take(3).joinToString(), names.size - 3)
-    return listItem(symbol("tabs", m3.onPrimaryContainer), getString(R.string.group_tabs), summary, tonalIcon = true) {
+    return listItem(
+        symbol("tabs", m3.onPrimaryContainer),
+        getString(R.string.group_tabs),
+        summary,
+        pageArrow(),
+        tonalIcon = true,
+    ) {
         showPage(TABS_GROUP)
     }
 }
@@ -702,6 +726,7 @@ fun SettingsActivity.foldersLink(): View {
         getString(R.string.group_drawer_folders),
         if (folders.isEmpty()) getString(R.string.folders_none)
         else resources.getQuantityString(R.plurals.folders_count, folders.size, folders.size),
+        pageArrow(),
         tonalIcon = folders.isEmpty(),
         appIcon = folders.isNotEmpty(),
     ) {
@@ -917,7 +942,23 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 changed()
             }
             .apply { tag = "isolateTabs" }
-    panel(list, null, listOf(preview, tabBarRow, isolateRow))
+            .apply { if (!offered("isolateTabs")) visibility = View.GONE }
+    val privateChoice = choice("privateSpace")
+    val privateToggle =
+        if (!home.repo.spaces.hasPrivate) null
+        else
+            sheetToggle(
+                    getString(R.string.set_privateSpace),
+                    getString(R.string.set_privateSpace_info),
+                    checked = looks.on("privateSpace"),
+                ) { on ->
+                    looks[privateChoice] = if (on) "on" else "off"
+                    // The page lists the private tab too, so it takes the new value now, ahead of home's rebuild.
+                    home.repo.spaces.showPrivate = on
+                    changed()
+                }
+                .apply { tag = "privateSpace" }
+    panel(list, null, listOfNotNull(preview, tabBarRow, privateToggle))
 
     fun row(title: CharSequence, summary: String?, shown: Boolean, onEye: () -> Unit, onClick: ((View) -> Unit)?) =
         listItem(
@@ -939,7 +980,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 {
                     if (allShown && !hasVisibleTab) toast(getString(R.string.tab_all_needs_tab))
                     else {
-                        store.data.edit().putBoolean(ALL_HIDDEN, allShown).apply()
+                        store.edit { data.putBoolean(ALL_HIDDEN, allShown) }
                         home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
                         refresh()
                     }
@@ -970,7 +1011,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 null,
                 workShown,
                 {
-                    store.data.edit().putBoolean(WORK_HIDDEN, workShown).apply()
+                    store.edit { data.putBoolean(WORK_HIDDEN, workShown) }
                     home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
                     refresh()
                 },
@@ -1004,7 +1045,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
             else
                 moveWithWork(now.filter { it.type == GroupType.TAB }.map { it.name }, workAt, from, to).let {
                     (order, at) ->
-                    store.data.edit().putInt(WORK_AT, at).apply()
+                    store.edit { data.putInt(WORK_AT, at) }
                     saveGroups(withTabOrder(now, order))
                 }
         }
@@ -1022,6 +1063,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
                 setPadding((32 * dp).toInt(), (12 * dp).toInt(), (32 * dp).toInt(), 0)
             },
         )
+    panel(list, getString(R.string.sec_advanced), listOf(isolateRow))
 }
 
 /**
@@ -1036,7 +1078,15 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
     val cells =
         previewSlice(home.drawer.homeList(), { it is Drawer.Entry.FolderE }, 4, 2).mapNotNull {
             when (it) {
-                is Drawer.Entry.AppE -> Cell(home.repo.label(it.app), home.repo.icon(it.app))
+                is Drawer.Entry.AppE ->
+                    Cell(
+                        home.repo.label(it.app),
+                        dev.vulcanlauncher.icons.withProfileBadge(
+                            this,
+                            home.repo.icon(it.app),
+                            home.repo.badgeKey(it.app.pkg, it.app.serial),
+                        ),
+                    )
                 is Drawer.Entry.FolderE -> Cell(it.group.name, groupIcon(it.group.apps))
                 else -> null
             }
@@ -1076,7 +1126,7 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
         }
     panel(
         list,
-        null,
+        getString(R.string.sec_preview),
         listOf(
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1147,7 +1197,7 @@ fun SettingsActivity.foldersPage(list: LinearLayout) {
                     gravity = Gravity.CENTER_VERTICAL
                 },
             )
-            addView(add("sparkle", R.string.suggest_folders) { suggestFolders() }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(add("sparkle", R.string.suggest_folders) { showPage(SMART_FOLDERS) }, LinearLayout.LayoutParams(0, -2, 1f))
         }
     panel(list, getString(R.string.your_folders), rows + adds)
     list.addView(
@@ -1206,7 +1256,7 @@ private fun VulcanActivity.askFolderName(onCreate: (String, Boolean) -> Unit) {
     askName(getString(R.string.new_folder), extra = check) { name -> onCreate(name, keep) }
 }
 
-private fun SettingsActivity.newGroup(type: GroupType) {
+fun VulcanActivity.newGroup(type: GroupType, tab: String? = null, done: () -> Unit = {}) {
     fun create(name: String, keepInDrawer: Boolean) {
         val groups = store.groups()
         if (nameTaken(groups, name)) {
@@ -1214,7 +1264,8 @@ private fun SettingsActivity.newGroup(type: GroupType) {
             return
         }
         chooseApps(name, emptyList(), groups, name) { apps, rest ->
-            saveGroups(rest + Group(name, type, apps, keepInDrawer = keepInDrawer))
+            saveGroups(rest + Group(name, type, apps, keepInDrawer = keepInDrawer, tab = tab))
+            done()
         }
     }
     if (type == GroupType.FOLDER) askFolderName(::create)
@@ -1550,7 +1601,7 @@ fun VulcanActivity.editAllTab() {
     if (!allHidden && hasVisibleTab)
         rows.addView(
             listItem(symbol("hide"), getString(R.string.tab_all_hide), getString(R.string.tab_all_hide_info)) {
-                store.data.edit().putBoolean(ALL_HIDDEN, true).apply()
+                store.edit { data.putBoolean(ALL_HIDDEN, true) }
                 d.dismiss()
             },
         )
@@ -1575,13 +1626,12 @@ fun VulcanActivity.editAllTab() {
     d.setOnDismissListener {
         if (isDestroyed) return@setOnDismissListener
         val typed = name.text.toString().trim()
-        store.data
-            .edit()
-            .also {
+        store.edit {
+            data.also {
                 it.putData(ALL_NAME, typed.takeIf { t -> t.isNotEmpty() && t != getString(R.string.tab_all) })
                 it.putData(ALL_COLOR, color)
             }
-            .apply()
+        }
         home.drawerOrNull?.let { d -> if (d.visible) d.refresh() else d.invalidate() }
         (this as? SettingsActivity)?.refresh()
     }
@@ -1601,7 +1651,15 @@ fun VulcanActivity.deleteGroup(g: Group) {
                 .take(6)
                 .forEach { app ->
                     addView(
-                        ImageView(context).apply { setImageDrawable(home.repo.icon(app)) },
+                        ImageView(context).apply {
+                            setImageDrawable(
+                                dev.vulcanlauncher.icons.withProfileBadge(
+                                    context,
+                                    home.repo.icon(app),
+                                    home.repo.badgeKey(app.pkg, app.serial),
+                                ),
+                            )
+                        },
                         LinearLayout.LayoutParams((28 * dp).toInt(), (28 * dp).toInt()).apply {
                             marginEnd = (6 * dp).toInt()
                         },
@@ -1690,170 +1748,3 @@ fun VulcanActivity.addToGroup(key: String) {
         .show()
 }
 
-/**
- * Suggested folders, one per app category: each ticked to start, with the apps it would take. Create makes the ticked
- * ones.
- */
-private fun SettingsActivity.suggestFolders() {
-    val byName = smartCategories()
-    val groups = store.groups()
-    val foldered = groups.filter { it.type == GroupType.FOLDER }.flatMap { it.apps }.toSet()
-    // Only what Create would change: a new folder of two or more, or apps for a folder of that name.
-    val ideas =
-        byName
-            .filter { (n, keys) -> smartGroups(groups, mapOf(n to keys)).let { it.second + it.third > 0 } }
-            .entries
-            .sortedByDescending { (_, keys) -> keys.count { it !in foldered } }
-    if (ideas.isEmpty()) {
-        toast(getString(R.string.no_new_categories))
-        return
-    }
-    val on = ideas.map { it.key }.toMutableSet()
-    var keepInDrawer = false
-    lateinit var d: android.app.AlertDialog
-    fun cta() =
-        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.apply {
-            text = if (on.isEmpty()) getString(R.string.create) else getString(R.string.create_n, on.size)
-            isEnabled = on.isNotEmpty()
-        }
-    val box =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((8 * dp).toInt(), 0, (8 * dp).toInt(), 0)
-            addView(
-                text(getString(R.string.suggest_info), 14f, m3.onSurfaceVariant).apply {
-                    setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), (8 * dp).toInt())
-                },
-            )
-            for ((n, keys) in ideas) {
-                val fresh = keys.filter { it !in foldered }
-                val check =
-                    android.widget.CheckBox(context).apply {
-                        isChecked = true
-                        isClickable = false
-                        isFocusable = false
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        buttonTintList =
-                            android.content.res.ColorStateList(
-                                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                                intArrayOf(m3.on, m3.onSurfaceVariant),
-                            )
-                    }
-                addView(
-                    listItem(
-                            groupIcon(fresh),
-                            n,
-                            appNames(fresh, 4),
-                            trailing = check,
-                            appIcon = true,
-                            summaryLines = 1,
-                        ) {
-                            check.isChecked = !check.isChecked
-                            if (check.isChecked) on += n else on -= n
-                            cta()
-                        }
-                        .apply {
-                            accessibilityDelegate =
-                                object : View.AccessibilityDelegate() {
-                                    override fun onInitializeAccessibilityNodeInfo(
-                                        v: View,
-                                        info: android.view.accessibility.AccessibilityNodeInfo,
-                                    ) {
-                                        super.onInitializeAccessibilityNodeInfo(v, info)
-                                        info.className = android.widget.CheckBox::class.java.name
-                                        info.isCheckable = true
-                                        info.isChecked = check.isChecked
-                                    }
-                                }
-                        },
-                )
-            }
-            if (ideas.any { (n, _) -> groups.none { it.name == n && it.type == GroupType.FOLDER } })
-                addView(
-                    checkRow(getString(R.string.folder_keep_in_drawer), false) { keepInDrawer = it }
-                        .apply {
-                            setPaddingRelative((8 * dp).toInt(), (4 * dp).toInt(), (16 * dp).toInt(), 0)
-                        },
-                )
-        }
-    d =
-        sheet()
-            .setTitle(R.string.suggest_title)
-            .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(R.string.create) { _, _ ->
-                val (out, count, added) = smartGroups(store.groups(), byName.filterKeys { it in on }, keepInDrawer)
-                if (count > 0) toast(resources.getQuantityString(R.plurals.created_folders, count, count))
-                else if (added > 0) toast(resources.getQuantityString(R.plurals.added_to_folders, added, added))
-                saveGroups(out)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    cta()
-}
-
-/** Each app category's folder name and its apps' keys (see [smartCategory]), A to Z. */
-private fun SettingsActivity.smartCategories(): Map<String, List<String>> {
-    // Apps whose intent filters say what they are, for those that declare no category.
-    fun role(cat: Int, vararg intents: Intent) =
-        intents.flatMap { packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName to cat }
-    fun main(c: String) = Intent(Intent.ACTION_MAIN).addCategory(c)
-    val roles =
-        (role(CAT_TOOLS, main(Intent.CATEGORY_APP_CALCULATOR), main(Intent.CATEGORY_APP_FILES)) +
-                role(ApplicationInfo.CATEGORY_NEWS, main(Intent.CATEGORY_APP_WEATHER)) +
-                role(
-                    ApplicationInfo.CATEGORY_PRODUCTIVITY,
-                    main(Intent.CATEGORY_APP_CALENDAR),
-                    main(Intent.CATEGORY_APP_EMAIL),
-                    Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:")),
-                ) +
-                role(
-                    ApplicationInfo.CATEGORY_SOCIAL,
-                    main(Intent.CATEGORY_APP_MESSAGING),
-                    main(Intent.CATEGORY_APP_CONTACTS),
-                    Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")),
-                    Intent(Intent.ACTION_DIAL),
-                ) +
-                role(ApplicationInfo.CATEGORY_MAPS, main(Intent.CATEGORY_APP_MAPS)) +
-                role(ApplicationInfo.CATEGORY_AUDIO, main(Intent.CATEGORY_APP_MUSIC)) +
-                role(CAT_HEALTH, main(Intent.CATEGORY_APP_FITNESS)) +
-                role(
-                    ApplicationInfo.CATEGORY_IMAGE,
-                    main(Intent.CATEGORY_APP_GALLERY),
-                    Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),
-                ))
-            .reversed()
-            .toMap() // the first role listed wins
-    val names =
-        mapOf(
-            CAT_FINANCE to R.string.cat_finance,
-            CAT_SHOPPING to R.string.cat_shopping,
-            CAT_HEALTH to R.string.cat_health,
-            CAT_TOOLS to R.string.cat_tools,
-        )
-    // Hidden and Private Space apps stay out of suggested folders, as they do out of All apps.
-    val hidden = home.repo.spaces.hidden
-    @Suppress("DEPRECATION")
-    val byName =
-        home.repo.apps.values
-            .filter { home.repo.spaces.shows(it, Surface.SUGGEST, hidden) }
-            .mapNotNull { a ->
-                val ai = a.info.applicationInfo
-                val cat =
-                    smartCategory(
-                        ai.category,
-                        ai.flags and ApplicationInfo.FLAG_IS_GAME != 0,
-                        roles[a.pkg],
-                        a.pkg,
-                        a.title,
-                        ai.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-                    ) ?: return@mapNotNull null
-                val name =
-                    names[cat]?.let(::getString)
-                        ?: ApplicationInfo.getCategoryTitle(this, cat)?.toString()
-                        ?: return@mapNotNull null
-                name to a
-            }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { (_, l) -> l.sortedBy { it.title.lowercase() }.map { it.key } }
-    return byName.toSortedMap()
-}

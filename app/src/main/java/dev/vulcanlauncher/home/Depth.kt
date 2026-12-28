@@ -9,12 +9,21 @@ import android.os.Looper
 import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.DrawerStyle
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.drawerStyle
+import dev.vulcanlauncher.ui.edgeColor
+import dev.vulcanlauncher.model.glassParts
+import dev.vulcanlauncher.ui.glass
+import dev.vulcanlauncher.ui.glassFor
+import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.applyWindowBlur
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.semBlur
+import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.viewBlur
+import dev.vulcanlauncher.ui.windowBlur
 import dev.vulcanlauncher.ui.withAlpha
 import kotlin.math.roundToInt
 
@@ -51,11 +60,13 @@ class Depth(private val a: MainActivity) {
 
     /** Whether the wallpaper reads better under dark text, for "Auto" status bar icons; read in [watchWallpaper]. */
     private var lightWallpaper = false
+    private var lastAnnouncedColors: WallpaperColors? = null
     private val wallpaperColors =
         if (Build.VERSION.SDK_INT >= 27)
             WallpaperManager.OnColorsChangedListener { colors, which ->
                 if (which and WallpaperManager.FLAG_SYSTEM != 0) {
-                    lightWallpaper = supportsDarkText(colors)
+                    if (colors != null) lastAnnouncedColors = colors
+                    lightWallpaper = supportsDarkText(colors ?: lastAnnouncedColors)
                     applySystemBarAppearance()
                 }
             }
@@ -67,8 +78,9 @@ class Depth(private val a: MainActivity) {
         val wm = WallpaperManager.getInstance(a)
         wm.removeOnColorsChangedListener(wallpaperColors)
         if (!on || a.looks.str("darkStatusIcons") != "auto") return
-        lightWallpaper =
-            supportsDarkText(runCatching { wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull())
+        val current = runCatching { wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()
+        if (current != null) lastAnnouncedColors = current
+        lightWallpaper = supportsDarkText(current ?: lastAnnouncedColors)
         wm.addOnColorsChangedListener(wallpaperColors, Handler(Looper.getMainLooper()))
     }
 
@@ -104,14 +116,20 @@ class Depth(private val a: MainActivity) {
                 }
         val fullFolder = a.overlay?.kind == OverlayKind.FOLDER && a.overlay?.coversTop == true
         val barDepth = if (fullFolder) 1f else value
-        // The drawer, the Now page and a full-screen folder are light or dark by their own background.
+        // The drawer, the Now page and a full-screen folder are light or dark by their own background — unless that
+        // background is less than half opaque, in which case the wallpaper behind it decides.
         val dark =
             when {
                 fullFolder ->
-                    if (a.looks.str("folderColor") != "system")
+                    if (a.looks.int("folderAlpha") < 50) !lightWallpaper
+                    else if (a.looks.str("folderColor") != "system")
                         onColor(a.looks.color("folderColor") or 0xFF000000.toInt()) == Color.WHITE
                     else a.m3.dark
-                a.overlay?.kind == null -> a.drawerOrNull?.m3?.dark
+                a.overlay?.kind == null -> {
+                    val d = a.drawerOrNull
+                    if (d != null && !d.housing && !d.glass && a.looks.int("drawerAlpha") < 50) !lightWallpaper
+                    else d?.m3?.dark
+                }
                 a.overlay?.kind == OverlayKind.NOW -> (a.overlay?.view as? NowPanel)?.m3?.dark
                 else -> null
             } ?: a.m3.dark
@@ -163,14 +181,19 @@ class Depth(private val a: MainActivity) {
         val s = 1 - 0.04f * clamped
         if (a.content.scaleX != s) a.content.scaleX = s
         if (a.content.scaleY != s) a.content.scaleY = s
+        a.wallpaperZoom(clamped)
         // The big clock text would read through a translucent panel and double up with its own clock.
         a.clocks.forEach { if (it.alpha != 1 - clamped) it.alpha = 1 - clamped }
         if (Build.VERSION.SDK_INT < 31) return
+        val winR = if (clamped > 0f && a.windowBlur) (28 * a.dp * clamped).roundToInt() else 0
+        a.applyWindowBlur(winR)
         // [blur] false: home is fading out under the drawer, so blurring it each frame would be wasted work.
         // Quantized to whole pixels and guarded against no-op updates: avoids rebuilding the full-screen RenderEffect
         // on every frame when unchanged.
         val effectiveR =
-            if (blur && clamped > 0f && a.looks.on("blur")) (24 * a.dp * clamped).roundToInt().toFloat() else 0f
+            if (blur && clamped > 0f && a.looks.on("blur") && !Motion.off)
+                ((if (Motion.full) 24 else 12) * a.dp * clamped).roundToInt().toFloat()
+            else 0f
         if (a.content !== lastRenderContent || effectiveR != lastBlurRadius) {
             lastRenderContent = a.content
             lastBlurRadius = effectiveR
@@ -191,6 +214,7 @@ class Depth(private val a: MainActivity) {
         lastRenderContent = null
         lastBlurRadius = -1f
         lastBarAppearance = -1
+        a.applyWindowBlur(0)
         if (a.viewsReady) set(0f, blur = true) else value = 0f
     }
 }
@@ -210,16 +234,26 @@ fun MainActivity.glassTint(blurred: Boolean, dark: Boolean = m3.dark, own: Int? 
 }
 
 /** [frost]'s raised glass: lighter than a panel's tint, so a menu stands out over the drawer too. */
-fun MainActivity.frostTint() = (if (m3.dark) 0xB32C2C30 else 0xC7FFFFFF).toInt()
+fun MainActivity.frostTint() = glass()?.tint(true) ?: (if (m3.dark) 0xB32C2C30 else 0xC7FFFFFF).toInt()
 
 /** [frost]'s hairline edge. */
-fun MainActivity.frostEdge() = (if (m3.dark) 0x24FFFFFF else 0x1A000000).toInt()
+fun MainActivity.frostEdge() = glass()?.edgeColor() ?: (if (m3.dark) 0x24FFFFFF else 0x1A000000).toInt()
+
+/** [frost] for a context menu, which may have an opacity of its own. */
+fun MainActivity.frostMenu(v: View, radius: Float) {
+    val own = glassParts(looks.str("glassParts"))["menu.glassRadius"]
+    glassFor("menu")?.let { glassSurface(v, it, own?.let { r -> r * dp } ?: radius) } ?: frost(v, radius)
+}
 
 /**
  * Frosted glass for a card or menu where a single view can blur what's behind it (Samsung): the glass tint, a hairline
  * edge and the blur. Elsewhere the housing, as with Blur off: a light tint over sharp icons reads as a smudge.
  */
 fun MainActivity.frost(v: View, radius: Float, alphaPercent: Int = 100) {
+    glass()?.let {
+        glassSurface(v, it, radius, alphaPercent)
+        return
+    }
     // See-through (folder Background opacity): a flat face and hairline, no shadow to show through it.
     if (!viewBlur && alphaPercent < 100) {
         v.background = rounded(m3.raised.withAlpha(alphaPercent), radius, frostEdge(), dp / 2)

@@ -1,5 +1,7 @@
 package dev.vulcanlauncher.settings
 
+import dev.vulcanlauncher.wifiPageRows
+import dev.vulcanlauncher.home.newsAvailable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -56,7 +58,6 @@ fun SettingsActivity.searchEngineRow(): View {
                 }
         }
         .apply {
-            if (!webOn) applyGatedRowStyle(this)
             tag = c.key
         }
 }
@@ -95,11 +96,15 @@ private fun SettingsActivity.askSearchTemplate(current: String, onPicked: (Strin
     }
 }
 
+/** Settings of the news page: shown only with Premium News installed, their values kept without it. */
+internal val NEWS_SETTINGS = setOf("newsChips", "newsSummary")
+
 private val NOW_CARD_KEYS = listOf("nowClock", "nowMedia", "nowCalendar", "nowContacts", "nowApps")
 
 fun SettingsActivity.nowPage(list: LinearLayout) {
     val master = choiceOf("nowPage")!!
-    val nowOn = looks.on("nowPage")
+    val nowOn = looks.str("nowPage") != "off"
+    val hasNews = home.newsAvailable()
 
     val masterRow =
         sheetToggle(
@@ -108,11 +113,43 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                 checked = nowOn,
                 enabled = true,
             ) { on ->
-                applyChoice(master, if (on) "on" else "off")
+                applyChoice(master, if (on) "news" else "off")
                 refresh()
             }
             .apply { tag = master.key }
-    panel(list, null, listOf(masterRow, colorsLink()))
+    val content =
+        // Without Premium News there is nothing to choose: the page shows the cards.
+        if (!nowOn || !hasNews) null
+        else
+            wrappingChipsRow(
+                getString(R.string.now_content),
+                listOf(getString(R.string.nowPage_news), getString(R.string.nowPage_cards)),
+                if (looks.str("nowPage") == "news") 0 else 1,
+                footer = text(getString(R.string.now_content_info), 13f, m3.onSurfaceVariant),
+            ) { i ->
+                applyChoice(master, if (i == 0) "news" else "on")
+                refresh()
+            }
+    val news = hasNews && looks.str("nowPage") == "news"
+    val newsRows =
+        if (!news) emptyList()
+        else
+            NEWS_SETTINGS.map { key ->
+                val c = choiceOf(key)!!
+                sheetToggle(
+                        title = getString(c.title),
+                        summary = if (c.info != 0) getString(c.info) else null,
+                        checked = looks[c] == "on",
+                        enabled = true,
+                    ) { on ->
+                        applyChoice(c, if (on) "on" else "off")
+                    }
+                    .apply { tag = c.key }
+            }
+    panel(list, null, listOfNotNull(masterRow, content) + newsRows)
+    wifiPageRows().forEachIndexed { i, rows ->
+        panel(list, if (i == 0) getString(R.string.sec_right_page) else null, rows)
+    }
 
     val cardRows = NOW_CARD_KEYS.flatMap { key ->
         val c = choiceOf(key)!!
@@ -131,50 +168,10 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
         )
     }
 
-    if (nowOn) {
-        panel(list, getString(R.string.sec_cards), cardRows)
-    } else {
-        list.addView(
-            legend(getString(R.string.sec_cards), 12f).apply {
-                setPaddingRelative((32 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
-            },
-        )
-        list.addView(
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background =
-                    if (m3.housing) well(PANEL_RADIUS * dp)
-                    else rounded(m3.well, PANEL_RADIUS * dp, m3.outlineVariant, dp)
-                clipToOutline = true
-                setPadding(0, (4 * dp).roundToInt(), 0, (4 * dp).roundToInt())
-                addView(
-                    text(getString(R.string.now_cards_unused), 13f, m3.onSurfaceVariant).apply {
-                        setPaddingRelative(
-                            (16 * dp).roundToInt(),
-                            (10 * dp).roundToInt(),
-                            (16 * dp).roundToInt(),
-                            (6 * dp).roundToInt(),
-                        )
-                    },
-                )
-                cardRows.forEachIndexed { i, row ->
-                    if (i > 0) {
-                        addView(
-                            View(context).apply { setBackgroundColor(m3.outlineVariant) },
-                            LinearLayout.LayoutParams(-1, maxOf(1, (dp / 2).roundToInt())).apply {
-                                marginStart = (16 * dp).roundToInt()
-                                marginEnd = (16 * dp).roundToInt()
-                            },
-                        )
-                    }
-                    addView(row)
-                }
-            },
-            LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins((16 * dp).roundToInt(), 0, (16 * dp).roundToInt(), (8 * dp).roundToInt())
-            },
-        )
-    }
+    // The cards belong to the "cards" page, which the news page falls back to without Premium News.
+    val cards = nowOn && !news
+    if (!cards) return
+    panel(list, getString(R.string.sec_cards), cardRows)
 
     list.addView(
         text(getString(R.string.now_cards_info), 13f, m3.onSurfaceVariant).apply {
@@ -199,7 +196,7 @@ private fun SettingsActivity.hiddenMediaRow(enabled: Boolean): View? {
     }
     val footer = text(getString(R.string.now_media_hidden_info), 13f, m3.onSurfaceVariant)
     return wrappingChipsRow(getString(R.string.now_media_hidden), names, -1, enabled, footer) { i ->
-        store.data.edit().putString(NOW_MEDIA_HIDDEN, (hidden - hidden[i]).joinToString(",")).apply()
+        store.edit { data.putString(NOW_MEDIA_HIDDEN, (hidden - hidden[i]).joinToString(",")) }
         refresh()
     }
 }

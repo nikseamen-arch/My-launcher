@@ -58,12 +58,15 @@ class OverlayHost(private val a: MainActivity) {
 
     /** Opens [o], closing the panel (or menu) it replaces. */
     fun show(o: Overlay) {
+        // The resize handles go under a widget's open menu; anything else replaces what's open.
+        var at = -1
         if (o.kind == OverlayKind.MENU) close(menu)
+        else if (o.kind == OverlayKind.RESIZE && menu != null && panel == null) at = a.root.indexOfChild(menu!!.view)
         else {
             close(menu, animate = false)
             close(panel)
         }
-        a.root.addView(o.view)
+        a.root.addView(o.view, at)
         o.host = this
         if (o.kind == OverlayKind.MENU) menu = o else panel = o
         a.chrome.reconcile()
@@ -140,7 +143,7 @@ fun MainActivity.showUndo(item: Item, finalize: () -> Unit) {
         val validPage = isDock(item.page) || item.page in 0 until pageLayout.pages
         val occupied =
             !validPage ||
-                items.any { it.page == item.page && overlaps(item.x, item.y, item.w, item.h, it.x, it.y, it.w, it.h) }
+                items.any { it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }
         if (occupied) {
             // A dock item counts whole dock columns: on home it takes sub-cells.
             val (w, h) = dropSpan(item, toDock = false, sub, looks.cols * sub, looks.rows * sub)

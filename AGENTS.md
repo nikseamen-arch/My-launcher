@@ -1,6 +1,6 @@
 # AGENTS.md
 
-An offline-first Android launcher with **no network access**. Read `docs/ARCHITECTURE.md` before changing structure, `PRODUCT.md`, `DESIGN.md`, and `docs/SETTINGS-PATTERNS.md` before UX/UI edits, and `docs/BUILDING.md` for release, F-Droid, or Play builds.
+An offline-first Android launcher; its only network use is the Smart folders AI step. Read `docs/ARCHITECTURE.md` before changing structure, `PRODUCT.md`, `DESIGN.md`, and `docs/SETTINGS-PATTERNS.md` before UX/UI edits, and `docs/BUILDING.md` for release, F-Droid, or Play builds.
 
 ## Build and test
 
@@ -21,13 +21,13 @@ tools/check.sh
 
 ## Hard rules
 
-- **Never add the `INTERNET` permission or any networking, analytics, ads, WebView, or crash-reporting library.** That's the project's reason to exist.
+- **Network only in `settings/SmartAiClient.kt`** (the owner's decision, 2026-12-25): one HTTPS request to the owner's Cloudflare AI address, on a tap, never in the background (app names for Smart folders; a small copy of the wallpaper to find an object for weather). No other networking, and never an analytics, ads, WebView, or crash-reporting library. The token stays out of backups.
 - Every permission must be listed and justified in the Permissions table in `docs/PERMISSIONS.md`. Prefer a permission the user explicitly turns on (accessibility, notification listener) over one granted silently.
 - **Keep the codebase clean-room.** Never copy code, resources, or assets from third-party launchers, and never commit third-party APKs or decompiled sources.
 - No runtime dependencies (no AndroidX, no Compose) unless a feature truly cannot be done with the platform API. Discuss it before adding one. Test-only dependencies are fine.
 - **Every new setting goes in the right place, in two spots.** Add it to `LOOKS` with the right group, and add its key to `SECTIONS` (both in `Looks.kt`), next to the settings it relates to (not at the end). A setting missing from `SECTIONS` fails `LooksTest.sectionsCoverEverySetting`.
 - **Keep Settings structure coherent.** Settings has two parts: **Settings** (Home screen with Dock inside it, App drawer, Folders, Search, Gestures & inputs, Now page, Badges) and **Style** (Look & feel, Night mode). Place each option in the existing category and section where it naturally belongs; add a new category or section only when no existing home fits, and say so in the commit message.
-- **Settings must not grow without end.** "Calm by default" means fewer, better settings. Before adding one, ask whether a better default or an existing setting with one more value would do. A new setting should replace or merge an old one. `LooksTest.settingsStayWithinBudget` caps the total (`SETTINGS_BUDGET`) and each section at 8 rows. Raise the cap only when the user explicitly says yes, and say so in the commit message.
+- **Clear beats few.** There is no cap on the number of settings: more settings, or a crowded setting or sheet split in two, are fine when that makes Settings easier to understand. Still prefer a better default when one would do, and don't add options nobody asked for. `LooksTest.sectionsStayShort` caps each section at 8 rows; when a section fills up, start a new section in the same category.
 - **Performance & memory balance (`docs/ARCHITECTURE.md`):** Treat RAM and APK size as generous ceilings, never targets to squeeze at the expense of daily UX. Slightly higher RAM or size is explicitly acceptable whenever avoiding it would cause visible latency, blank drawer icons, lost native feel, or bugs. Reserve view teardown and deep cache eviction for `onTrimMemory(TRIM_MEMORY_BACKGROUND)` (never force `Runtime.getRuntime().gc()` on `onStop()`).
 
 ## Conventions
@@ -43,6 +43,7 @@ tools/check.sh
 - Deferred work against home's views goes through `later`, `afterLayout` or a `lifetime.token()` check, never a bare `post`/`postDelayed`, so a rebuild drops it. Keep an `onDetachedFromWindow` cancel only for a view that is re-parented without a rebuild (a widget frame).
 - A new setting declares its `reload` level only when it's lower than `REBUILD` and home provably reads it at use time; pin it in `LooksTest.onlyUseTimeSettingsSkipTheRebuild`.
 - User-facing text goes in `res/values/strings.xml` (English) and is read with `getString(R.string.…)`; counts use `<plurals>`. Settings keep English keys and values in `LOOKS` (stored, backed up) and take their titles and names from resources. Debug builds have the `en-XA` pseudo-locale (`adb shell cmd locale set-app-locales dev.vulcanlauncher --locales en-XA`): text that isn't accented is hardcoded.
+- **Auto-translate new strings ourselves:** Whenever adding or changing user-facing strings or plurals in `res/values/strings.xml`, auto-translate them into every existing `res/values-*/strings.xml` locale in the same change (matching placeholders, XML escaping, and each locale's CLDR plural categories so `StringsTest` and `lintRelease` pass). Don't leave new keys untranslated waiting for PRs — let contributor PRs focus on refining wording and adding new languages.
 - Mark deliberate shortcuts with a `// ponytail:` comment that names the limit and the upgrade path.
 - Pure logic (geometry, parsing, settings mapping) goes in top-level functions with a JUnit test in `app/src/test`. View code isn't unit-tested.
 - When finishing a user-visible feature, update `README.md` (features), `docs/GUIDE.md` (how to, won't do), or `docs/PERMISSIONS.md` (permissions) if it changes them.
@@ -52,3 +53,4 @@ tools/check.sh
   - **After a release ships:** Pull `origin/main` (including CI's release commit) and merge `main` into active local branches so ongoing work stays current and avoids drift.
 - **Git & worktree hygiene:** Check `git worktree list` before committing or pushing so you never confuse a feature checkout with `main`. Stage files explicitly (never `git add -A`, as untracked scratch folders may exist), and clean up merged feature branches and temporary worktrees.
 - `minSdk 26`, `targetSdk 36`, Java/Kotlin target 17.
+- Glass comes from `glassStyle()` (`model/GlassStyle.kt`), animation times from `Motion.ms()` (`model/Motion.kt`); update `PROJECT.md` and `CHANGELOG.md` with user-visible changes.

@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.os.Bundle
 import android.os.Process
 import android.speech.RecognizerIntent
 import android.util.TypedValue
@@ -29,9 +28,11 @@ import dev.vulcanlauncher.activityName
 import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.menuX
+import dev.vulcanlauncher.model.SMART_FOLDERS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.LEGACY_INTENT
 import dev.vulcanlauncher.model.Outcome
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.name
@@ -44,6 +45,7 @@ import dev.vulcanlauncher.settings.editApp
 import dev.vulcanlauncher.settings.editGroup
 import dev.vulcanlauncher.settings.editItem
 import dev.vulcanlauncher.showSettings
+import dev.vulcanlauncher.ui.glassTile
 import dev.vulcanlauncher.ui.legend
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onHold
@@ -138,7 +140,9 @@ class HomeMenus(private val a: MainActivity) {
         }
         when {
             app != null && (payload is App || payload is GroupChild) -> {
-                if (!a.locked) tile("add", a.getString(R.string.menu_add)) { a.addToHome(app) }
+                if (!a.locked) tile("add", a.getString(R.string.menu_to_home)) { a.addToHome(app) }
+                if (!a.locked && a.looks.dockOn)
+                    tile("dock", a.getString(R.string.menu_add_dock)) { a.drag.addToDock(app) }
                 tile("edit", a.getString(R.string.edit)) { a.editApp(app) }
                 val hidden = app.key in a.repo.spaces.hidden
                 if (hidden || shown("hide"))
@@ -162,7 +166,8 @@ class HomeMenus(private val a: MainActivity) {
                 if (!locked && !item.isBlock) tile("edit", a.getString(R.string.edit)) { a.editItem(item) }
                 if (!locked && item.folder)
                     a.folderActions(item).forEach { (sym, title, click) -> tile(sym, title, click) }
-                if (!locked && item.isBlock)
+                // Held by touch, a widget already shows its handles; TalkBack gets the list of sizes.
+                if (!locked && item.isBlock && a.touchExploring)
                     tile("resize", a.getString(R.string.resize)) { a.widgetFlow.resizeWidget(item) }
                 // A widget's own settings change what it shows, not where it is, so a locked layout keeps them.
                 val widget = if (item.isWidget) a.awm.getAppWidgetInfo(a.widgetFlow.shownWidget(item)) else null
@@ -173,18 +178,10 @@ class HomeMenus(private val a: MainActivity) {
                                 android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0)
                 if (reconfigurable)
                     tile("settings", a.getString(R.string.settings)) {
-                        runCatching {
-                            a.host.startAppWidgetConfigureActivityForResult(
-                                a,
-                                a.widgetFlow.shownWidget(item),
-                                0,
-                                MainActivity.REQ_RECONFIG,
-                                balActivityOptions(),
-                            )
-                        }
-                            .onFailure { a.toast(R.string.cant_open, widget!!.loadLabel(a.packageManager)) }
+                        if (!a.handOffs.launchWidgetSetup(a, a.host, a.widgetFlow.shownWidget(item), REQ_RECONFIG))
+                            a.toast(R.string.cant_open, widget!!.loadLabel(a.packageManager))
                     }
-                if (!locked && item.isWidget && item.children.isNotEmpty())
+                if (!locked && item.isWidget && item.children.isNotEmpty() && a.widgetFlow.shownWidget(item) != -1)
                     tile("widgets", a.getString(R.string.unstack)) { a.widgetFlow.unstack(item) }
                 if (!locked && item.isWidget) {
                     tile("padding", a.getString(R.string.widget_padding)) { a.padWidget(item) }
@@ -195,7 +192,7 @@ class HomeMenus(private val a: MainActivity) {
                         tile("palette", a.getString(R.string.menu_color)) { a.tintWidget(item) }
                 }
                 // Only where it shows: overlap on, and another item sharing its cells.
-                if (!locked && item.isWidget && a.looks.on("widgetOverlap"))
+                if (!locked && item.isBlock && a.looks.on("widgetOverlap"))
                     drawnUnder(a.items, item)?.let { under ->
                         tile("layers", a.getString(if (under) R.string.bring_to_front else R.string.send_to_back)) {
                             a.restack(item, front = under)
@@ -350,7 +347,7 @@ class HomeMenus(private val a: MainActivity) {
             android.widget.ScrollView(a).apply {
                 isVerticalScrollBarEnabled = false
                 if (!separate) {
-                    a.frost(this, (if (look == "square") 8 else 24) * a.dp)
+                    a.frostMenu(this, (if (look == "square") 8 else 24) * a.dp)
                     clipToOutline = true
                 }
                 addView(content)
@@ -419,6 +416,21 @@ class HomeMenus(private val a: MainActivity) {
                     card.clipChildren = false
                 }
                 setOnClickListener { closeMenu() }
+                // Outside the menu, a touch belongs to the resize handles under it, if a widget's are showing.
+                var resizing = false
+                setOnTouchListener { v, ev ->
+                    val frame = a.overlays.panel?.view as? ResizeFrame ?: return@setOnTouchListener false
+                    if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                        resizing = frame.onHandle(ev.x, ev.y)
+                        if (resizing) v.alpha = 0f
+                    }
+                    frame.dispatchTouchEvent(ev)
+                    if (ev.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                        ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+                    )
+                        closeMenu()
+                    true
+                }
                 // No drag listener: a drag goes to the view under the finger, so a folder window reordering its icons
                 // keeps
                 // itself open (trackDrag's keepOverlay) instead of this full-screen shade closing it on the first move
@@ -498,7 +510,7 @@ class HomeMenus(private val a: MainActivity) {
                         LinearLayout(a).apply {
                             orientation = LinearLayout.VERTICAL
                             setPadding(0, gap, 0, gap)
-                            a.frost(this, 20 * a.dp)
+                            a.frostMenu(this, 20 * a.dp)
                             views.forEach { addView(it) }
                         },
                         LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = gap },
@@ -606,64 +618,41 @@ class HomeMenus(private val a: MainActivity) {
         return page.takeIf { pm.resolveActivity(it, 0) != null }
     }
 
-    /** The app Save APK's picker is open for (pkg, user, name): kept across a restart, as home's saved state. */
-    private var savingApk: Bundle? = null
-
-    fun save(out: Bundle) = out.putBundle("savingApk", savingApk)
-
-    fun restore(state: Bundle?) {
-        savingApk = state?.getBundle("savingApk")
-    }
-
     /**
      * Save APK: Android's own "Save to" picker with the name filled in, so no storage permission; [apkPicked] writes.
+     * The hand-off holds the app (package, user serial) and the name, so a home restarted meanwhile still saves it.
      */
-    @Suppress("DEPRECATION")
     private fun saveApk(app: App) {
         val split = !app.info.applicationInfo.splitSourceDirs.isNullOrEmpty()
         val version = runCatching { a.packageManager.getPackageInfo(app.pkg, 0).versionName }.getOrNull()
         val name = apkFileName(a.repo.label(app), version, split)
-        savingApk =
-            Bundle().apply {
-                putString("pkg", app.pkg)
-                putParcelable("user", app.info.user)
-                putString("name", name)
-            }
         // An .apks under the APK type would get ".apk" added by the picker; a plain binary keeps its name.
         val type = if (split) "application/octet-stream" else "application/vnd.android.package-archive"
-        runCatching {
-            a.startActivityForResult(
-                Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(type)
-                    .putExtra(Intent.EXTRA_TITLE, name),
-                MainActivity.REQ_SAVE_APK,
-            )
-        }
-            .onFailure {
-                savingApk = null
-                a.toast(R.string.apk_not_saved, name)
-            }
+        a.handOffs.launch(
+            a,
+            REQ_SAVE_APK,
+            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type)
+                .putExtra(Intent.EXTRA_TITLE, name),
+            "${app.pkg} ${app.serial} $name",
+        )
     }
 
     /**
-     * The picker's answer: copies the app's installed files to [uri] off the main thread. The app is looked up again
-     * (it may have gone, or home restarted before its apps loaded); any failure removes the empty file and says so.
+     * The picker's answer for Save APK's [payload]: copies the app's installed files to [uri] off the main thread. The
+     * app is looked up again (it may have gone, or home restarted before its apps loaded); any failure removes the
+     * empty file and says so.
      */
-    @Suppress("DEPRECATION")
-    fun apkPicked(uri: android.net.Uri?) {
-        val saving = savingApk.also { savingApk = null }
+    fun apkPicked(payload: String, uri: android.net.Uri?, end: HandOffEnd) {
+        val (pkg, serial, name) = payload.split(" ", limit = 3).takeIf { it.size == 3 } ?: return
+        if (end == HandOffEnd.FAILED) return a.toast(R.string.apk_not_saved, name)
         if (uri == null) return
-        val name = saving?.getString("name").orEmpty()
+        val user = a.repo.userOf(serial.toLongOrNull() ?: 0L)
         val resolver = a.contentResolver
         Thread {
             val ok = runCatching {
-                val info =
-                    a.launcherApps.getApplicationInfo(
-                        saving!!.getString("pkg")!!,
-                        0,
-                        saving.getParcelable<android.os.UserHandle>("user")!!,
-                    )
+                val info = a.launcherApps.getApplicationInfo(pkg, 0, user)
                 val base = info.sourceDir ?: info.publicSourceDir ?: error("missing sourceDir")
                 resolver.openOutputStream(uri, "wt")!!.use {
                     writeApk(it, File(base), info.splitSourceDirs.orEmpty().filterNotNull().map(::File))
@@ -704,7 +693,7 @@ class HomeMenus(private val a: MainActivity) {
         val row = LinearLayout(a)
         homeButtons(row)
         val shade =
-            FrameLayout(a).apply {
+            NewsShade(a).apply {
                 // Off the buttons, touches go to the shrunk pages: swipe between them, tap one to open it, hold one to
                 // move it.
                 @SuppressLint("ClickableViewAccessibility")
@@ -726,6 +715,7 @@ class HomeMenus(private val a: MainActivity) {
                 shade,
                 exit = { done -> shade.animate().alpha(0f).setDuration(120).withEndAction(done).start() },
             ) {
+                shade.end()
                 if (a.drag.homeState == HomeState.OVERVIEW) a.drag.setHomeState(HomeState.NORMAL)
             },
         )
@@ -797,6 +787,14 @@ class HomeMenus(private val a: MainActivity) {
                         perform("locklayout")
                     },
                 )
+                if (!a.locked) {
+                    add(
+                        Triple("tabs", a.getString(R.string.smart_sort_short)) {
+                            closeMenu()
+                            a.showSettings(SMART_FOLDERS, sort = true)
+                        },
+                    )
+                }
                 // Android's own Settings: it changes nothing on home, so a locked layout shows it too.
                 add(
                     Triple("settings", a.getString(R.string.system_settings)) {
@@ -843,7 +841,8 @@ class HomeMenus(private val a: MainActivity) {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             compoundDrawablePadding = (8 * a.dp).toInt()
-            setCompoundDrawablesWithIntrinsicBounds(null, a.symbol(sym, ink, 32f), null, null)
+            val tile = a.glassTile(a.symbol(sym, ink, 28f), HOME_TILE_DP)
+            setCompoundDrawablesWithIntrinsicBounds(null, tile ?: a.symbol(sym, ink, 32f), null, null)
             setPadding(0, (12 * a.dp).toInt(), 0, (12 * a.dp).toInt())
             background = a.pressable(null, 16 * a.dp, ink)
             setOnClickListener { click() }
@@ -886,7 +885,14 @@ class HomeMenus(private val a: MainActivity) {
      */
     private fun addShortcutMenu() {
         val options =
-            listOf(R.string.add_apps, R.string.launcher_action, R.string.app_shortcut, R.string.activity)
+            listOfNotNull(
+                    R.string.add_apps,
+                    R.string.launcher_action,
+                    R.string.app_shortcut,
+                    R.string.activity,
+                    // Last, as its place in the list is its number below; left out without WiFi Traffic.
+                    (if (a.wifiPageOn) R.string.wifi_remove else R.string.wifi_add).takeIf { a.trafficPackage() != null },
+                )
                 .map(a::getString)
                 .toTypedArray()
         a.sheet()
@@ -919,6 +925,11 @@ class HomeMenus(private val a: MainActivity) {
                             a.widgetFlow.createShortcut(list[i].activityInfo)
                         }
                     }
+                    4 -> {
+                        val on = !a.wifiPageOn
+                        a.setWifiPage(on)
+                        if (on) a.showWifi()
+                    }
                     // PackageManager sees the personal profile only: a work app would offer no activities (#103).
                     else ->
                         a.pickApp(a.getString(R.string.activity), { it.info.user == Process.myUserHandle() }) { app ->
@@ -927,7 +938,7 @@ class HomeMenus(private val a: MainActivity) {
                             }
                                 .getOrNull()
                                 .orEmpty()
-                                .filter { it.exported }
+                                .filter { it.exported && it.isEnabled }
                             // An activity without a label of its own shows the app's ("Settings" a hundred times): name
                             // it from its class.
                             val appLabel = acts.firstOrNull()?.applicationInfo?.loadLabel(a.packageManager)?.toString()
@@ -975,7 +986,12 @@ class HomeMenus(private val a: MainActivity) {
                                 summaries = named.map { it.first.name.substringAfterLast('.').substringAfterLast('$') },
                                 search = true,
                                 keys = named.map { it.first.name },
-                                headerIcon = a.repo.icon(app),
+                                headerIcon =
+                                    dev.vulcanlauncher.icons.withProfileBadge(
+                                        a,
+                                        a.repo.icon(app),
+                                        a.repo.badgeKey(app.pkg, app.serial),
+                                    ),
                                 count = { n ->
                                     if (n == rows.size) a.resources.getQuantityString(R.plurals.screens, n, n)
                                     else
@@ -1016,6 +1032,7 @@ class HomeMenus(private val a: MainActivity) {
                     ?: a.toast(R.string.app_not_installed)
             action.startsWith("shortcut:") ->
                 shortcutAction(action)?.let { (p, id, u) -> a.startShortcut(p, id, a.repo.userOf(u), null) }
+            action.startsWith(LEGACY_INTENT) -> a.startLegacyShortcut(action)
             action.startsWith("url:") ->
                 urlAction(action)?.let { url ->
                     runCatching {
@@ -1032,7 +1049,7 @@ class HomeMenus(private val a: MainActivity) {
                     "private" ->
                         if (a.repo.spaces.privateUser == null) a.toast(R.string.private_not_set_up)
                         else a.drawer.showTab("private")
-                    "now" -> if (a.looks.on("nowPage")) a.showNow()
+                    "now" -> if (a.looks.str("nowPage") != "off") a.showNow()
                     "search" -> a.drawer.show(true)
                     "notifications" ->
                         statusBar("expandNotificationsPanel", AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
@@ -1053,15 +1070,7 @@ class HomeMenus(private val a: MainActivity) {
                     "assistant" -> startAny(Intent(Intent.ACTION_ASSIST), Intent(Intent.ACTION_VOICE_COMMAND))
                     "settings" -> a.showSettings()
                     "widgets" -> a.widgetFlow.pickWidget()
-                    "wallpaper" -> runCatching {
-                            a.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SET_WALLPAPER),
-                                    a.getString(R.string.wallpaper),
-                                ),
-                            )
-                        }
-                            .onFailure { a.toast(R.string.no_app_handles) }
+                    "wallpaper" -> chooseWallpaperSource()
                     "torch" -> toggleTorch()
                     // Locking is one tap; unlocking asks, as Nova's lock sheet, with the choice to lock again.
                     "locklayout" ->
@@ -1080,6 +1089,28 @@ class HomeMenus(private val a: MainActivity) {
      * Pauses or resumes every work profile, with a word on what happened: the switch has no other sign until an app is
      * opened (#73).
      */
+    /** A photo from the gallery (the launcher's own, with saturation) or Android's wallpaper apps. */
+    private fun chooseWallpaperSource() {
+        val items =
+            arrayOf(a.getString(R.string.wallpaper_from_gallery), a.getString(R.string.wallpaper_from_system))
+        a.sheet()
+            .setTitle(R.string.wallpaper)
+            .setItems(items) { _, which ->
+                if (which == 0) a.showSettings(wallpaper = true)
+                else
+                    runCatching {
+                            a.startActivity(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SET_WALLPAPER),
+                                    a.getString(R.string.wallpaper),
+                                ),
+                            )
+                        }
+                        .onFailure { a.toast(R.string.no_app_handles) }
+            }
+            .show()
+    }
+
     private fun toggleWork() {
         val (pause, outcome) = a.repo.spaces.toggleWork() ?: return a.toast(R.string.no_work_profile)
         when (outcome) {
@@ -1157,14 +1188,10 @@ class HomeMenus(private val a: MainActivity) {
      */
     private fun voice() {
         if (started(Intent(RecognizerIntent.ACTION_WEB_SEARCH), Intent(Intent.ACTION_VOICE_COMMAND))) return
-        try {
-            a.startActivityForResult(
-                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM),
-                MainActivity.REQ_VOICE,
-            )
-            return
-        } catch (_: ActivityNotFoundException) {}
+        val speech =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        if (a.handOffs.launch(a, REQ_VOICE, speech)) return
         if (!started(Intent("android.intent.action.VOICE_ASSIST"), Intent(Intent.ACTION_ASSIST)))
             a.toast(R.string.no_voice_app)
     }
@@ -1194,6 +1221,7 @@ class HomeMenus(private val a: MainActivity) {
 }
 
 private const val HOME_BUTTON_SP = 13f
+private const val HOME_TILE_DP = 60
 
 /**
  * One text size for a row of labels: [sp], or less until the widest of [widths] (measured at [sp]) fits [avail], in

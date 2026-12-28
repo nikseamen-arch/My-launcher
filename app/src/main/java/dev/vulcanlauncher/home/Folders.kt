@@ -1,5 +1,8 @@
 package dev.vulcanlauncher.home
 
+import dev.vulcanlauncher.ui.glassSurface
+import dev.vulcanlauncher.ui.glassFor
+import dev.vulcanlauncher.model.glassParts
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -26,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.vulcanlauncher.FolderChild
+import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.drawer.drawerPageIndicatorStyle
@@ -34,8 +38,8 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.icons.Symbol
 import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
-import dev.vulcanlauncher.model.editLayout
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.takeFromFolder
 import dev.vulcanlauncher.settings.appSwitches
@@ -137,6 +141,7 @@ class FolderIcon(
     private val shape = Path()
     private val slots = folderPreview(style, icons.size, firstBig)
     private val shapeBounds = Rect()
+    private val keptBounds = Rect()
     private var shapeReady = false
     /** "border": the icon shape's outline only, in the folder icon colour, with no fill. */
     private val border = bg.startsWith("border:")
@@ -202,8 +207,11 @@ class FolderIcon(
             val cy = b.top + s.cy * b.height()
             canvas.save()
             if (s.rotation != 0f) canvas.rotate(s.rotation, cx, cy)
+            // The app's icon is shared with lists and pickers: hand it back the size it had.
+            icons[i].copyBounds(keptBounds)
             icons[i].setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
             icons[i].draw(canvas)
+            icons[i].bounds = keptBounds
             canvas.restore()
         }
         canvas.restore()
@@ -327,8 +335,8 @@ fun MainActivity.folderTint(surfaceFallback: Int = m3.surfaceHigh) =
         runCatching { android.graphics.Color.parseColor(it) }.getOrNull()
     }
 
-fun MainActivity.folderIcon(children: List<Item>) =
-    folderFace(children.take(MAX_FOLDER_PREVIEW).mapNotNull { resolve(it)?.second })
+fun MainActivity.folderIcon(children: List<Item>, dock: Boolean = false) =
+    folderFace(children.take(MAX_FOLDER_PREVIEW).mapNotNull { resolve(it, dock = dock)?.second })
 
 internal fun MainActivity.folderFace(previews: List<Drawable>, surfaceFallback: Int = m3.surfaceHigh) =
     FolderIcon(
@@ -396,8 +404,9 @@ class FolderFx(private val a: MainActivity) {
         val to =
             if (image != null) {
                 val v = image.parent as View
-                cell.ringX = v.left + image.left + image.width / 2f
-                cell.ringY = v.top + image.top + image.height / 2f
+                // The dock's icons may have slid aside (DockInsert).
+                cell.ringX = v.left + v.translationX + image.left + image.width / 2f
+                cell.ringY = v.top + v.translationY + image.top + image.height / 2f
                 cell.ringPaint.color = a.folderTint()
                 image.animate().scaleX(0.88f).scaleY(0.88f).setDuration(200).start()
                 cell.tick()
@@ -443,7 +452,14 @@ class FolderFx(private val a: MainActivity) {
 fun MainActivity.mergeTarget(cell: CellLayout, px: Float, py: Float, payload: Any?): Item? {
     if (!drag.dragMoved || drag.asChild(payload) == null) return null
     val (fx, fy) = cell.cellAt(px, py)
-    val target = cell.viewAt(fx, fy)?.let { viewItems[it] } ?: return null
+    val view = cell.viewAt(fx, fy, ignore = (payload as? Item)?.let(views::get)) ?: return null
+    val target = viewItems[view] ?: return null
+    // Only the inner 70% center zone merges into a folder; outer edges let make-space reorder push icons aside.
+    if (view.width > 0 && view.height > 0) {
+        val rx = (px - view.left) / view.width
+        val ry = (py - view.top) / view.height
+        if (rx < 0.15f || rx > 0.85f || ry < 0.15f || ry > 0.85f) return null
+    }
     return target.takeIf {
         it != payload &&
             !(payload is FolderChild &&
@@ -621,7 +637,7 @@ private fun MainActivity.reveal(
             // curves
             // (a long creep in, a slow start out) measured as half a second of lag on a 120 Hz phone.
             // A close that cuts an open short runs back from where the open got to, in its share of the time.
-            duration = ((if (open) 200 else 160) * abs((if (open) 1f else 0f) - f)).toLong()
+            duration = Motion.ms(((if (open) 230 else 200) * abs((if (open) 1f else 0f) - f)).toLong())
             interpolator = DecelerateInterpolator(1.5f)
             addUpdateListener {
                 f = it.animatedValue as Float
@@ -747,15 +763,9 @@ fun MainActivity.folderActions(f: Item, reopen: Boolean = false) =
         Triple("sort", getString(R.string.folder_sort)) {
             val live = items.getOrNull(folderIndex(f)) ?: f
             val order = labelOrder()
+            // setFolderChildren triggers render() -> refreshOverlay(), updating an open folder in place without
+            // closing.
             setFolderChildren(live, live.children.sortedWith(compareBy(order) { resolve(it)?.first?.toString() ?: "" }))
-            if (reopen) {
-                closeOverlay()
-                later(220) {
-                    items
-                        .firstOrNull { it.folder && it.page == live.page && it.x == live.x && it.y == live.y }
-                        ?.let(::openFolder)
-                }
-            }
         },
     )
 
@@ -923,15 +933,7 @@ fun MainActivity.openFolderWindow(
         else null
     if (pager != null && folderIndicator != null) {
         pager.onScroll = { folderIndicator.position = it }
-        folderIndicator.setOnTouchListener { v, e ->
-            val at = IntArray(2).also(v::getLocationInWindow)
-            val target = IntArray(2).also(pager::getLocationInWindow)
-            val ev =
-                android.view.MotionEvent.obtain(e).apply {
-                    offsetLocation((at[0] - target[0]).toFloat(), (at[1] - target[1]).toFloat())
-                }
-            pager.dispatchTouchEvent(ev).also { ev.recycle() }
-        }
+        folderIndicator.leads(pager)
     }
     var pagerCells = listOf<CellLayout>()
     fun activeCell(): CellLayout =
@@ -1022,6 +1024,15 @@ fun MainActivity.openFolderWindow(
                         stay()
                         // Held at either side, the folder turns the page, and the icon can go to a slot there.
                         pager?.let { drag.edgeFlip(it, e.x, hostCell.width) }
+                        // Vertically scrolling folder: auto-scroll when dragging near the top or bottom band.
+                        (hostCell.parent as? ScrollView)?.let { sv ->
+                            val yInScroll = e.y - sv.scrollY
+                            val band = 40 * dp
+                            when {
+                                yInScroll < band -> sv.smoothScrollBy(0, -(12 * dp).toInt())
+                                yInScroll > sv.height - band -> sv.smoothScrollBy(0, (12 * dp).toInt())
+                            }
+                        }
                         val (x, y) = hostCell.cellAt(e.x, e.y)
                         val maxSlot = minOf(offset + pageSize - 1, order.size - 1)
                         val t = (offset + y * cols + x).coerceIn(offset, maxOf(offset, maxSlot))
@@ -1084,6 +1095,31 @@ fun MainActivity.openFolderWindow(
                     }
                 }
                 onHold { v -> payload(i, c)?.let { drag.startDrag(v, it) } }
+                val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                val moveDirs =
+                    if (locked || reorder == null) emptyMap()
+                    else
+                        buildMap<Int, () -> Boolean> {
+                            fun step(delta: Int): Boolean {
+                                val target = i + delta
+                                if (target !in 0 until order.size) return false
+                                val next = reorder(i, target)
+                                later { if (isAttachedToWindow) fill(next) }
+                                announceForAccessibility(getString(R.string.moved_to_slot, target + 1))
+                                return true
+                            }
+                            val leftDelta = if (rtl) 1 else -1
+                            val rightDelta = if (rtl) -1 else 1
+                            if (i + leftDelta in 0 until order.size) put(R.id.action_move_left) { step(leftDelta) }
+                            if (i + rightDelta in 0 until order.size) put(R.id.action_move_right) { step(rightDelta) }
+                            if (i - cols in 0 until order.size) put(R.id.action_move_up) { step(-cols) }
+                            if (i + cols in 0 until order.size) put(R.id.action_move_down) { step(cols) }
+                        }
+                dev.vulcanlauncher.icons.accessibleActions(
+                    this,
+                    { payload(i, c)?.let { homeMenus.showPopup(this, it) } },
+                    moveDirs = moveDirs,
+                )
             }
     }
     fill = { list: List<Item> ->
@@ -1186,7 +1222,11 @@ fun MainActivity.openFolderWindow(
                             rounded(windowColor.withAlpha(alpha), looks.int("folderRadius") * dp, frostEdge(), dp / 2)
                     }
             else if (full) background = panelBg(alpha, 0f, m3.surfaceHigh)
-            else frost(this, looks.int("folderRadius") * dp, alpha)
+            else {
+                val radius =
+                    (glassParts(looks.str("glassParts"))["folder.glassRadius"] ?: looks.int("folderRadius")) * dp
+                glassFor("folder")?.let { glassSurface(this, it, radius, alpha) } ?: frost(this, radius, alpha)
+            }
             if (casts) elevation = 8 * dp
             isClickable = true
             // Full screen: name and icons centred, within reach of the thumb as in the pop-up; a long folder scrolls.
@@ -1264,14 +1304,19 @@ fun MainActivity.openFolderWindow(
                         }
                     } else {
                         drag.cancelEdgeFlip()
+                        val carried = e.localState
                         if (leave == null)
                             leave =
                                 later(400) {
                                     leave = null
                                     drag.cancelEdgeFlip()
                                     closeOverlay()
-                                    drawerOrNull?.hide(animate = false)
-                                    drag.liftDrag()
+                                    // Out of a drawer folder, into the app menu; from there the top edge leads home.
+                                    if (carried is GroupChild && drawerOrNull?.visible == true) drag.stayInDrawer()
+                                    else {
+                                        drawerOrNull?.hide(animate = false)
+                                        drag.liftDrag()
+                                    }
                                 }
                     }
                 } else if (e.action == DragEvent.ACTION_DROP || e.action == DragEvent.ACTION_DRAG_ENDED) {

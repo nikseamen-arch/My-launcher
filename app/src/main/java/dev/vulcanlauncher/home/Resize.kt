@@ -1,14 +1,21 @@
 package dev.vulcanlauncher.home
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
+import android.view.animation.DecelerateInterpolator
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
+import dev.vulcanlauncher.model.isDock
+import dev.vulcanlauncher.model.placed
 import dev.vulcanlauncher.ui.onColor
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -36,6 +43,16 @@ fun insetResizeEdges(
     val r = if (width > 2f * pad) right.coerceAtMost(width - pad) else right
     val b = if (height > 2f * pad) bottom.coerceAtMost(height - pad) else bottom
     return floatArrayOf(l, t, maxOf(l, r), maxOf(t, b))
+}
+
+/**
+ * Where a dragged edge stops: at [at], or on the nearest of [lines] within [pull], but never past [others]. [forward]:
+ * the edge moves the widget's far side (right or bottom), [from] is where it was, and only [others] ahead of it count.
+ */
+fun edgeStop(at: Float, from: Float, forward: Boolean, others: List<Float>, lines: List<Float>, pull: Float): Float {
+    val on = lines.minByOrNull { abs(it - at) }?.takeIf { abs(it - at) <= pull } ?: at
+    return if (forward) minOf(on, others.filter { it >= from - 1f }.minOrNull() ?: on)
+    else maxOf(on, others.filter { it <= from + 1f }.maxOrNull() ?: on)
 }
 
 /**
@@ -73,24 +90,42 @@ class ResizeFrame(
     private val minW: Int,
     private val minH: Int,
 ) : View(a) {
+    /** Whether (x, y), in this view, is on a resize handle. */
+    fun onHandle(x: Float, y: Float): Boolean {
+        val r = 10.5f * a.dp
+        return handles(rect()).any { (_, p) ->
+            val (hx, hy) = clampResizeHandle(p.first, p.second, r, width.toFloat(), height.toFloat())
+            hypot(x - hx, y - hy) < 32 * a.dp
+        }
+    }
+
     fun rebind(v: View) {
+        if (v !== widget) settleWidget()
         widget = v
-        widget.layoutParams = CellLayout.CellParams(l, t, r - l, b - t)
+        widget.layoutParams = params(now)
     }
 
     fun restore() {
-        widget.layoutParams = CellLayout.CellParams(item.x, item.y, item.w, item.h)
+        settleWidget()
+        widget.layoutParams = params(item)
     }
 
-    private var l = item.x
-    private var t = item.y
-    private var r = item.x + item.w
-    private var b = item.y + item.h
+    private fun params(i: Item) = CellLayout.CellParams(i.x, i.y, i.w, i.h, i.free)
+
+    /** The widget as resized so far. */
+    private var now = item
+    /** On home a widget takes the very size of the frame; in the dock, whole columns. */
+    private val loose = !isDock(item.page)
     private var edge = -1
+    /** The frame as drawn while it follows the finger or settles; null: it sits on the widget. */
+    private var free: RectF? = null
+    /** From the finger to the edge it took hold of, so the edge doesn't jump to the finger. */
+    private var grab = 0f
+    private var settling: ValueAnimator? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 3 * a.dp }
     private val origin = IntArray(2)
 
-    fun result() = item.copy(x = l, y = t, w = r - l, h = b - t)
+    fun result() = now
 
     /** The grid's top-left corner in this view. */
     private fun cellOrigin(): Pair<Float, Float> {
@@ -99,9 +134,11 @@ class ResizeFrame(
         return (c[0] - origin[0]).toFloat() to (c[1] - origin[1]).toFloat()
     }
 
-    private fun rect(): RectF {
+    private fun rect(): RectF = free?.let(::RectF) ?: gridRect()
+
+    private fun gridRect(): RectF {
         val (ox, oy) = cellOrigin()
-        return RectF(cell.cellRect(l, t, r - l, b - t)).apply { offset(ox, oy) }
+        return cell.drawn(params(now)).apply { offset(ox, oy) }
     }
 
     /**
@@ -162,11 +199,190 @@ class ResizeFrame(
         }
     }
 
+    /** Which side of the drawn frame handle [e] is on. */
+    private fun side(e: Int) =
+        if (cell.transposed) intArrayOf(TOP, LEFT, BOTTOM, RIGHT)[e] else intArrayOf(LEFT, TOP, RIGHT, BOTTOM)[e]
+
+    /** Moves [side] of the frame to [at], between the smallest size and the grid's edge. */
+    private fun drag(side: Int, at: Float) {
+        val (ox, oy) = cellOrigin()
+        val grid = RectF(cell.cellRect(0, 0, cell.cols, cell.rows)).apply { offset(ox, oy) }
+        if (loose) return dragLoose(side, at, grid, ox, oy)
+        val minX = (if (cell.transposed) minH * cell.cellH else minW * cell.cellW).toFloat()
+        val minY = (if (cell.transposed) minW * cell.cellW else minH * cell.cellH).toFloat()
+        val rc = rect()
+        when (side) {
+            LEFT -> rc.left = at.coerceIn(grid.left, maxOf(grid.left, rc.right - minX))
+            TOP -> rc.top = at.coerceIn(grid.top, maxOf(grid.top, rc.bottom - minY))
+            RIGHT -> rc.right = at.coerceIn(minOf(grid.right, rc.left + minX), grid.right)
+            else -> rc.bottom = at.coerceIn(minOf(grid.bottom, rc.top + minY), grid.bottom)
+        }
+        free = rc
+        invalidate()
+        // The grid span the dragged edge is now nearest.
+        val (gx, gy) = cell.toGrid(rc.centerX().let { if (side == LEFT) rc.left else if (side == RIGHT) rc.right else it } - ox,
+            rc.centerY().let { if (side == TOP) rc.top else if (side == BOTTOM) rc.bottom else it } - oy)
+        snap(gx.roundToInt(), gy.roundToInt())
+    }
+
+    /**
+     * [drag] on home: the widget is as large as the frame, whatever the cells. An edge catches lightly on the
+     * edge of the page and on other widgets' edges, so two are easily made even, and stops at what is in its way.
+     */
+    private fun dragLoose(side: Int, at: Float, grid: RectF, ox: Float, oy: Float) {
+        val rc = rect()
+        val across = side == LEFT || side == RIGHT
+        val least = MIN_DP * a.dp
+        val (minX, minY) =
+            if (item.isClock) minW * cell.cellW.toFloat() to minH * cell.cellH.toFloat()
+            else minOf(least, cell.cellW.toFloat()) to minOf(least, cell.cellH.toFloat())
+        val rects = cell.obstacles(ignore = widget).onEach { it.offset(ox, oy) }
+        val blocking =
+            if (a.looks.on("widgetOverlap")) emptyList()
+            else
+                rects.filter {
+                    if (across) it.top < rc.bottom - 1f && it.bottom > rc.top + 1f
+                    else it.left < rc.right - 1f && it.right > rc.left + 1f
+                }
+        val page = if (across) listOf(grid.left, grid.right) else listOf(grid.top, grid.bottom)
+        val edges = rects.flatMap { if (across) listOf(it.left, it.right) else listOf(it.top, it.bottom) }
+        fun stop(from: Float, forward: Boolean) =
+            edgeStop(
+                at,
+                from,
+                forward,
+                blocking.map {
+                    when (side) {
+                        LEFT -> it.right
+                        TOP -> it.bottom
+                        RIGHT -> it.left
+                        else -> it.top
+                    }
+                },
+                page + edges,
+                PULL_DP * a.dp,
+            )
+        when (side) {
+            LEFT -> rc.left = stop(rc.left, false).coerceIn(grid.left, maxOf(grid.left, rc.right - minX))
+            TOP -> rc.top = stop(rc.top, false).coerceIn(grid.top, maxOf(grid.top, rc.bottom - minY))
+            RIGHT -> rc.right = stop(rc.right, true).coerceIn(minOf(grid.right, rc.left + minX), grid.right)
+            else -> rc.bottom = stop(rc.bottom, true).coerceIn(minOf(grid.bottom, rc.top + minY), grid.bottom)
+        }
+        free = rc
+        invalidate()
+        val next = item.placed(cell.toFine(RectF(rc).apply { offset(-ox, -oy) }), cell.cols, cell.rows)
+        if (next == now) return
+        now = next
+        settleWidget()
+        widget.layoutParams = params(now)
+    }
+
+    private fun snap(cx: Int, cy: Int) {
+        val l = now.x
+        val t = now.y
+        val r = now.x + now.w
+        val b = now.y + now.h
+        var nl = l
+        var nt = t
+        var nr = r
+        var nb = b
+        // Right to left, the handle drawn on the left moves the grid's end column, the right one its start.
+        when (if (cell.mirrored && edge % 2 == 0) 2 - edge else edge) {
+            0 -> nl = cx.coerceIn(0, r - minW)
+            1 -> nt = cy.coerceIn(0, b - minH)
+            2 -> nr = cx.coerceIn(l + minW, cell.cols)
+            3 -> nb = cy.coerceIn(t + minH, cell.rows)
+        }
+        val moved = nl != l || nt != t || nr != r || nb != b
+        if (!moved || !(cell.isFree(nl, nt, nr - nl, nb - nt, widget) || a.looks.on("widgetOverlap"))) return
+        now = now.copy(x = nl, y = nt, w = nr - nl, h = nb - nt)
+        glide()
+    }
+
+    /** Lays the widget out at its new span and lets it grow into it from where it was, instead of jumping. */
+    private fun glide() {
+        val w = widget
+        val fromX = w.left + w.translationX
+        val fromY = w.top + w.translationY
+        val fromW = w.width * w.scaleX
+        val fromH = w.height * w.scaleY
+        w.animate().cancel()
+        // The content rearranges for the new size at once: the old one fades out over it.
+        val old = snapshot(w)
+        // Laid out at each new size, the widget tells its app, which redraws it for that size (#121).
+        w.layoutParams = params(now)
+        w.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    w.viewTreeObserver.removeOnPreDrawListener(this)
+                    if (w.width == 0 || w.height == 0) return true
+                    old?.let { crossfadeFrom(w, it) }
+                    w.pivotX = 0f
+                    w.pivotY = 0f
+                    w.scaleX = fromW / w.width
+                    w.scaleY = fromH / w.height
+                    w.translationX = fromX - w.left
+                    w.translationY = fromY - w.top
+                    w.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .translationX(0f)
+                        .translationY(0f)
+                        .setInterpolator(DecelerateInterpolator())
+                        .setDuration(Motion.ms(180))
+                        .start()
+                    return true
+                }
+            },
+        )
+    }
+
+    private fun settleWidget() {
+        widget.animate().cancel()
+        widget.scaleX = 1f
+        widget.scaleY = 1f
+        widget.translationX = 0f
+        widget.translationY = 0f
+    }
+
+    /** The finger left: the frame eases onto the widget. */
+    private fun release() {
+        val from = free ?: return
+        val to = gridRect()
+        settling =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = Motion.ms(220)
+                interpolator = DecelerateInterpolator()
+                addUpdateListener {
+                    val f = it.animatedValue as Float
+                    fun mix(x: Float, y: Float) = x + (y - x) * f
+                    free =
+                        if (f >= 1f) null
+                        else
+                            RectF(
+                                mix(from.left, to.left),
+                                mix(from.top, to.top),
+                                mix(from.right, to.right),
+                                mix(from.bottom, to.bottom),
+                            )
+                    invalidate()
+                }
+                start()
+            }
+    }
+
+    override fun onDetachedFromWindow() {
+        settling?.cancel()
+        settleWidget()
+        super.onDetachedFromWindow()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         val rc = rect()
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                settling?.cancel()
                 val haloR = 10.5f * a.dp
                 edge =
                     handles(rc)
@@ -176,39 +392,38 @@ class ResizeFrame(
                             hypot(ev.x - hx, ev.y - hy) < 32 * a.dp
                         }
                         ?.first ?: -1
+                if (edge >= 0)
+                    grab =
+                        when (side(edge)) {
+                            LEFT -> rc.left - ev.x
+                            TOP -> rc.top - ev.y
+                            RIGHT -> rc.right - ev.x
+                            else -> rc.bottom - ev.y
+                        }
                 if (edge < 0 && !rc.contains(ev.x, ev.y)) a.closeOverlay()
             }
             MotionEvent.ACTION_MOVE ->
                 if (edge >= 0 && cell.cellW > 0 && cell.cellH > 0) {
-                    val (ox, oy) = cellOrigin()
-                    val (gx, gy) = cell.toGrid(ev.x - ox, ev.y - oy)
-                    val cx = gx.roundToInt()
-                    val cy = gy.roundToInt()
-                    var nl = l
-                    var nt = t
-                    var nr = r
-                    var nb = b
-                    // Right to left, the handle drawn on the left moves the grid's end column, the right one its start.
-                    when (if (cell.mirrored && edge % 2 == 0) 2 - edge else edge) {
-                        0 -> nl = cx.coerceIn(0, r - minW)
-                        1 -> nt = cy.coerceIn(0, b - minH)
-                        2 -> nr = cx.coerceIn(l + minW, cell.cols)
-                        3 -> nb = cy.coerceIn(t + minH, cell.rows)
-                    }
-                    val moved = nl != l || nt != t || nr != r || nb != b
-                    if (moved && (cell.isFree(nl, nt, nr - nl, nb - nt, widget) || a.looks.on("widgetOverlap"))) {
-                        l = nl
-                        t = nt
-                        r = nr
-                        b = nb
-                        invalidate()
-                        // Laid out at each new size, the widget tells its app, which redraws it for that size (#121).
-                        widget.layoutParams = CellLayout.CellParams(l, t, r - l, b - t)
-                    }
+                    val side = side(edge)
+                    drag(side, (if (side == LEFT || side == RIGHT) ev.x else ev.y) + grab)
                 }
             MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> edge = -1
+            MotionEvent.ACTION_CANCEL -> {
+                edge = -1
+                release()
+            }
         }
         return true
     }
 }
+
+/** The smallest widget, in dp, where a cell is larger. */
+private const val MIN_DP = 40
+
+/** How near an edge catches on a line, in dp. */
+internal const val PULL_DP = 6
+
+private const val LEFT = 0
+private const val TOP = 1
+private const val RIGHT = 2
+private const val BOTTOM = 3

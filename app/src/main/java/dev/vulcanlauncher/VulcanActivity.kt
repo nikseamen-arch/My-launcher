@@ -13,10 +13,16 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
+import dev.vulcanlauncher.home.HandOffEnd
+import dev.vulcanlauncher.home.HandOffs
+import dev.vulcanlauncher.home.REQ_ACTION_SHORTCUT
+import dev.vulcanlauncher.home.launch
+import dev.vulcanlauncher.home.legacyShortcut
 import dev.vulcanlauncher.model.ACTIONS
 import dev.vulcanlauncher.model.ACTION_NAMES
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.NightMode
 import dev.vulcanlauncher.model.Store
@@ -28,16 +34,19 @@ import dev.vulcanlauncher.model.normalizeUrlInput
 import dev.vulcanlauncher.model.shortcutCode
 import dev.vulcanlauncher.model.sunTimes
 import dev.vulcanlauncher.ui.Palette
+import dev.vulcanlauncher.ui.chosenFill
 import dev.vulcanlauncher.ui.field
 import dev.vulcanlauncher.ui.followsWallpaper
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onColor
 import dev.vulcanlauncher.ui.palette
 import dev.vulcanlauncher.ui.pickList
+import dev.vulcanlauncher.ui.rimColor
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.styleDialog
 import dev.vulcanlauncher.ui.surfaceColors
 import dev.vulcanlauncher.ui.symbol
+import dev.vulcanlauncher.ui.with
 import java.util.Calendar
 
 /** What home (MainActivity) and the settings screen (SettingsActivity) share: settings, colours, dialogs. */
@@ -106,6 +115,7 @@ abstract class VulcanActivity : Activity() {
     lateinit var store: Store
     lateinit var looks: Looks
     lateinit var root: FrameLayout
+    internal var activeSnackbar: (() -> Unit)? = null
     protected val hasRoot
         get() = ::root.isInitialized
 
@@ -120,7 +130,9 @@ abstract class VulcanActivity : Activity() {
     /** Text and panel colours for drawer, folders, menus and settings. */
     val darkPanels
         get() =
-            when (looks.str("drawerTheme")) {
+            // A glass theme brings its own text colour: light on the dark glasses, dark on Light Frost.
+            chosenGlass()?.dark
+                ?: when (looks.str("drawerTheme")) {
                 "dark" -> true
                 "light" -> false
                 else -> night
@@ -176,6 +188,9 @@ abstract class VulcanActivity : Activity() {
     // it;
     // rebuild from the listener if that's ever wanted.
     private var wallpaperColorsChanged = false
+    protected val wallpaperColorsDirty: Boolean
+        get() = wallpaperColorsChanged
+
     private val wallpaperColors =
         if (android.os.Build.VERSION.SDK_INT >= 27)
             WallpaperManager.OnColorsChangedListener { _, which ->
@@ -183,11 +198,28 @@ abstract class VulcanActivity : Activity() {
             }
         else null
 
+    /** The chosen glass theme, whose light or dark home and Settings both take. */
+    fun chosenGlass() = GLASS_THEMES[looks.str("glassTheme")]
+
     /** Night mode and the palette, from the settings now. */
     fun recolor() {
         wallpaperColorsChanged = false
         night = computeNight()
-        m3 = palette(this, darkPanels, looks.str("accent"), looks.colors(darkPanels))
+        // AMOLED is always dark: under Light Frost its light text was lost on the pale glass.
+        val lightGlass = chosenGlass()?.dark == false
+        val accent = looks.str("accent").let { if (lightGlass && it == "amoled") "system" else it }
+        m3 = palette(this, darkPanels, accent, looks.colors(darkPanels))
+        val glass = chosenGlass()
+        if (this is SettingsActivity && glass != null && !m3.housing) {
+            val tiles =
+                mapOf(
+                    "well" to if (glass.dark) 0x14FFFFFF else 0x8CFFFFFF.toInt(),
+                    "raised" to chosenFill(glass.dark),
+                    "outlineVariant" to rimColor(glass.dark),
+                )
+            // Colours the owner picked stay.
+            m3 = m3.with(tiles.filterKeys { it !in m3.ov })
+        }
     }
 
     /**
@@ -327,8 +359,11 @@ abstract class VulcanActivity : Activity() {
         this@VulcanActivity.pickList(
             title,
             list.map {
-                repo.icon(it) to
-                    if (repo.spaces.isWork(it)) getString(R.string.work_app, repo.label(it)) else repo.label(it)
+                dev.vulcanlauncher.icons.withProfileBadge(
+                    this@VulcanActivity,
+                    repo.icon(it),
+                    repo.badgeKey(it.pkg, it.serial),
+                ) to if (repo.spaces.isWork(it)) getString(R.string.work_app, repo.label(it)) else repo.label(it)
             },
             appIcon = true,
         ) {
@@ -435,40 +470,40 @@ abstract class VulcanActivity : Activity() {
                 else
                     makers[i - listed.size].activityInfo.let { a ->
                         onShortcutMade = onPicked
-                        runCatching {
-                            startActivityForResult(
-                                android.content
-                                    .Intent(android.content.Intent.ACTION_CREATE_SHORTCUT)
-                                    .setComponent(android.content.ComponentName(a.packageName, a.name)),
-                                MainActivity.REQ_ACTION_SHORTCUT,
-                            )
-                        }
-                            .onFailure {
-                                onShortcutMade = null
-                                toast(R.string.shortcut_unavailable)
-                            }
+                        handOffs.launch(
+                            this,
+                            REQ_ACTION_SHORTCUT,
+                            android.content
+                                .Intent(android.content.Intent.ACTION_CREATE_SHORTCUT)
+                                .setComponent(android.content.ComponentName(a.packageName, a.name)),
+                        )
                     }
             }
         }
     }
 
+    /** The hand-offs this activity waits on: home's outlive its process, Settings' its rotations. */
+    abstract val handOffs: HandOffs
+
     /**
-     * Takes the result of the shortcut screen [pickShortcut] opened; false for any other result. Accepting pins it.
-     * ponytail: the waiting callback is lost if this activity is rebuilt meanwhile (rotation), so the pick is dropped.
+     * The end of the shortcut screen [pickShortcut] opened ([ok]: it answered). Accepting a pin request pins it; a
+     * pre-Android 8 answer becomes an "intent:" action (#260); a failed launch says so. ponytail: the waiting callback
+     * is lost if this activity is rebuilt meanwhile (rotation), so the pick is dropped.
      */
-    fun shortcutMade(requestCode: Int, resultCode: Int, data: android.content.Intent?): Boolean {
-        if (requestCode != MainActivity.REQ_ACTION_SHORTCUT) return false
-        val done = onShortcutMade.also { onShortcutMade = null } ?: return true
-        val req =
-            data
-                ?.takeIf { resultCode == RESULT_OK }
-                ?.let { runCatching { home.launcherApps.getPinItemRequest(it) }.getOrNull() } ?: return true
-        val s = req.shortcutInfo ?: return true
+    fun shortcutMade(ok: Boolean, data: android.content.Intent?, end: HandOffEnd) {
+        val done = onShortcutMade.also { onShortcutMade = null } ?: return
+        if (end == HandOffEnd.FAILED) return toast(R.string.shortcut_unavailable)
+        if (!ok || data == null) return
+        val req = runCatching { home.launcherApps.getPinItemRequest(data) }.getOrNull()
+        if (req == null) {
+            legacyShortcut(data)?.let { done(it.code) }
+            return
+        }
+        val s = req.shortcutInfo ?: return
         // The default home app can change while the other app's screen is open.
         if (runCatching { req.accept() }.getOrDefault(false))
             done(shortcutCode(s.`package`, s.id, home.um.getSerialNumberForUser(s.userHandle)))
         else toast(R.string.shortcut_requires_home)
-        return true
     }
 
     /**

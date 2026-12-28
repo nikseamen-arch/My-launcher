@@ -1,0 +1,100 @@
+# My Launcher — изменения
+
+Основа: Vulcan Launcher 0.37.3. Первые три числа версии — от Vulcan, четвёртое — номер выпуска My Launcher.
+
+Первый выпуск: 0.37.3.1 (44), 2026-12-28.
+
+## 2026-12-28
+
+- Settings of apps that aren't installed are hidden. Without WiFi Traffic: the whole "Right: Wi-Fi monitor" block, the page itself and "Add Wi-Fi monitor" in the home menus. Without Premium News: the News / Cards choice, the two news settings (also in Settings search) and the News card of the home overview; the left page shows the cards. The choices are kept and work again once the app is installed. Not checked on a device.
+
+## 2026-12-27
+
+- Backup & restore: "Quick start" is removed, it did nothing on a Fold; the first run keeps its "Make it yours" step.
+- Page dots: a tap on a dot opens its page, with a touch area larger than the dot (never over an icon or a widget); quick taps along the dots no longer count as a double tap, and a tap far from the dots does nothing. Also in the drawer's pages and in folders with pages. Not checked on a device.
+- App menu: the search bar at the bottom rises with the keyboard; it no longer shows for a moment at the end of its way.
+- App menu: folders no longer shake while the keyboard closes; with the search bar at the bottom an app can be dropped into the first row of folders, and leaves for home only at the very top of the screen. Checked on a Fold.
+- Settings no longer blink black as they open: with a wallpaper set through the launcher the blurred background is the launcher's own picture. Another app's wallpaper is still shown live. Checked on a Fold.
+- Wallpaper: a photo is dragged and zoomed into place on the whole screen, for home, the lock screen or both; each screen of a Fold keeps its own photo, place, size and saturation, and the same photo is offered for the other screen. A photo set this way does not scroll with the pages. Checked on a Fold.
+- Wallpaper: the photo is placed under home itself, its real widgets, icons and dock, instead of drawn cells; two buttons at the top hide home (or the lock screen's clock) and the panel. A screen the phone was folded or unfolded to meanwhile shows home as last seen there, else its dock. Folding or unfolding the phone there now brings up the wallpaper of the screen that opened, not the other one's photo; only a photo just set is offered for both. Checked on a Fold.
+- Backup & restore: the automatic copies stand as two places, inside the launcher and your own folder, each with its last date, what happens to it when the launcher is uninstalled, and its buttons; a folder that can't be written says so with the date of its last copy. Saving to a folder is checked on a Fold; the once-a-day timing is not yet.
+- Backup & restore: daily copies can be switched off, for both places at once; the old ones stay and can be deleted, and a copy is still saved before a reset or a restore. Not checked on a device.
+- Privacy policy of My Launcher's own, in English and Russian.
+- Wi-Fi windows: the question before connecting and the warnings stand at the top, in the center or at the bottom (Settings → Now page → Wi-Fi monitor), with a sample to look at; no wider than 420 dp on the unfolded screen. They wear the glass of the launcher's menus, blur and buttons included; the question's right button is the brighter one, and long words no longer cut it off. WiFi Traffic needs no change. The sample from Settings is checked on a Fold; the real windows in the new theme are not yet.
+- Widgets on home are no longer tied to the grid: a new number of rows or columns leaves their size and place on the page, and a drag of the frame sets any size, not whole cells. A widget moved on home lands where it is let go, not on the cells, so two can stand with no gap between them. Edges catch lightly on the page's and other widgets' edges only; icons a widget comes to cover move to the nearest free cell. The dock still counts whole columns. Checked on a Fold.
+- Widget resize: a see-through widget no longer flashes in other shades, and still melts into its new size instead of being squeezed or stretched to it: the old picture fades out as the new one fades in. Not checked on a device.
+- Widgets: the resize handles show again after a widget is held and let go (lost in the 0.37.3 merge), also when the finger shifts slightly during the hold. Not checked on a device.
+- News: a lamp by the title. Green: updated and the first 10 stories are ready to open; yellow: on its way, with a count; red: old or stopped, with the reason. A story opens as one retelling without the feed's line, and the whole text on a tap. Needs Premium News 1.12.0; the retelling needs its "Worker for the launcher". Not checked on a device.
+- Vulcan 0.37.2 and 0.37.3 merged: Android 17 widget taps, whole widget stacks restored from a backup, a failed widget no longer harms home, new Private Space apps stay off home, drawer centring and navigation bar, icons follow Samsung themes, better search, badges and import. Left out: rotation in place and corner resize, which would break the unfolded layout and our resize frame. Not checked on a device.
+- About: "Copy diagnostics" gives the crash log; Restart also refreshes the icons.
+- The widget list leaves out widgets whose app asks to be hidden from it (three old sizes of Clock and weather showed as bare icons). Not checked on a device.
+
+## 2026-12-26
+
+- WiFi Traffic warnings (heavy background use, forgotten Starlink session) and its question before connecting show as cards in the theme of home (needs WiFi Traffic 1.20.1); a card goes away when its warning is over and replaces the notification (1.20.2). Not checked on a device.
+- Wi-Fi page: a tap on "Blocking works" lists only the blocked apps; a tap on an app opens its own window with speeds and connections (needs WiFi Traffic 1.18.0 with access). Not checked on a device.
+- Wi-Fi page, "Right now": speed per app and open connections when WiFi Traffic (1.17.0) has Shizuku access; as before without it. Not checked on a device.
+- Wi-Fi page: a button to block or allow each app's internet and a label saying whether blocking works (needs WiFi Traffic 1.16.0 and Shizuku). Not checked on a device.
+- Smart folders: "Smart sorting" in home More and in the app list menu; reset of hand-made category choices.
+- The AI token and header value are sealed with Android Keystore.
+- Weather: each effect can be turned off; optional weather colour over the screen; optional softer effects in the dark (light sensor).
+- A new app of no known category is offered any of the folders; the weather colour is stronger.
+
+## 2026-12-25
+
+- Weather on your own wallpaper: drops bend the picture and sun catches bright edges; outline an object by finger or with AI and rain, snow and light fall on it.
+- A story opens on the whole cover screen in the home theme (needs Premium News 1.11.0).
+- Weather: realistic, cinematic and minimal styles, time of day, moonlight, and particles that answer to swipes.
+- The unfolded screen keeps its own grid, size, label and dock settings.
+- Rain, snow, clouds and fog follow the wind (needs clock app 3.79).
+- Weather plays after unlocking by default; every return home is a choice.
+- Weather effects on home (rain, drops, snow, sun, clouds, fog, storm, night) with the FlipClock app: intensity, show time with a fade, economy mode.
+- Resizing a widget is smooth: the frame follows the finger and the widget glides to each new size, its content fading into the new layout.
+- App drawer: a tap outside the search bar puts the keyboard away.
+- Smart folders: your own categories, and merging two categories.
+- Opening the app list offers a folder for a newly installed app (switch on the Smart folders page).
+- Smart folders can ask your Cloudflare AI about apps the phone can't place (new INTERNET permission; Offline switch, daily limit, settings taken from Premium News).
+- Smart folders (Settings): sorts apps by purpose on the phone, with a preview, per-app correction and undo. Replaces "Suggest folders".
+- With a glass theme, the home screen's edit buttons and the Settings icons sit on rounded glass squares.
+- Settings: clock style, status bar, orientation and night mode are trimmed (home follows the phone's rotation); the launch animation is Android's own. Side pages now really has the Wi-Fi monitor switches and no duplicate custom colours.
+- Settings: rarely used options are off the screens ("Show all settings" brings them back); Dock and Side pages (with the Wi-Fi monitor) are on the first page; Restart is in About. Fixed: the folder preview and window rows were missing.
+- With a glass theme, buttons, Settings tiles and switches of options wear the theme instead of opaque dark fills; the Wi-Fi periods look like the news categories.
+- Wi-Fi page: the app list fills the height the other blocks leave, shorter with the limit shown and taller without.
+- Fixed: the launcher crashed on every start after the Wi-Fi page was switched on (its switch was rewritten as text).
+- Wi-Fi monitor page to the right of the home screens (needs WiFi Traffic 1.14.0; 1.14.1 for the scrolling list and opening an app): the day's limit and speed, apps (including "right now"), the last 7 days. Added with "+" in Pages or Add in the home menu; blocks can be hidden.
+- Уведомление «Элемент удалён» — округлое, в цветах темы стекла.
+- Обои через лаунчер с насыщенностью 0–150% (новое разрешение: установка обоев).
+- Стекло по элементам: у дока, новостей, меню, папок, меню приложений и настроек могут быть свои параметры.
+- Настройки почищены: убраны редкие и бесполезные пункты (значения сохраняются), настройки дока, «Сейчас» и альбомной сетки видны только когда применимы, второстепенное перенесено в «Дополнительно».
+
+## 2026-12-24
+
+- Свой идентификатор и подпись ключом Premium News.
+- Страница новостей слева из Premium News, выключатель по удержанию стола. «Назад» из новости возвращает на неё.
+- Темы «Графит», «Дымчатое стекло», «Светлый иней»: стол, док, новости, меню приложений, настройки.
+- Изменение размеров виджета сразу по удержанию.
+- Стеклянная подложка под значки (не в доке и не под значками с собственной плашкой).
+- Переключатель «Приватное пространство в меню»; поиск не включает инкогнито на клавиатуре.
+- Настройка «Эффекты»: полные, экономия ресурсов, без эффектов. Длительности анимаций по ТЗ.
+- Непрозрачность дока работает и со стеклом.
+
+## Не сделано
+
+- Отдельные раскладки для двух экранов Fold, двухколоночная лента.
+- Плавная смена темы на рабочем столе; своя непрозрачность стекла для новостей и контекстных меню (насыщенность не сделана: лаунчер не получает изображение обоев).
+- Раскрытый экран: сетка стола ровно вдвое шире обычной, в меню приложений не меньше 7 колонок, новости и главная страница настроек в две колонки.
+- Новости на раскрытом экране: слева неподвижно главная новость и AI-резюме, прокручивается только лента.
+- Статья на раскрытом экране открывается окном на месте ленты; прочитанные новости приглушены, новые отмечены синим (нужен Premium News 1.9.0).
+- Название My Launcher во всех надписях вместо Vulcan; автор и лицензия Vulcan Launcher указаны в «О приложении».
+
+- Исправлено: значки в списках выбора приложений иногда становились крошечными из-за миниатюр папок.
+- Меню приложений: пункт «Новая папка»; значок можно перетащить на папку.
+- Значки: оригинальные, по теме, тёмные, светлые.
+- Док: скругление и размытие.
+- Смена темы: пример в листе темы проявляется плавно.
+- Док: настройка высоты.
+- Значок из папки можно перетащить обратно в меню приложений или в другую папку.
+- В меню значка «Добавить» переименовано в «На стол».
+- Fold, этап 1: переключатель «Отдельный стол для раскрытого экрана» (Настройки → Рабочий стол). Свои значки, виджеты и страницы на внутреннем экране, сетка вдвое шире.
+- Fold, этап 2: док раскрытого экрана по центру и по ширине значков, вмещает до 7.
+- Значок в доке можно вставить в любое место и поменять местами: соседние плавно раздвигаются.

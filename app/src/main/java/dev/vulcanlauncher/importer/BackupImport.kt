@@ -50,6 +50,8 @@ data class ImportRow(
     val swipeDown: String = "",
     /** The Vulcan action an app or shortcut row is (another launcher's own action, such as opening its drawer). */
     val action: String = "",
+    /** Widget padding override (0 for Nova's NO_WIDGET_PADDING flag, -1 to follow global widgetPadding). */
+    val pad: Int = -1,
 )
 
 // ImportRow.itemType, numbered as Launcher3 does (7 and up are each launcher's own).
@@ -66,6 +68,7 @@ const val ITEM_OWN = -1
 fun intentComponent(intent: String): Pair<String, String>? {
     val body = intent.indexOf("#Intent;").let { if (it >= 0) intent.substring(it) else intent }
     val raw = Regex("(?:^|;)component=([^;]+)").find(body)?.groupValues?.get(1) ?: return null
+    // fallback: a malformed %xx is read as written
     val c = runCatching { java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw)
     val pkg = c.substringBefore("/")
     val cls = c.substringAfter("/", "")
@@ -79,7 +82,7 @@ fun intentShortcut(intent: String): Pair<String, String>? {
     val id = Regex("(?:^|;)S\\.shortcut_id=([^;]+)").find(body)?.groupValues?.get(1) ?: return null
     val pkg =
         Regex("(?:^|;)package=([^;]+)").find(body)?.groupValues?.get(1) ?: intentComponent(intent)?.first ?: return null
-    // A malformed %xx drops this shortcut, not the whole import.
+    // fallback: a malformed %xx drops this shortcut, not the whole import.
     return runCatching { pkg to java.net.URLDecoder.decode(id.replace("+", "%2B"), "UTF-8") }.getOrNull()
 }
 
@@ -110,6 +113,9 @@ fun widgetSlot(provider: String, user: Long = 0L): Item? =
  * (MainActivity.restoreNextWidget).
  */
 const val RESTORING_WIDGETS = "restoringWidgets"
+
+/** Store.data: the spots whose widget's setup screen was backed out of during this restore, as a JSON list. */
+const val SKIPPED_WIDGETS = "skippedWidgets"
 
 /**
  * In Store.data: set by a restore or import made while Vulcan isn't the default home app, until its shortcuts are
@@ -214,7 +220,8 @@ fun importToItems(
                         )
                 }
                 ITEM_WIDGET,
-                ITEM_CUSTOM_WIDGET -> widgetSlot(r.provider, r.profileId)
+                ITEM_CUSTOM_WIDGET ->
+                    widgetSlot(r.provider, r.profileId)?.let { if (r.pad >= 0) it.copy(pad = r.pad) else it }
                 else -> leaf(r)
             }
         if (base == null) {
@@ -283,13 +290,34 @@ fun prefValues(xml: String): Map<String, String> {
         out[name] = attrs["value"] ?: ""
     }
     // <string name="…">…</string>, with CDATA or XML entities (not self-closing <string .../>).
-    Regex("""<string\s+([^>]*?[^/])>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(xml).forEach { m ->
-        val attrs = attr.findAll(m.groupValues[1]).associate { it.groupValues[1] to unescapeXml(it.groupValues[2]) }
-        val name = attrs["name"] ?: return@forEach
-        val body = m.groupValues[2]
-        out[name] =
-            if (body.startsWith("<![CDATA[") && body.endsWith("]]>")) body.substring(9, body.length - 3)
-            else unescapeXml(body)
+    // Linear scan avoids quadratic regex backtracking on crafted/unclosed <string> tags.
+    var pos = 0
+    while (pos < xml.length) {
+        val start = xml.indexOf("<string", pos)
+        if (start < 0) break
+        val afterTag = start + 7
+        if (afterTag >= xml.length || !xml[afterTag].isWhitespace()) {
+            pos = afterTag
+            continue
+        }
+        val gt = xml.indexOf('>', afterTag)
+        if (gt < 0) break
+        if (xml[gt - 1] == '/') {
+            pos = gt + 1
+            continue
+        }
+        val end = xml.indexOf("</string>", gt + 1)
+        if (end < 0) break
+        val attrs =
+            attr.findAll(xml.substring(afterTag, gt)).associate { it.groupValues[1] to unescapeXml(it.groupValues[2]) }
+        val name = attrs["name"]
+        if (name != null) {
+            val body = xml.substring(gt + 1, end)
+            out[name] =
+                if (body.startsWith("<![CDATA[") && body.endsWith("]]>")) body.substring(9, body.length - 3)
+                else unescapeXml(body)
+        }
+        pos = end + 9
     }
     return out
 }

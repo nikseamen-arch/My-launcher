@@ -16,6 +16,7 @@ import android.view.animation.Interpolator
 import android.widget.EdgeEffect
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.model.Motion
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -76,7 +77,7 @@ fun snapDuration(dist: Int, width: Int, velocity: Float, minFlingV: Float, minSn
     val half = width / 2f
     val ratio = minOf(1f, dist / width.toFloat())
     val distance = half + half * sin((ratio - 0.5f) * 0.3f * Math.PI.toFloat() / 2)
-    return 4 * (1000 * distance / maxOf(minSnapV, abs(velocity))).roundToInt().toLong()
+    return (4 * (1000 * distance / maxOf(minSnapV, abs(velocity))).roundToInt().toLong()).coerceAtMost(750L)
 }
 
 /** Launcher3's SCROLL curve: quintic ease-out, so a snapped page lands softly. */
@@ -125,6 +126,11 @@ class Workspace(context: Context) : ViewGroup(context) {
     var onEdgePull: ((px: Float, vx: Float, end: Boolean) -> Boolean)? = null
     private var edgePulling = false
     private var edgePx = 0f
+
+    /** The same past the last page, leftward; [px] counts how far past. */
+    var onEndPull: ((px: Float, vx: Float, end: Boolean) -> Boolean)? = null
+    private var endPulling = false
+    private var endPx = 0f
     var effect = "simple"
     var infinite = false
 
@@ -271,7 +277,8 @@ class Workspace(context: Context) : ViewGroup(context) {
         }
         anim =
             ValueAnimator.ofInt(scrollX, destination).apply {
-                duration = snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV)
+                duration =
+                    Motion.ms(snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV).coerceIn(220, 280))
                 interpolator = SCROLL
                 // The real and translated pages coincide here. A cancelled animator never commits a stale destination.
                 addUpdateListener {
@@ -448,13 +455,12 @@ class Workspace(context: Context) : ViewGroup(context) {
         tracker?.computeCurrentVelocity(1000)
         val dx = pointer.x - downX
         val last = childCount - 1
-        // A touch taken away (CANCEL: the system drag starting, a parent stepping in) settles the page but is no
-        // gesture (#129).
+        // A touch taken away (CANCEL: the system drag starting, a parent stepping in) settles the page without
+        // applying fling velocity and is no gesture (#129).
         val up = ev.actionMasked == MotionEvent.ACTION_UP
-        val trackedVx = tracker?.xVelocity ?: 0f
+        val trackedVx = if (up) tracker?.xVelocity ?: 0f else 0f
         val unseen = pointer.x - lastMoveX
-        val vx =
-            if (up) releaseVelocity(trackedVx, flingV, unseen, ev.eventTime - lastMoveTime, pageSlop) else trackedVx
+        val vx = if (up) releaseVelocity(trackedVx, flingV, unseen, ev.eventTime - lastMoveTime, pageSlop) else 0f
         val w = maxOf(1, width).toFloat()
         home.cancelLater(hold)
         if (!up && wraps && mode == HORIZONTAL && scrollX !in 0..last * width) snapTo(fromPage)
@@ -470,6 +476,10 @@ class Workspace(context: Context) : ViewGroup(context) {
                 mode == HORIZONTAL && edgePulling -> {
                     snapTo(0)
                     onEdgePull?.invoke(if (up) edgePx else 0f, if (up) vx else 0f, true)
+                }
+                mode == HORIZONTAL && endPulling -> {
+                    snapTo(last)
+                    onEndPull?.invoke(if (up) endPx else 0f, if (up) vx else 0f, true)
                 }
                 mode == HORIZONTAL && up && current == 0 && dx > slop * 6 && !infinite && scrollX <= 0 -> {
                     snapTo(0)
@@ -492,6 +502,7 @@ class Workspace(context: Context) : ViewGroup(context) {
         velocity = null
         mode = NONE
         edgePulling = false
+        endPulling = false
         if (pulledLeft != 0f || pulledRight != 0f) {
             edgeLeft.onRelease()
             edgeRight.onRelease()
@@ -556,7 +567,11 @@ class Workspace(context: Context) : ViewGroup(context) {
             val x = (startScroll - (pointer.x - downX)).toInt()
             val inside = x.coerceIn(0, max)
             edgePx = maxOf(0, -x).toFloat()
-            if (
+            endPx = maxOf(0, x - max).toFloat()
+            if (!infinite && onPageTap == null && (endPulling || endPx > 0) && onEndPull?.invoke(endPx, 0f, false) == true) {
+                endPulling = true
+                scrollTo(max, 0)
+            } else if (
                 !infinite &&
                     onPageTap == null &&
                     (edgePulling || edgePx > 0) &&

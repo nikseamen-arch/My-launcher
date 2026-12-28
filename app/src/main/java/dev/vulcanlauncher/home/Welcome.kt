@@ -55,6 +55,7 @@ import dev.vulcanlauncher.settings.groupIcon
 import dev.vulcanlauncher.settings.radioAccessibility
 import dev.vulcanlauncher.ui.SIGNAL
 import dev.vulcanlauncher.ui.confirm
+import dev.vulcanlauncher.ui.systemInsets
 import dev.vulcanlauncher.ui.tick
 import dev.vulcanlauncher.ui.withAlpha
 import kotlin.math.pow
@@ -78,7 +79,7 @@ private val ARRIVE = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
 
 /** Before the first build: a fresh install gets the welcome. Installs from before it existed never do. */
 fun MainActivity.markWelcome() {
-    if (store.isNew && !store.data.contains(WELCOME)) store.data.edit().putBoolean(WELCOME, true).apply()
+    if (store.isNew && !store.data.contains(WELCOME)) store.edit { data.putBoolean(WELCOME, true) }
 }
 
 val MainActivity.welcome
@@ -104,18 +105,8 @@ fun MainActivity.showWelcome() {
     addWelcome(WelcomeView(this))
 }
 
-/** [WELCOME_STEP] of Quick start: stored as the first run's step is, so a recreate (rotation, dark mode) keeps it. */
-private const val QUICK_START = "quickStart"
 /** In Store.data: Make it yours' picks not applied yet, as JSON, kept across a recreate. */
 private const val WELCOME_PICKS = "welcomePicks"
-
-/** Quick start from Settings › Backup & restore: the first run's Make it yours step, over home. */
-fun MainActivity.showQuickStart() {
-    root.findViewWithTag<View>(WELCOME)?.let(root::removeView)
-    if (drawerOrNull?.visible == true) drawerOrNull?.hide(animate = false)
-    store.data.edit().putBoolean(WELCOME, true).putString(WELCOME_STEP, QUICK_START).remove(WELCOME_PICKS).commit()
-    addWelcome(WelcomeView(this))
-}
 
 /**
  * Make it yours: a setting, its legend, and the values offered with their names. The three that change the whole look
@@ -158,9 +149,31 @@ fun MainActivity.showImport(picked: ImportedBackup) {
 
 private fun MainActivity.addWelcome(v: WelcomeView) {
     root.addView(v, FrameLayout.LayoutParams(-1, -1))
-    v.requestApplyInsets() // added over a home already on screen (an import from Settings): insets aren't sent again
-    // on their own
+    // HomeRoot's inset listener consumes insets for home's own parts; push the current bars straight into WelcomeView.
+    v.applyInsets(insets.top, insets.bottom)
+    v.requestApplyInsets()
     depth.applySystemBarAppearance(force = true, welcoming = true)
+}
+
+internal val backupIoWorker: java.util.concurrent.ExecutorService =
+    java.util.concurrent.Executors.newSingleThreadExecutor()
+
+/**
+ * Reads another launcher's backup off the UI thread (SAF stream + ZIP unpack + SQLite parse), then filters it against
+ * installed apps/widgets on the UI thread and invokes [onResult] (null on error, with a toast already shown).
+ */
+fun MainActivity.readForReviewAsync(uri: android.net.Uri, onResult: (ImportedBackup?) -> Unit) {
+    val app = applicationContext
+    backupIoWorker.execute {
+        val read = runCatching { readLauncherBackup(app, uri) to iconPacks(app).map { it.first } }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            val pair =
+                read.onFailure { toast(getString(R.string.import_failed, it.message)) }.getOrNull()
+                    ?: return@runOnUiThread onResult(null)
+            onResult(finishReview(pair.first, pair.second))
+        }
+    }
 }
 
 /**
@@ -173,10 +186,13 @@ fun MainActivity.readForReview(uri: android.net.Uri): ImportedBackup? {
         runCatching { readLauncherBackup(this, uri) }
             .onFailure { toast(getString(R.string.import_failed, it.message)) }
             .getOrNull() ?: return null
+    return finishReview(b, iconPacks(this).map { it.first })
+}
+
+private fun MainActivity.finishReview(b: ImportedBackup, packs: List<String>): ImportedBackup? {
     val layout = b.layout
     val (withPack, gone) = withoutMissingApps(b.settings, repo.apps.keys)
     // Another launcher's icon pack (and its icons) comes over only when it's installed here.
-    val packs = iconPacks(this).map { it.first }
     val settings = withPack["iconPack"]?.let { if (it in packs) withPack else withPack - "iconPack" } ?: withPack
     var missing = 0
     var missingWidgets = 0
@@ -238,21 +254,17 @@ fun MainActivity.refreshWelcome() = welcome?.resumed()
 fun MainActivity.welcomeBack() = welcome?.back()
 
 /**
- * [import]: a Nova backup picked in Settings; the welcome is then just its review (and widget) steps. Quick start
- * ([showQuickStart]): just Make it yours.
+ * [import]: a Nova backup picked in Settings; the welcome is then just its review (and widget) steps.
  */
 class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) : FrameLayout(a) {
     private val dp = a.dp
 
     private fun px(v: Float) = (v * dp).roundToInt()
 
-    private val quickStart = import == null && a.store.data.getString(WELCOME_STEP, null) == QUICK_START
-
     /** Only the import's steps, without hello and setup: started from Settings, or its rebuild for the widget step. */
     private val importOnly = import != null || a.store.data.getBoolean(WELCOME_IMPORT, false)
     private val steps =
-        (if (quickStart) mutableListOf("style")
-            else if (importOnly) mutableListOf()
+        (if (importOnly) mutableListOf<String>()
             else
                 mutableListOf("hello").apply {
                     if (!a.isDefaultHome()) add("home")
@@ -276,10 +288,13 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             }
     /** The launcher backup picked on "setup", shown on "review" before it replaces anything. */
     private var picked: ImportedBackup? = import
+    internal val pendingImport: ImportedBackup?
+        get() = picked
+
     // Becoming the home app relaunches Vulcan, and that step is gone from the list then; a review lost its file. Both
     // carry on from "setup".
     private var at =
-        if (importOnly || quickStart) 0
+        if (importOnly) 0
         else
             a.store.data.getString(WELCOME_STEP, "")!!.let { saved ->
                 steps.indexOf(saved).takeIf { it >= 0 } ?: if (saved.isEmpty()) 0 else steps.indexOf("setup")
@@ -302,8 +317,14 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             for (q in QUICK_PICKS) saved?.optString(q.key)?.takeIf { it in q.values }?.let { put(q.key, it) }
         }
 
+    internal fun applyInsets(top: Int, bottom: Int) {
+        topInset = top
+        stage.setPadding(px(28f), 0, px(28f), bottom + px(20f))
+        post { place(animate = false) }
+    }
+
     private fun savePicks() =
-        a.store.data.edit().putString(WELCOME_PICKS, org.json.JSONObject(picks as Map<*, *>).toString()).apply()
+        a.store.edit { data.putString(WELCOME_PICKS, org.json.JSONObject(picks as Map<*, *>).toString()) }
 
     init {
         tag = WELCOME
@@ -318,10 +339,9 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             },
             LayoutParams(minOf(resources.displayMetrics.widthPixels, px(460f)), -1, Gravity.CENTER_HORIZONTAL),
         )
-        setOnApplyWindowInsetsListener { _, ins ->
-            topInset = ins.systemWindowInsetTop
-            stage.setPadding(px(28f), 0, px(28f), ins.systemWindowInsetBottom + px(20f))
-            post { place(animate = false) }
+        setOnApplyWindowInsetsListener { v, ins ->
+            val s = v.systemInsets(ins)
+            applyInsets(s.top, s.bottom)
             ins
         }
         val first = build(steps[at])
@@ -741,15 +761,16 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                 primary(R.string.import_) {
                     // Allowed already: home puts the widgets back on its own (onResume), with nothing to explain.
                     val bindable = layout.widgets > 0 && a.widgetFlow.mayBindWidgets(layout.items)
-                    a.applyImport(backup)
+                    if (!a.applyImport(backup)) return@primary // said why; the review stays
+                    picked = null
                     if (layout.widgets == 0 || bindable) begin()
                     else { // home rebuilt, then the widgets step
-                        a.store.data
-                            .edit()
-                            .putBoolean(WELCOME, true)
-                            .putString(WELCOME_STEP, "widgets")
-                            .putBoolean(WELCOME_IMPORT, importOnly)
-                            .commit()
+                        a.store.edit(sync = true) {
+                            data
+                                .putBoolean(WELCOME, true)
+                                .putString(WELCOME_STEP, "widgets")
+                                .putBoolean(WELCOME_IMPORT, importOnly)
+                        }
                         a.recreate()
                     }
                 },
@@ -768,10 +789,11 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
     fun picked(key: String, uri: android.net.Uri): Boolean {
         when (key) {
             "restore" -> a.restoreBackup(uri, ::begin)
-            // A launcher backup: read now, so a file that isn't one is said at once, then the review.
+            // A launcher backup: read off the UI thread, so a file that isn't one is said at once, then the review.
             "nova" ->
-                a.readForReview(uri)?.let {
-                    picked = it
+                a.readForReviewAsync(uri) { result ->
+                    if (result == null || !isAttachedToWindow) return@readForReviewAsync
+                    picked = result
                     // Right after setup, so Back from the review goes to it (not to Make it yours, set after it).
                     if ("review" !in steps) steps.add(steps.indexOf("setup") + 1, "review")
                     go(steps.indexOf("review"), again = true)
@@ -930,7 +952,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         if (to !in steps.indices || to == at && !again) return
         val forward = to > at
         at = to
-        a.store.data.edit().putString(WELCOME_STEP, steps[at]).apply()
+        a.store.edit { data.putString(WELCOME_STEP, steps[at]) }
         if (steps[at] != "review") {
             steps.remove("review")
             picked = null
@@ -956,7 +978,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
 
     /** The widgets stay "Tap to add" spots, and nothing asks for them later on its own. */
     private fun skipWidgets() {
-        a.store.data.edit().remove(RESTORING_WIDGETS).apply()
+        a.store.edit { data.remove(RESTORING_WIDGETS) }
         finish()
     }
 
@@ -975,13 +997,11 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             if (
                 roles != null &&
                     roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) &&
-                    runCatching {
-                        a.startActivityForResult(
-                            roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),
-                            MainActivity.REQ_HOME,
-                        )
-                    }
-                        .isSuccess
+                    a.handOffs.launch(
+                        a,
+                        REQ_HOME,
+                        roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),
+                    )
             )
                 return
         }
@@ -990,14 +1010,12 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
 
     private fun pick(key: String) = a.pickDocument(key)
 
-    private fun done() =
-        a.store.data
-            .edit()
-            .putBoolean(WELCOME, false)
-            .remove(WELCOME_STEP)
-            .remove(WELCOME_IMPORT)
-            .remove(WELCOME_PICKS)
-            .commit()
+    private fun done() {
+        picked = null
+        a.store.edit(sync = true) {
+            data.putBoolean(WELCOME, false).remove(WELCOME_STEP).remove(WELCOME_IMPORT).remove(WELCOME_PICKS)
+        }
+    }
 
     /** An import or restore went through: home starts again from what was stored, without the welcome. */
     private fun begin() {
@@ -1322,8 +1340,17 @@ class DrawerPreview(private val a: MainActivity, backup: ImportedBackup, private
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    override fun onMeasure(w: Int, h: Int) =
-        setMeasuredDimension((widthDp * dp).toInt(), getDefaultSize(suggestedMinimumHeight, h))
+    override fun onMeasure(w: Int, h: Int) {
+        val width = (widthDp * dp).toInt()
+        val height =
+            when (MeasureSpec.getMode(h)) {
+                MeasureSpec.EXACTLY -> MeasureSpec.getSize(h)
+                MeasureSpec.AT_MOST ->
+                    minOf(suggestedMinimumHeight.coerceAtLeast((widthDp * 1.6f * dp).toInt()), MeasureSpec.getSize(h))
+                else -> suggestedMinimumHeight.coerceAtLeast((widthDp * 1.6f * dp).toInt())
+            }
+        setMeasuredDimension(width, height)
+    }
 
     private var anim: ValueAnimator? = null
 

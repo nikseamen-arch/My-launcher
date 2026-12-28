@@ -1,7 +1,9 @@
 package dev.vulcanlauncher
 
+import dev.vulcanlauncher.home.badgeFace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,5 +62,32 @@ class BadgeCountTest {
             "com.whatsapp",
             badgePackage("com.whatsapp", dialer, clearable = true, "msg", null, "chats"),
         )
+    }
+
+    @Test
+    fun dynamicBadgeShowsTheSenderThenTheConversationThenTheLargeIconThenTheCount() {
+        val asked = ArrayList<String>()
+        fun face(name: String, has: Boolean): () -> String? = {
+            asked += name
+            if (has) name else null
+        }
+        // A chat's sender first, and nothing after it is read (#277: Messages has no large icon at all).
+        assertEquals("sender", badgeFace(face("sender", true), face("shortcut", true), face("large", true)))
+        assertEquals(listOf("sender"), asked)
+        assertEquals("shortcut", badgeFace(face("sender", false), face("shortcut", true), face("large", true)))
+        assertEquals("large", badgeFace(face("sender", false), face("shortcut", false), face("large", true)))
+        // A source that throws (the shortcut host check) is skipped like one that has nothing.
+        assertEquals("large", badgeFace({ null }, { throw SecurityException("not the launcher") }, { "large" }))
+        // None: the badge shows the count.
+        assertNull(badgeFace<String>({ null }, { null }, { null }))
+    }
+
+    @Test
+    fun standaloneGroupSummaryBadgesWhileGroupedSummaryIsSuppressed() {
+        val withChildren = setOf("g1")
+        assertTrue(keepGroupSummary(isGroupSummary = false, groupKey = "g1", groupsWithChildren = withChildren))
+        assertFalse(keepGroupSummary(isGroupSummary = true, groupKey = "g1", groupsWithChildren = withChildren))
+        assertTrue(keepGroupSummary(isGroupSummary = true, groupKey = "g2", groupsWithChildren = withChildren))
+        assertTrue(keepGroupSummary(isGroupSummary = true, groupKey = null, groupsWithChildren = withChildren))
     }
 }

@@ -28,7 +28,7 @@ import kotlin.math.sin
  * -e check homestate for overlays across rebuilds, -e check touch for who owns each touch, -e check drawercells for the
  * drawer's cell size through a search) Disposable emulator only: -e check issues / openissues [-e cases '#33,#34']
  * (issue audits), -e check persona, -e check iconcache for app switches and pressure during disk warmup, -e check
- * review for the 0.36 review fixes.
+ * review for the 0.36 review fixes, -e check writepath for saved state's one write path.
  */
 class DeviceCheck : Instrumentation() {
     private var mode = "gestures"
@@ -262,6 +262,29 @@ class DeviceCheck : Instrumentation() {
         val restarted = SystemClock.uptimeMillis() + 10_000
         while (!repo.isIconCached(again.key) && SystemClock.uptimeMillis() < restarted) SystemClock.sleep(100)
         runOnMainSync { expect("a reload starts the warm again", repo.isIconCached(again.key)) }
+        // Samsung ThemeCenter broadcast triggers a live icon cache refresh without restarting the launcher (#270).
+        val beforeVersion = repo.version
+        val beforeIcon = repo.cachedIcon(again)
+        targetContext.sendBroadcast(Intent(dev.vulcanlauncher.icons.ACTION_SAMSUNG_THEME_APPLY))
+        val themeDeadline = SystemClock.uptimeMillis() + 10_000
+        while (repo.version == beforeVersion && SystemClock.uptimeMillis() < themeDeadline) SystemClock.sleep(50)
+        val rewarmDeadline = SystemClock.uptimeMillis() + 10_000
+        while (!repo.isIconCached(again.key) && SystemClock.uptimeMillis() < rewarmDeadline) SystemClock.sleep(50)
+        runOnMainSync {
+            expect("THEME_APPLY bumps model version", repo.version > beforeVersion)
+            expect("THEME_APPLY replaces held icon", repo.cachedIcon(again) !== beforeIcon)
+        }
+        // Manual Restart launcher clears both RAM and disk icon PNGs while keeping labels.bin intact (#270).
+        val cacheDir = java.io.File(targetContext.cacheDir, "apps")
+        runOnMainSync { repo.clearDiskIcons() }
+        val clearDeadline = SystemClock.uptimeMillis() + 5_000
+        while (
+            cacheDir.listFiles()?.any { it.name.endsWith(".png") } == true && SystemClock.uptimeMillis() < clearDeadline
+        ) SystemClock.sleep(50)
+        runOnMainSync {
+            expect("clearDiskIcons empties RAM cache", repo.apps.keys.none(repo::isIconCached))
+            expect("clearDiskIcons removes disk PNGs", cacheDir.listFiles()?.none { it.name.endsWith(".png") } != false)
+        }
         finish(
             if (failures == 0) Activity.RESULT_OK else Activity.RESULT_CANCELED,
             Bundle().apply { putString("stream", log.toString()) },
@@ -308,17 +331,19 @@ class DeviceCheck : Instrumentation() {
     override fun onStart() {
         // These replace home, wipe settings or uninstall apps: never on a phone someone uses.
         val emulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
-        if (mode in setOf("review", "issues", "openissues", "persona", "pages") && !emulator)
+        if (mode in setOf("review", "issues", "openissues", "persona", "pages", "writepath") && !emulator)
             return finish(1, Bundle().apply { putString("stream", "-e check $mode runs on an emulator only\n") })
         if (mode == "iconbench") return iconBench()
         if (mode == "iconcache") return iconCacheCheck()
         if (mode == "openissues") return OpenIssueAuditCheck(this, issueCases).run()
         if (mode == "persona") return PersonaCheck(this).run()
         if (mode == "issues") return IssueReproCheck(this, issueCases).run()
+        if (mode == "writepath") return WritePathCheck(this).run()
         if (mode == "import") return importCheck()
         if (mode == "importer") return importerCheck()
         if (mode == "readable") return readableCheck()
         if (mode == "pages") return OverviewCheck(this).run()
+        if (mode == "widgetfailure") return widgetFailureCheck(launch())
         if (mode == "homestate") return HomeStateCheck(this).run()
         if (mode == "pull") return PullCheck(this).run()
         if (mode == "touch") return TouchCheck(this).run()

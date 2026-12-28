@@ -48,6 +48,7 @@ import dev.vulcanlauncher.model.paddingOf
 import dev.vulcanlauncher.model.searchIconsOf
 import dev.vulcanlauncher.model.searchIconsValue
 import dev.vulcanlauncher.model.togglesDock
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.SIGNAL
 import dev.vulcanlauncher.ui.blend
 import dev.vulcanlauncher.ui.onColor
@@ -72,7 +73,7 @@ import kotlin.math.roundToInt
 
 private val DUSK_TOP = 0xFF33404E.toInt()
 private val DUSK_BOTTOM = 0xFF1E232B.toInt()
-private val SAMPLE_ICON_COLORS =
+internal val SAMPLE_ICON_COLORS =
     intArrayOf(
         0xFFE06D44.toInt(),
         0xFF3D998A.toInt(),
@@ -271,14 +272,6 @@ fun SettingsActivity.homeGridPaddingRow(): View {
                         ) { i, valView ->
                             rows = rowsChoice.values[i].toInt()
                             valView.text = choiceName(rowsChoice, i)
-                            preview.setGrid(cols, rows, subgrid)
-                        },
-                        sheetToggle(
-                            getString(subChoice.title),
-                            getString(subChoice.info),
-                            subgrid,
-                        ) { checked ->
-                            subgrid = checked
                             preview.setGrid(cols, rows, subgrid)
                         },
                     ),
@@ -781,7 +774,7 @@ fun SettingsActivity.homeIconsLabelsRow(): View {
             bodyHolder.removeAllViews()
             val sizePanel =
                 sheetPanel(
-                    listOf(
+                    listOfNotNull(
                         sheetSlider(
                             getString(iconSizeChoice.title),
                             "$iconSize dp",
@@ -812,7 +805,7 @@ fun SettingsActivity.homeIconsLabelsRow(): View {
                             valView.text = choiceName(labelSizeChoice, i)
                             renderPreview()
                         },
-                        sheetToggle(
+                        if (offered("labelLines")) sheetToggle(
                             getString(R.string.set_two_line_labels),
                             if (labelsOn) getString(R.string.set_two_line_labels_info)
                             else getString(R.string.labels_off_unused),
@@ -821,15 +814,15 @@ fun SettingsActivity.homeIconsLabelsRow(): View {
                         ) { twoLines ->
                             labelLines = if (twoLines) 2 else 1
                             renderPreview()
-                        },
+                        } else null,
                     ),
                 )
             val fontOptions = labelFontChoice.values.indices.map { choiceName(labelFontChoice, it) }
             val fontIdx = labelFontChoice.values.indexOf(labelFont).coerceAtLeast(0)
             val fontPanel =
                 sheetPanel(
-                    listOf(
-                        horizontalChipsRow(
+                    listOfNotNull(
+                        if (offered("labelFont")) horizontalChipsRow(
                             getString(labelFontChoice.title),
                             fontOptions,
                             fontIdx,
@@ -840,8 +833,8 @@ fun SettingsActivity.homeIconsLabelsRow(): View {
                             labelFont = labelFontChoice.values[i]
                             renderPreview()
                             rebuildTabs()
-                        },
-                        colorLinkRow(
+                        } else null,
+                        if (offered("labelColor")) colorLinkRow(
                             labelColorChoice,
                             labelColor,
                             enabled = labelsOn,
@@ -850,7 +843,7 @@ fun SettingsActivity.homeIconsLabelsRow(): View {
                             labelColor = picked
                             renderPreview()
                             rebuildTabs()
-                        },
+                        } else null,
                         sheetToggle(
                             getString(labelShadowChoice.title),
                             if (!labelsOn) getString(R.string.labels_off_unused) else null,
@@ -1094,6 +1087,8 @@ fun SettingsActivity.homeSearchBarRow(): View {
         val placementOptions = barChoice.values.indices.map { choiceName(barChoice, it) }
         val styleOptions = styleChoice.values.indices.map { choiceName(styleChoice, it) }
 
+        // Two tabs, so the sheet fits one screen: where the bar sits and its shape, then what's inside it.
+        var tab = 0
         lateinit var rebuildControls: () -> Unit
         rebuildControls = {
             val active = placement != "off"
@@ -1115,52 +1110,55 @@ fun SettingsActivity.homeSearchBarRow(): View {
                     if (!active) addView(disabledNote(getString(R.string.search_bar_off_unused)))
                 }
 
-            controlsHolder.removeAllViews()
-            controlsHolder.addView(
-                sheetPanel(
-                    listOf(
-                        wrappingChipsRow(
-                            getString(barChoice.title),
-                            placementOptions,
-                            barChoice.values.indexOf(placement).coerceAtLeast(0),
-                        ) { i ->
-                            placement = barChoice.values[i]
-                            preview.invalidate()
-                            rebuildControls()
+            val placeRows = {
+                listOf(
+                    wrappingChipsRow(
+                        getString(barChoice.title),
+                        placementOptions,
+                        barChoice.values.indexOf(placement).coerceAtLeast(0),
+                    ) { i ->
+                        placement = barChoice.values[i]
+                        preview.invalidate()
+                        rebuildControls()
+                    },
+                    styleRow,
+                )
+            }
+            val insideRows = {
+                listOfNotNull(
+                    wrappingChipsRow(
+                        getString(R.string.search_logo),
+                        SEARCH_LOGOS.map {
+                            getString(
+                                when (it) {
+                                    "search" -> R.string.search_logo_search
+                                    "vulcan" -> R.string.search_logo_vulcan
+                                    else -> R.string.none
+                                },
+                            )
                         },
-                        styleRow,
-                        wrappingChipsRow(
-                            getString(R.string.search_logo),
-                            SEARCH_LOGOS.map {
-                                getString(
-                                    when (it) {
-                                        "search" -> R.string.search_logo_search
-                                        "vulcan" -> R.string.search_logo_vulcan
-                                        else -> R.string.none
-                                    },
-                                )
-                            },
-                            SEARCH_LOGOS.indexOf(logo),
-                            enabled = active,
-                        ) { i ->
-                            logo = SEARCH_LOGOS[i]
-                            preview.invalidate()
-                            rebuildControls()
-                        },
-                        // Up to two, in the order tapped: a third tap lets go of the first.
-                        wrappingChipsRow(
-                            getString(R.string.search_buttons),
-                            SEARCH_BUTTONS.map { actionName(it) },
-                            -1,
-                            enabled = active,
-                            footer = text(getString(R.string.search_buttons_info), 13f, m3.onSurfaceVariant),
-                            picked = buttons.map(SEARCH_BUTTONS::indexOf).toSet(),
-                        ) { i ->
-                            val b = SEARCH_BUTTONS[i]
-                            buttons = if (b in buttons) buttons - b else (buttons + b).takeLast(2)
-                            preview.invalidate()
-                            rebuildControls()
-                        },
+                        SEARCH_LOGOS.indexOf(logo),
+                        enabled = active,
+                    ) { i ->
+                        logo = SEARCH_LOGOS[i]
+                        preview.invalidate()
+                        rebuildControls()
+                    },
+                    // Up to two, in the order tapped: a third tap lets go of the first.
+                    wrappingChipsRow(
+                        getString(R.string.search_buttons),
+                        SEARCH_BUTTONS.map { actionName(it) },
+                        -1,
+                        enabled = active,
+                        footer = text(getString(R.string.search_buttons_info), 13f, m3.onSurfaceVariant),
+                        picked = buttons.map(SEARCH_BUTTONS::indexOf).toSet(),
+                    ) { i ->
+                        val b = SEARCH_BUTTONS[i]
+                        buttons = if (b in buttons) buttons - b else (buttons + b).takeLast(2)
+                        preview.invalidate()
+                        rebuildControls()
+                    },
+                    if (offered("searchColor"))
                         colorLinkRow(
                             colorChoice,
                             colorVal,
@@ -1170,9 +1168,28 @@ fun SettingsActivity.homeSearchBarRow(): View {
                             colorVal = picked
                             preview.invalidate()
                             rebuildControls()
+                        }
+                    else null,
+                )
+            }
+            controlsHolder.removeAllViews()
+            controlsHolder.addView(
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(
+                        sheetTabs(
+                            listOf(getString(R.string.search_tab_place), getString(R.string.search_tab_inside)),
+                            tab,
+                        ) { next ->
+                            tab = next
+                            rebuildControls()
                         },
-                    ),
-                ),
+                    )
+                    addView(
+                        sheetPanel(if (tab == 0) placeRows() else insideRows()),
+                        LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).roundToInt() },
+                    )
+                },
                 FrameLayout.LayoutParams(-1, -2),
             )
         }
@@ -1340,13 +1357,20 @@ fun SettingsActivity.homeIndicatorRow(): View {
     return thumbRow(getString(c.title), valueName(c), indicatorGraphic(curStyle, 44f, 34f)) {
         var selectedStyle = curStyle
         var activePage = 0
+        // The real number of home pages, but at least two so there is something to step across.
+        val pageCount = home.pageLayout.pages.coerceIn(2, 9)
         val shape = shapePath(looks.str("shape"), Rect(0, 0, 100, 100))
 
         val caption =
-            text(getString(R.string.indicator_tap_preview, activePage + 1), 12.5f, withAlpha(Color.WHITE, 0xCC)).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, (6 * dp).roundToInt(), 0, 0)
-            }
+            text(
+                    getString(R.string.indicator_tap_preview, activePage + 1, pageCount),
+                    12.5f,
+                    withAlpha(Color.WHITE, 0xCC),
+                )
+                .apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, (6 * dp).roundToInt(), 0, 0)
+                }
 
         val stageCanvas =
             object : View(this) {
@@ -1408,7 +1432,7 @@ fun SettingsActivity.homeIndicatorRow(): View {
                             48 * dp,
                             selectedStyle,
                             pos,
-                            3,
+                            pageCount,
                             own ?: brightInk,
                             own ?: m3.signal,
                             dp,
@@ -1456,7 +1480,7 @@ fun SettingsActivity.homeIndicatorRow(): View {
         fun updateIndicatorCaption() {
             caption.text =
                 if (selectedStyle == "none") getString(R.string.indicator_hidden_preview)
-                else getString(R.string.indicator_tap_preview, activePage + 1)
+                else getString(R.string.indicator_tap_preview, activePage + 1, pageCount)
         }
         updateIndicatorCaption()
 
@@ -1489,7 +1513,7 @@ fun SettingsActivity.homeIndicatorRow(): View {
             sheetPreviewStage(previewContent, wallpaper = true) {
                 if (selectedStyle != "none") {
                     stageCanvas.tick()
-                    activePage = (activePage + 1) % 3
+                    activePage = (activePage + 1) % pageCount
                     updateIndicatorCaption()
                     stageCanvas.animateTo(activePage)
                 }
@@ -1725,20 +1749,79 @@ fun SettingsActivity.homeTransitionRow(): View {
     val cur = looks[c]
     return thumbRow(getString(c.title), valueName(c), transitionGraphic(cur, 44f, 34f)) {
         var dlg: AlertDialog? = null
-        val items =
-            c.values.mapIndexed { i, key ->
-                VisualRadioItem(
-                    title = choiceName(c, i),
-                    drawable = transitionGraphic(key, 44f, 28f),
-                )
-            }
+        // Thirteen effects: a three-wide card grid fits one screen where a list of thirteen rows scrolled.
+        val items = c.values.mapIndexed { i, key -> VisualCardItem(choiceName(c, i), transitionGraphic(key, 44f, 28f)) }
         val list =
-            visualRadioList(items, c.values.indexOf(cur).coerceAtLeast(0)) { i ->
+            visualCardGrid(items, c.values.indexOf(cur).coerceAtLeast(0)) { i ->
                 applyChoice(c, c.values[i])
                 dlg?.dismiss()
                 changed()
             }
         dlg = compositeSheet(R.string.set_scrollEffect, list, staged = false)
+    }
+}
+
+// ---- 7b. Home: Clock style ----
+
+/** The clock item on a dusk home tile: a big clock over the date, or the date alone. */
+private fun SettingsActivity.clockGraphic(big: Boolean, wDp: Float, hDp: Float): Drawable =
+    canvasDrawable(wDp, hDp) { c, w, h ->
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        drawDuskBg(c, w, h, 7 * dp, p)
+        p.textAlign = Paint.Align.CENTER
+        val s = w / (72 * dp)
+        val date = getString(R.string.sample_clock_date)
+        if (big) {
+            p.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            p.textSize = 22 * dp * s
+            p.color = 0xFFF1F3F6.toInt()
+            c.drawText("12:30", w / 2, h * 0.5f, p)
+            p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            p.textSize = 7.5f * dp * s
+            p.color = 0xFFC9D2DE.toInt()
+            c.drawText(date, w / 2, h * 0.7f, p)
+        } else {
+            p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            p.textSize = 10 * dp * s
+            p.color = 0xFFF1F3F6.toInt()
+            c.drawText(date, w / 2, h * 0.46f, p)
+            p.color = 0xFF6F7C8E.toInt()
+            c.drawRoundRect(w * 0.3f, h * 0.56f, w * 0.7f, h * 0.56f + 2.5f * dp * s, dp, dp, p)
+        }
+        // A row of app icons along the bottom, so the tile reads as home; too small to see on the row's thumbnail.
+        if (wDp >= 60) {
+            for (i in 0 until 4) {
+                p.color = SAMPLE_ICON_COLORS[i]
+                c.drawCircle(w * (0.2f + i * 0.2f), h * 0.88f, 2.8f * dp, p)
+            }
+        }
+    }
+
+fun SettingsActivity.homeClockStyleRow(): View {
+    val c = choiceOf("glanceStyle")!!
+    val cur = looks[c]
+    // What "From the theme" gives right now, as the clock item decides it (Glance.kt).
+    fun big(key: String) =
+        when (key) {
+            "clock" -> true
+            "date" -> false
+            else -> m3.housing
+        }
+    val themeNow = getString(if (m3.housing) R.string.glanceStyle_now_clock else R.string.glanceStyle_now_date)
+    return thumbRow(getString(c.title), valueName(c), clockGraphic(big(cur), 44f, 34f)) {
+        var dlg: AlertDialog? = null
+        val items =
+            c.values.mapIndexed { i, key ->
+                val name = choiceName(c, i)
+                VisualCardItem(if (key == "style") "$name\n$themeNow" else name, clockGraphic(big(key), 72f, 52f))
+            }
+        val grid =
+            visualCardGrid(items, c.values.indexOf(cur).coerceAtLeast(0)) { i ->
+                applyChoice(c, c.values[i])
+                dlg?.dismiss()
+                changed(c.reload)
+            }
+        dlg = compositeSheet(c.title, grid, staged = false)
     }
 }
 
@@ -1904,14 +1987,16 @@ fun SettingsActivity.homeWidgetFrameRow(): View {
                 }
             }
 
+        val radiusIdx = radiusChoice.values.indexOf(radius.toString()).coerceAtLeast(0)
+        val paddingIdx = paddingChoice.values.indexOf(padding.toString()).coerceAtLeast(0)
         val controls =
             sheetPanel(
-                listOf(
+                listOfNotNull(
                     sheetSlider(
                         getString(radiusChoice.title),
-                        "$radius dp",
+                        choiceName(radiusChoice, radiusIdx),
                         radiusChoice.values.size - 1,
-                        radiusChoice.values.indexOf(radius.toString()).coerceAtLeast(0),
+                        radiusIdx,
                     ) { i, valView ->
                         radius = radiusChoice.values[i].toInt()
                         valView.text = choiceName(radiusChoice, i)
@@ -1919,21 +2004,21 @@ fun SettingsActivity.homeWidgetFrameRow(): View {
                     },
                     sheetSlider(
                         getString(paddingChoice.title),
-                        "$padding%",
+                        choiceName(paddingChoice, paddingIdx),
                         paddingChoice.values.size - 1,
-                        paddingChoice.values.indexOf(padding.toString()).coerceAtLeast(0),
+                        paddingIdx,
                     ) { i, valView ->
                         padding = paddingChoice.values[i].toInt()
                         valView.text = choiceName(paddingChoice, i)
                         preview.invalidate()
                     },
-                    sheetToggle(
+                    if (offered("widgetOverlap")) sheetToggle(
                         getString(overlapChoice.title),
                         checked = overlap,
                     ) { checked ->
                         overlap = checked
                         preview.invalidate()
-                    },
+                    } else null,
                 ),
             )
 
@@ -2274,7 +2359,7 @@ fun SettingsActivity.homeStatusBarRow(): View {
                             stageCanvas.invalidate()
                             rebuildControls()
                         },
-                        segmentedRow(
+                        if (offered("darkStatusIcons")) segmentedRow(
                             getString(darkChoice.title),
                             darkChoice.values.indices.map { choiceName(darkChoice, it) },
                             darkChoice.values.indexOf(icons).coerceAtLeast(0),
@@ -2289,8 +2374,8 @@ fun SettingsActivity.homeStatusBarRow(): View {
                             icons = darkChoice.values[i]
                             stageCanvas.invalidate()
                             rebuildControls()
-                        },
-                        if (canHideClock)
+                        } else null,
+                        if (canHideClock && offered("hideClock"))
                             wrappingChipsRow(
                                 getString(clockChoice.title),
                                 clockChoice.values.indices.map { choiceName(clockChoice, it) },
@@ -2350,7 +2435,7 @@ fun SettingsActivity.dockAfterLaunchRow(): View {
     // Says why First page is greyed, unless the line above already does.
     val why =
         getString(info) +
-            if (onePage && looks.dockOn && v != "first") "\n" + getString(R.string.dockAfterLaunch_first_one_page)
+            if (onePage && looks.dockOn && v != "first") "\n\n" + getString(R.string.dockAfterLaunch_first_one_page)
             else ""
     return wrappingChipsRow(
         getString(c.title),
@@ -2430,8 +2515,8 @@ private fun SettingsActivity.drawDockBar(
                     rect.top,
                     0f,
                     rect.bottom,
-                    base or 0x45000000,
-                    base or 0x26000000,
+                    base or (minOf(255, 0x45 * alphaPct / 50) shl 24),
+                    base or (minOf(255, 0x26 * alphaPct / 50) shl 24),
                     Shader.TileMode.CLAMP,
                 )
             canvas.drawRoundRect(rect, rad, rad, paint)
@@ -2714,7 +2799,7 @@ fun SettingsActivity.dockIconsLayoutRow(): View {
                                         rebuildSteppers()
                                     },
                                 )
-                                add(
+                                if (offered("dockPages")) add(
                                     stepperRow(
                                         getString(pagesChoice.title),
                                         null,
@@ -2751,28 +2836,35 @@ fun SettingsActivity.dockIconsLayoutRow(): View {
                     val sizeAndLabels =
                         sheetPanel(
                             listOf(
-                                sheetSlider(
-                                    getString(sizeChoice.title),
-                                    sizeName(sizeChoice, sizeIdx),
-                                    sizeChoice.values.size - 1,
-                                    sizeIdx,
+                                sameAsHomeSlider(
+                                    title = getString(sizeChoice.title),
+                                    values = sizeChoice.values,
+                                    homeValue = "home",
+                                    initial = sizeIdx,
+                                    ownStart =
+                                        sizeChoice.values.indexOf(looks.int("iconSize").toString()).coerceAtLeast(1),
+                                    homeText = "${looks.int("iconSize")} dp",
+                                    readout = { sizeName(sizeChoice, it) },
                                     note = sizeHint,
-                                ) { i, valView ->
+                                ) { i ->
                                     sizeIdx = i
                                     dockIconSize = sizeChoice.values[i].toIntOrNull() ?: looks.int("iconSize")
                                     fitDock()
-                                    valView.text = sizeName(sizeChoice, i)
                                     preview.invalidate()
                                 },
-                                // Off, the home screen's size or its own, as folder labels.
-                                sheetSlider(
-                                    getString(labelsChoice.title),
-                                    dockLabelName(labelsChoice, labelsVal),
-                                    labelsChoice.values.lastIndex,
-                                    labelsChoice.values.indexOf(labelsVal).coerceAtLeast(0),
-                                ) { i, valView ->
+                                // Off, the home screen's size ("on") or its own, as folder labels.
+                                sameAsHomeSlider(
+                                    title = getString(labelsChoice.title),
+                                    values = labelsChoice.values,
+                                    homeValue = "on",
+                                    initial = labelsChoice.values.indexOf(labelsVal).coerceAtLeast(0),
+                                    ownStart =
+                                        labelsChoice.values.indexOf(looks.int("labelSize").toString()).coerceAtLeast(2),
+                                    offValue = "off",
+                                    homeText = "${looks.int("labelSize")} sp",
+                                    readout = { dockLabelName(labelsChoice, labelsChoice.values[it]) },
+                                ) { i ->
                                     labelsVal = labelsChoice.values[i]
-                                    valView.text = dockLabelName(labelsChoice, labelsVal)
                                     preview.invalidate()
                                 },
                             ),
@@ -2853,13 +2945,12 @@ fun SettingsActivity.dockIconsLayoutRow(): View {
                         applyChoice(sizeChoice, sizeChoice.values[sizeIdx])
                         applyChoice(labelsChoice, labelsVal)
                         applyChoice(padChoice, "${padX}x$padY")
-                        store.data
-                            .edit()
-                            .putInt(
+                        store.edit {
+                            data.putInt(
                                 dev.vulcanlauncher.model.DEFAULT_DOCK_PAGE,
                                 defaultDock.coerceIn(0, maxOf(0, dockPages - 1)),
                             )
-                            .apply()
+                        }
                         dev.vulcanlauncher.MainActivity.running?.get()?.takeUnless { it.isDestroyed }?.stale = true
                         changed()
                     }
@@ -2875,6 +2966,9 @@ fun SettingsActivity.dockBackgroundRow(): View {
     val colorChoice = choiceOf("dockColor")!!
     val alphaChoice = choiceOf("dockAlpha")!!
     val shadowChoice = choiceOf("dockShadow")!!
+    val radiusChoice = choiceOf("dockRadius")!!
+    val blurChoice = choiceOf("dockBlur")!!
+    val heightChoice = choiceOf("dockHeight")!!
 
     val enabled = looks.dockOn
     val curBgKey = looks[bgChoice]
@@ -2901,6 +2995,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
         shadowOn: Boolean,
         wDp: Float,
         hDp: Float,
+        icons: Boolean = true,
     ): Drawable =
         canvasDrawable(wDp, hDp) { c, w, h ->
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -2910,6 +3005,9 @@ fun SettingsActivity.dockBackgroundRow(): View {
             val top = h - barH - (if (bg.floats) 4 * dp else 0f)
             val barRect = RectF(sidePad, top, w - sidePad, top + barH)
             drawDockBar(c, barRect, bg, colorVal, alphaPct, shadowOn, p)
+            // The row's own thumbnail is the bar alone, so it doesn't look like Icons & padding above it; with no
+            // background there's no bar to show, so None is the icons straight on the wallpaper.
+            if (!icons && bg != DockBg.NONE) return@canvasDrawable
             val count = 4
             val step = (barRect.width() - 6 * dp) / count
             val iconS = minOf(step * 0.68f, barH * 0.56f)
@@ -2919,7 +3017,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
             }
         }
 
-    val thumb = dockStyleGraphic(curBg, curColor, curAlpha, curShadow, 44f, 34f)
+    val thumb = dockStyleGraphic(curBg, curColor, curAlpha, curShadow, 44f, 34f, icons = false)
 
     return thumbRow(
         getString(bgChoice.title),
@@ -2933,6 +3031,23 @@ fun SettingsActivity.dockBackgroundRow(): View {
                     var colorVal = curColor
                     var alphaPct = curAlpha
                     var shadowOn = curShadow
+                    var radiusVal = looks[radiusChoice]
+                    var blurVal = looks[blurChoice]
+                    var heightVal = looks[heightChoice]
+
+                    /** A slider over "as the theme" and fixed dp values. */
+                    fun dpSlider(c: Choice, value: String, onPick: (String) -> Unit): View {
+                        fun name(v: String) = if (v == "theme") getString(R.string.dock_as_theme) else "$v dp"
+                        return sheetSlider(
+                            getString(c.title),
+                            name(value),
+                            c.values.size - 1,
+                            c.values.indexOf(value).coerceAtLeast(0),
+                        ) { i, valView ->
+                            onPick(c.values[i])
+                            valView.text = name(c.values[i])
+                        }
+                    }
 
                     val preview =
                         object : View(this) {
@@ -2947,7 +3062,7 @@ fun SettingsActivity.dockBackgroundRow(): View {
                                 val w = width.toFloat()
                                 val h = height.toFloat()
                                 val bg = DockBg.of(bgKey)
-                                val barH = 52 * dp
+                                val barH = (52 + (heightVal.toIntOrNull() ?: 0) * 0.6f) * dp
                                 val sidePad = if (bg.floats) 10 * dp else 0f
                                 val top = if (bg.floats) (h - barH) / 2f else h - barH
                                 rect.set(sidePad, top, w - sidePad, top + barH)
@@ -3024,6 +3139,18 @@ fun SettingsActivity.dockBackgroundRow(): View {
                             sheetPanel(
                                 listOf(
                                     alphaControl,
+                                    sheetSlider(
+                                        getString(heightChoice.title),
+                                        choiceName(heightChoice, heightChoice.values.indexOf(heightVal).coerceAtLeast(0)),
+                                        heightChoice.values.size - 1,
+                                        heightChoice.values.indexOf(heightVal).coerceAtLeast(0),
+                                    ) { i, valView ->
+                                        heightVal = heightChoice.values[i]
+                                        valView.text = choiceName(heightChoice, i)
+                                        preview.invalidate()
+                                    },
+                                    dpSlider(radiusChoice, radiusVal) { radiusVal = it },
+                                    dpSlider(blurChoice, blurVal) { blurVal = it },
                                     colorLinkRow(
                                         colorChoice,
                                         colorVal,
@@ -3059,6 +3186,9 @@ fun SettingsActivity.dockBackgroundRow(): View {
                         applyChoice(colorChoice, colorVal)
                         applyChoice(alphaChoice, alphaPct.toString())
                         applyChoice(shadowChoice, if (shadowOn) "on" else "off")
+                        applyChoice(radiusChoice, radiusVal)
+                        applyChoice(blurChoice, blurVal)
+                        applyChoice(heightChoice, heightVal)
                         changed()
                     }
                 }

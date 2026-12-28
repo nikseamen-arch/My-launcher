@@ -23,6 +23,7 @@ import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onColor
@@ -503,22 +504,6 @@ fun SettingsActivity.folderIconRow(): View {
                         },
                         LinearLayout.LayoutParams(-1, -2),
                     )
-                    addView(
-                        sheetPanel(
-                            listOf(
-                                sheetToggle(
-                                    getString(bigChoice.title),
-                                    getString(R.string.folder_first_big_info),
-                                    checked = firstBig,
-                                ) { checked ->
-                                    firstBig = checked
-                                    updatePreview()
-                                    rebuild()
-                                },
-                            ),
-                        ),
-                        LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).roundToInt() },
-                    )
                 }
 
             val bgValues = FOLDER_BG_DISPLAY_ORDER.filter { it in bgChoice.values }
@@ -526,13 +511,6 @@ fun SettingsActivity.folderIconRow(): View {
                 val label = if (id == "icon") getString(R.string.folderbg_icon_short) else choiceLabel(bgChoice, id)
                 VisualCardItem(label, folderBgShapeDrawable(id))
             }
-            val clipApplies = bg != "none" && bg != "platform"
-            val clipSummary =
-                when (bg) {
-                    "none" -> getString(R.string.folder_clip_none_unused)
-                    "platform" -> getString(R.string.folder_clip_platform_unused)
-                    else -> getString(R.string.folder_clip_info)
-                }
             val backgroundTab =
                 LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -556,15 +534,6 @@ fun SettingsActivity.folderIconRow(): View {
                                     iconColor = picked
                                     updatePreview()
                                     rebuild()
-                                },
-                                sheetToggle(
-                                    getString(clipChoice.title),
-                                    clipSummary,
-                                    checked = clip && clipApplies,
-                                    enabled = clipApplies,
-                                ) { checked ->
-                                    clip = checked
-                                    updatePreview()
                                 },
                             ),
                         ),
@@ -751,7 +720,7 @@ fun SettingsActivity.folderWindowRow(): View {
                     val label = choiceLabel(winChoice, mode)
                     val selected = current == mode
                     val cardBg =
-                        if (selected) rounded(m3.raised, 14 * dp, m3.on, 2 * dp)
+                        if (selected) rounded(m3.raised, 14 * dp, m3.onSurface, 2f * dp)
                         else rounded(m3.well, 14 * dp, m3.outlineVariant, dp)
                     val card =
                         LinearLayout(context).apply {
@@ -812,7 +781,6 @@ fun SettingsActivity.folderWindowRow(): View {
                 }
             }
 
-        val scrollOptions = scrollChoice.values.indices.map { choiceName(scrollChoice, it) }
         lateinit var rebuild: () -> Unit
         rebuild = {
             val isFull = winMode == "fullscreen"
@@ -830,15 +798,6 @@ fun SettingsActivity.folderWindowRow(): View {
                     addView(
                         sheetPanel(
                             listOf(
-                                segmentedRow(
-                                    getString(scrollChoice.title),
-                                    scrollOptions,
-                                    scrollChoice.values.indexOf(scrollDir).coerceAtLeast(0),
-                                ) { idx ->
-                                    scrollDir = scrollChoice.values[idx]
-                                    updatePreview()
-                                    rebuild()
-                                },
                                 sheetSlider(
                                     getString(alphaChoice.title),
                                     "$alpha%",
@@ -1337,8 +1296,8 @@ fun SettingsActivity.folderLabelsRow(): View {
             dependentHolder.removeAllViews()
             dependentHolder.addView(
                 sheetPanel(
-                    listOf(
-                        horizontalChipsRow(
+                    listOfNotNull(
+                        if (offered("folderLabelFont")) horizontalChipsRow(
                             getString(fontChoice.title),
                             fontLabels,
                             fontChoice.values.indexOf(fontVal).coerceAtLeast(0),
@@ -1349,8 +1308,8 @@ fun SettingsActivity.folderLabelsRow(): View {
                             fontVal = fontChoice.values[idx]
                             updatePreview()
                             rebuildDependent()
-                        },
-                        colorLinkRow(
+                        } else null,
+                        if (offered("folderLabelColor")) colorLinkRow(
                             colorChoice,
                             colorVal,
                             enabled = anyTextVisible,
@@ -1359,7 +1318,7 @@ fun SettingsActivity.folderLabelsRow(): View {
                             colorVal = picked
                             updatePreview()
                             rebuildDependent()
-                        },
+                        } else null,
                     ),
                 ),
                 LinearLayout.LayoutParams(-1, -2),
@@ -1368,27 +1327,32 @@ fun SettingsActivity.folderLabelsRow(): View {
 
         // Keep both SeekBars attached in stable slots so dragging never destroys them.
         val iconSizeSlider =
-            sheetSlider(
-                getString(iconSizeChoice.title),
-                shortIconSizeLabel(iconSizeVal),
-                iconSizeChoice.values.lastIndex,
-                iconSizeChoice.values.indexOf(iconSizeVal).coerceAtLeast(0),
-            ) { idx, valView ->
+            sameAsHomeSlider(
+                title = getString(iconSizeChoice.title),
+                values = iconSizeChoice.values,
+                homeValue = "home",
+                initial = iconSizeChoice.values.indexOf(iconSizeVal).coerceAtLeast(0),
+                ownStart = iconSizeChoice.values.indexOf(looks.int("iconSize").toString()).coerceAtLeast(1),
+                homeText = "${looks.int("iconSize")} dp",
+                readout = { shortIconSizeLabel(iconSizeChoice.values[it]) },
+            ) { idx ->
                 iconSizeVal = iconSizeChoice.values[idx]
-                valView.text = shortIconSizeLabel(iconSizeVal)
                 updatePreview()
             }
 
         val sizeSlider =
-            sheetSlider(
-                getString(sizeChoice.title),
-                shortSizeLabel(sizeVal),
-                sizeSliderValues.lastIndex,
-                sizeSliderValues.indexOf(sizeVal).coerceAtLeast(0),
-            ) { idx, valView ->
+            sameAsHomeSlider(
+                title = getString(sizeChoice.title),
+                values = sizeSliderValues,
+                homeValue = "home",
+                initial = sizeSliderValues.indexOf(sizeVal).coerceAtLeast(0),
+                ownStart = sizeSliderValues.indexOf(looks.int("labelSize").toString()).coerceAtLeast(2),
+                offValue = "off",
+                homeText = "${looks.int("labelSize")} sp",
+                readout = { shortSizeLabel(sizeSliderValues[it]) },
+            ) { idx ->
                 val wasVisible = titlePos != "off" || sizeVal != "off"
                 sizeVal = sizeSliderValues[idx]
-                valView.text = shortSizeLabel(sizeVal)
                 updatePreview()
                 val nowVisible = titlePos != "off" || sizeVal != "off"
                 if (wasVisible != nowVisible) rebuildDependent()

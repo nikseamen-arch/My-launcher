@@ -50,6 +50,7 @@ import dev.vulcanlauncher.model.scheduleMinutes
 import dev.vulcanlauncher.model.scheduleName
 import dev.vulcanlauncher.model.scheduleTime
 import dev.vulcanlauncher.model.withoutCustomIcons
+import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.housingFace
@@ -72,7 +73,7 @@ import kotlin.math.roundToInt
  * - [lookIconPackRow] / [iconPackPage]: dedicated Icon pack subpage (`iconPack+themedIcons+autogen`) with uniform
  *   5-icon wallpaper preview cards for System icons, System themed (Android 13+), and every installed icon pack loaded
  *   off the main thread.
- * - [lookIconShapeRow]: 2-tab fixed-height [sheetTabDeck] (`shape+reshape+normalize+iconShadow+legacyIcons`) showing a
+ * - [lookIconShapeRow]: 2-tab fixed-height [sheetTabDeck] (`shape+reshape+normalize+iconShadow+iconGlass+legacyIcons`) showing a
  *   live Adaptive / Unthemed / Pack-styled wallpaper preview above all 15 shape silhouettes and Legacy & shadow
  *   controls.
  * - [lookNightModeRow]: staged 0-tab sheet (`nightMode+nightStart+nightEnd`) with Day/Night mini-cards, 24h timeline
@@ -353,14 +354,13 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
     fun packCard(
         title: String,
         subtitle: String,
-        tagText: String,
         active: Boolean,
         icons: List<Pair<Drawable?, String>>,
         highlightLastAsUncovered: Boolean,
         onTap: () -> Unit,
     ): View {
         val bg =
-            if (active) rounded(m3.raised, 18 * dp, m3.on, 2f * dp)
+            if (active) rounded(m3.raised, 18 * dp, m3.onSurface, 2f * dp)
             else if (m3.housing) housingFace(m3.surfaceContainer, 18 * dp)
             else rounded(m3.surfaceContainer, 18 * dp, m3.outlineVariant, dp)
         return LinearLayout(this).apply {
@@ -397,24 +397,6 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
                             )
                         },
                         LinearLayout.LayoutParams(0, -2, 1f),
-                    )
-                    addView(
-                        text(
-                                if (active) getString(R.string.iconPack_active_tag) else tagText,
-                                11f,
-                                if (active) onColor(m3.on) else m3.onSurfaceVariant,
-                                medium = true,
-                            )
-                            .apply {
-                                background = rounded(if (active) m3.on else m3.well, 99 * dp)
-                                setPadding(
-                                    (9 * dp).roundToInt(),
-                                    (3 * dp).roundToInt(),
-                                    (9 * dp).roundToInt(),
-                                    (3 * dp).roundToInt(),
-                                )
-                            },
-                        LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * dp).roundToInt() },
                     )
                 },
             )
@@ -560,7 +542,6 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
             packCard(
                 getString(R.string.iconPack_system),
                 getString(R.string.iconPack_system_info),
-                getString(R.string.iconPack_builtin_tag),
                 active = selectedPkg.isEmpty() && !themedOn,
                 icons = sysIcons,
                 highlightLastAsUncovered = false,
@@ -577,7 +558,6 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
                 packCard(
                     getString(R.string.iconPack_themed),
                     getString(R.string.iconPack_themed_info),
-                    getString(R.string.iconPack_builtin_tag),
                     active = selectedPkg.isEmpty() && themedOn,
                     icons = themedIcons,
                     highlightLastAsUncovered = false,
@@ -598,7 +578,6 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
                 packCard(
                     label,
                     pkg,
-                    getString(R.string.iconPack_installed_tag),
                     active = selectedPkg == pkg,
                     icons = icons,
                     highlightLastAsUncovered = true,
@@ -918,12 +897,14 @@ private fun SettingsActivity.showIconShapeSheet() {
     val normalizeChoice = choiceOf("normalize")!!
     val shadowChoice = choiceOf("iconShadow")!!
     val legacyChoice = choiceOf("legacyIcons")!!
+    val glassChoice = choiceOf("iconGlass")!!
 
     var shape = looks.str("shape")
     var reshape = looks.str("reshape")
     var normalize = looks.on("normalize")
     var shadow = looks.on("iconShadow")
     var legacy = looks.on("legacyIcons")
+    var backing = looks.str("iconGlass")
     var activeTab = 0
 
     val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -942,7 +923,7 @@ private fun SettingsActivity.showIconShapeSheet() {
                             val label = lookChoiceLabel(shapeChoice, shapeKey)
                             val drawn = if (custom && !selected) CUSTOM_TILE else if (custom) shape else shapeKey
                             val bg =
-                                if (selected) rounded(m3.raised, 12 * dp, m3.on, 2f * dp)
+                                if (selected) rounded(m3.raised, 12 * dp, m3.onSurface, 2f * dp)
                                 else rounded(m3.well, 12 * dp, m3.outlineVariant, dp)
                             val card =
                                 LinearLayout(context).apply {
@@ -1084,46 +1065,33 @@ private fun SettingsActivity.showIconShapeSheet() {
             if (picked == CUSTOM_TILE) showCustomShapeSheet(shape, ::pick) else pick(picked)
         }
 
-        // Tab 1: Reshape legacy icons + Normalize + Icon shadow + Android 7.1 icons
-        val reshapeLabels =
-            listOf(
-                getString(R.string.reshape_off),
-                getString(R.string.reshape_unthemed_short),
-                getString(R.string.reshape_always),
-            )
-        val reshapeIdx = reshapeChoice.values.indexOf(reshape).coerceAtLeast(0)
+        // Tab 1: Normalize + Icon shadow + glass backing
         val legacyPage =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(
                     sheetPanel(
-                        listOf(
-                            segmentedRow(getString(R.string.set_reshape), reshapeLabels, reshapeIdx) { idx ->
-                                reshape = reshapeChoice.values[idx]
-                                applyChoice(reshapeChoice, reshape)
-                                changed(reshapeChoice.reload)
-                                rebuild()
-                            },
+                        listOfNotNull(
                             sheetToggle(getString(R.string.set_normalize), checked = normalize) { on ->
                                 normalize = on
                                 applyChoice(normalizeChoice, if (on) "on" else "off")
                                 changed(normalizeChoice.reload)
                                 rebuild()
                             },
-                            sheetToggle(getString(R.string.set_iconShadow), checked = shadow) { on ->
+                            if (offered("iconShadow")) sheetToggle(getString(R.string.set_iconShadow), checked = shadow) { on ->
                                 shadow = on
                                 applyChoice(shadowChoice, if (on) "on" else "off")
                                 changed(shadowChoice.reload)
                                 rebuild()
-                            },
-                            sheetToggle(
-                                getString(R.string.set_legacyIcons),
-                                getString(R.string.set_legacyIcons_info),
-                                checked = legacy,
-                            ) { on ->
-                                legacy = on
-                                applyChoice(legacyChoice, if (on) "on" else "off")
-                                changed(legacyChoice.reload)
+                            } else null,
+                            wrappingChipsRow(
+                                getString(R.string.set_iconGlass),
+                                glassChoice.values.indices.map { choiceName(glassChoice, it) },
+                                glassChoice.values.indexOf(backing).coerceAtLeast(0),
+                            ) { n ->
+                                backing = glassChoice.values[n]
+                                applyChoice(glassChoice, backing)
+                                changed(glassChoice.reload)
                                 rebuild()
                             },
                         ),
@@ -1576,7 +1544,7 @@ private fun SettingsActivity.showNightModeSheet() {
                 NIGHT_MODES.forEachIndexed { idx, m ->
                     val selected = m == mode
                     val bg =
-                        if (selected) rounded(m3.raised, 13 * dp, m3.on, 2f * dp)
+                        if (selected) rounded(m3.raised, 13 * dp, m3.onSurface, 2f * dp)
                         else rounded(m3.well, 13 * dp, m3.outlineVariant, dp)
                     val tint = if (selected) m3.signal else m3.onSurfaceVariant
                     addView(
@@ -1987,7 +1955,16 @@ private fun SettingsActivity.wiggleGlyph(value: String, tint: Int): Drawable =
                     canvas.drawRoundRect(cx - s, h / 2f - s, cx + s, h / 2f + s, r, r, p)
                     canvas.restore()
                 }
-            else -> canvas.drawRoundRect(w / 2f - h * 0.32f, h * 0.18f, w / 2f + h * 0.32f, h * 0.82f, r, r, p)
+            else -> { // one still icon, filled so it doesn't read as an empty checkbox
+                val l = w / 2f - h * 0.32f
+                val rr = w / 2f + h * 0.32f
+                p.style = Paint.Style.FILL
+                p.alpha = 0x55
+                canvas.drawRoundRect(l, h * 0.18f, rr, h * 0.82f, r, r, p)
+                p.style = Paint.Style.STROKE
+                p.alpha = 0xFF
+                canvas.drawRoundRect(l, h * 0.18f, rr, h * 0.82f, r, r, p)
+            }
         }
     }
 

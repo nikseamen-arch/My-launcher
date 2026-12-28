@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import dev.vulcanlauncher.icons.flatIcon
 import dev.vulcanlauncher.icons.loadIconPack
 import dev.vulcanlauncher.ui.iconButton
+import dev.vulcanlauncher.ui.padForInsets
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 
@@ -23,6 +24,9 @@ import dev.vulcanlauncher.ui.rounded
 class IconGridActivity : VulcanActivity() {
     override val home
         get() = checkNotNull(MainActivity.running?.get())
+
+    /** It opens no other app's screen for an answer, so none is ever open. */
+    override val handOffs = dev.vulcanlauncher.home.HandOffs(read = { null }, write = {}, ended = { _, _, _ -> })
 
     private val loader =
         java.util.concurrent
@@ -36,8 +40,9 @@ class IconGridActivity : VulcanActivity() {
                 Thread(r, "vulcan-icongrid").apply { isDaemon = true }
             }
             .apply { allowCoreThreadTimeOut(true) }
-    /** Who asked for this pick; a later grid has its own. */
+    /** Who asked for this pick; a later grid has its own token so an old finishing grid never clears it. */
     private var picked: ((String) -> Unit)? = null
+    private var pickToken: Long = 0L
     private var userLeft = false
 
     override fun onResume() {
@@ -60,7 +65,8 @@ class IconGridActivity : VulcanActivity() {
         val h = MainActivity.running?.get()
         val pkg = intent.getStringExtra("pack").orEmpty()
         val pack = loadIconPack(this, pkg) // parsed already by pickPackIcon
-        picked = onPicked
+        pickToken = intent.getLongExtra("pickToken", 0L)
+        picked = if (pickToken == activeToken) onPicked else null
         // Brought back alone after the process died: nobody is waiting for the pick.
         if (h == null || h.isDestroyed || picked == null || pack == null) {
             finish()
@@ -160,26 +166,7 @@ class IconGridActivity : VulcanActivity() {
                     },
                 )
                 addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
-                @Suppress("DEPRECATION")
-                setOnApplyWindowInsetsListener { v, i ->
-                    if (android.os.Build.VERSION.SDK_INT >= 28) {
-                        val cutout = i.displayCutout
-                        v.setPadding(
-                            maxOf(i.systemWindowInsetLeft, cutout?.safeInsetLeft ?: 0),
-                            maxOf(i.systemWindowInsetTop, cutout?.safeInsetTop ?: 0),
-                            maxOf(i.systemWindowInsetRight, cutout?.safeInsetRight ?: 0),
-                            i.systemWindowInsetBottom,
-                        )
-                    } else {
-                        v.setPadding(
-                            i.systemWindowInsetLeft,
-                            i.systemWindowInsetTop,
-                            i.systemWindowInsetRight,
-                            i.systemWindowInsetBottom,
-                        )
-                    }
-                    i
-                }
+                padForInsets()
             }
         root = android.widget.FrameLayout(this).apply { addView(panel) }
         setContentView(root)
@@ -188,12 +175,22 @@ class IconGridActivity : VulcanActivity() {
 
     override fun onDestroy() {
         loader.shutdownNow()
-        if (isFinishing && onPicked === picked) onPicked = null
+        if (isFinishing && pickToken != 0L && activeToken == pickToken) onPicked = null
         super.onDestroy()
     }
 
     companion object {
         /** The waiting pick, handed over in memory: a result can't cross to another task. */
         var onPicked: ((String) -> Unit)? = null
+        private var nextToken = 0L
+        var activeToken = 0L
+            private set
+
+        fun setPick(cb: (String) -> Unit): Long {
+            val token = ++nextToken
+            activeToken = token
+            onPicked = cb
+            return token
+        }
     }
 }

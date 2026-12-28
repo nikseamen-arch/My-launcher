@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_service_description">Laat Vulcan het scherm vergrendelen, recente apps, snelinstellingen en het energiemenu openen via gebaren. De scherminhoud wordt nooit uitgelezen.</string>
+    <string name="action_service_description">Laat My Launcher het scherm vergrendelen, recente apps, snelinstellingen en het energiemenu openen via gebaren. De scherminhoud wordt nooit uitgelezen.</string>
     <string name="set_cols">Kolommen</string>
     <string name="set_rows">Rijen</string>
     <string name="set_pages">Pagina\'s</string>
@@ -41,9 +41,11 @@
     <string name="set_searchIcons">Iconen zoekbalk</string>
     <string name="search_logo">Logo</string>
     <string name="search_logo_search">Vergrootglas</string>
-    <string name="search_logo_vulcan">Vulcan</string>
+    <string name="search_logo_vulcan">My Launcher</string>
     <string name="search_buttons">Knoppen</string>
     <string name="search_buttons_info">Maximaal twee, in de volgorde waarop ze worden aangeklikt</string>
+    <string name="search_tab_place">Positie en vorm</string>
+    <string name="search_tab_inside">Logo en knoppen</string>
     <string name="searchStyle_rect">Rechthoek</string>
     <string name="searchStyle_rounded">Afgerond</string>
     <string name="searchStyle_pill">Pil</string>
@@ -51,7 +53,7 @@
     <string name="set_glanceStyle">Klokstijl</string>
     <string name="glanceStyle_clock">Grote klok en datum</string>
     <string name="glanceStyle_date">Alleen datum</string>
-    <string name="glanceStyle_theme">Groot met het Appliance-thema, datum alleen met de rest</string>
+    <string name="glanceStyle_theme">Vanuit het thema</string>
     <string name="clock">Klok</string>
     
     <string name="set_lockLayout">Indeling vergrendelen</string>
@@ -62,7 +64,7 @@
     <string name="padding_bottom">Onderkant</string>
     <string name="set_widgetRadius">Hoekradius van widgets</string>
     <string name="set_widgetPadding">Widget-marges</string>
-    <string name="set_autoAdd">Voeg iconen van nieuwe apps toe aan het startscherm</string>
+    <string name="set_autoAdd">Nieuwe apps toevoegen aan startscherm</string>
     <string name="set_hideClock">Verberg de statusbalkklok</string>
     <string name="set_hideClock_info">Op het startscherm. Vereist een eenmalige toestemming gegeven vanaf een computer</string>
     <string name="set_statusBar">Meldingsbalk</string>
@@ -95,7 +97,7 @@
     <string name="set_dockColor">Achtergrondkleur</string>
     <string name="set_dockAlpha">Achtergronddekking</string>
     <string name="set_dockBehindNav">Teken achter de navigatiebalk</string>
-    <string name="set_swipeIndicator">Veeg de indicatorpijl boven het dock</string>
+    <string name="set_swipeIndicator">Veegpijl omhoog boven het dock</string>
     <string name="set_dockShadow">Achtergrondschaduw</string>
     <string name="set_dockOverlay">Tonen als overlay</string>
     <string name="set_dockOverlay_info">Laat het startscherm doorlopen achter het dock</string>
@@ -117,7 +119,7 @@
     <string name="set_drawerAnim">Animatie bij openen</string>
     <string name="drawerAnim_slide">Omhoog schuiven</string>
     <string name="drawerAnim_zoom">Zoomen</string>
-    <string name="drawerAnim_fade">Vervaagd</string>
+    <string name="drawerAnim_fade">Vervagen</string>
     <string name="set_drawerInfinite">Oneindig scrollen</string>
     <string name="set_drawerInfinite_info">Ga vanuit de laatste pagina (tab) terug naar het eerste</string>
     <string name="set_drawerIconSize">Grootte iconen</string>
@@ -137,7 +139,7 @@
     <string name="set_rememberPosition">Onthoud de tab- en scrollpositie</string>
     <string name="set_closeAfterLaunch">Sluit na het starten van een app</string>
     <string name="set_fastScroll">Snelle schuifbalk</string>
-    <string name="set_fillFromBottom">Vul vanaf de onderkant</string>
+    <string name="set_fillFromBottom">Positie van tabbladen en lijst</string>
     <string name="set_fillFromBottom_info">Apps en tabbladen starten onderaan het scherm, onder uw duim</string>
     <string name="set_foldersFirst">Mappen eerst</string>
     <string name="set_keepInAll">Toon ook apps die op andere tabbladen staan</string>
@@ -180,12 +182,12 @@
     <string name="reshape_icon">Icoon opnieuw vormgeven</string>
     <string name="set_autogen">Iconen thematiseren als ze niet in het iconenpakket zitten</string>
     <string name="set_normalize">Grootte van de iconen normaliseren</string>
-    <string name="set_themedIcons">Thematische iconen</string>
-    <string name="set_themedIcons_info">Iconen in één kleur in de kleuren van uw achtergrond, voor apps die er één hebben (Android 13+)</string>
+    <string name="set_themedIcons">Iconen in stijl van thema</string>
+    <string name="set_themedIcons_info">Iconen in de kleur van uw achtergrond, voor apps die een monochroom icoon hebben (Android 13+)</string>
     <string name="set_iconShadow">Schaduw voor iconen</string>
     <string name="set_legacyIcons">Android 7.1-iconen</string>
     <string name="set_legacyIcons_info">Gebruik de oudere vierkante of ronde iconen van apps indien beschikbaar</string>
-    <string name="set_wiggle">Beweeg de iconen tijdens slepen en neerzetten</string>
+    <string name="set_wiggle">De iconen bewegen tijdens slepen en neerzetten</string>
     <string name="wiggle_off_info">Iconen blijven stilstaan</string>
     <string name="wiggle_held">Vastgepakt icoon</string>
     <string name="wiggle_held_info">De afbeelding verandert van vorm tijdens het verslepen</string>
@@ -201,11 +203,11 @@
     <string name="launchAnim_slideleft">Naar links schuiven</string>
     <string name="launchAnim_none">Geen</string>
     <string name="set_accent">Themakleur</string>
-    <string name="set_blur">Vervaag het startscherm achter panelen</string>
+    <string name="set_blur">Het startscherm achter panelen vervagen</string>
     <string name="set_blur_info">Vereist Android 12+</string>
-    <string name="set_popupShortcuts">App-snelkoppelingen in het lang ingedrukt houden van het menu</string>
-    <string name="set_popupNotifications">Meldingen in menu lang indrukken</string>
-    <string name="set_undoBar">Toon ongedaan maken na het verwijderen van een item</string>
+    <string name="set_popupShortcuts">App-snelkoppelingen in het contextmenu</string>
+    <string name="set_popupNotifications">Meldingen in contextmenu</string>
+    <string name="set_undoBar">Ongedaan maken tonen na het verwijderen van een item</string>
     <string name="set_popupStyle">Popup-stijl</string>
     <string name="popupStyle_rounded">Afgerond</string>
     <string name="popupStyle_separate">Losgemaakt</string>
@@ -302,7 +304,7 @@
     <string name="engine_custom">Aangepast…</string>
     <string name="engine_custom_title">Eigen zoekpagina</string>
     <string name="engine_custom_hint" formatted="false">https://example.com/search?q=%s</string>
-    <string name="engine_custom_info" formatted="false">Het adres van een zoekopdracht, met %s voor de zoektermen. Vulcan opent de website altijd in de browser.</string>
+    <string name="engine_custom_info" formatted="false">Het adres van een zoekopdracht, met %s voor de zoektermen. My Launcher opent de website altijd in de browser.</string>
     <string name="engine_custom_invalid" formatted="false">Vereist http:// of https:// en %s</string>
     <string name="night_off">Uit</string>
     <string name="night_on">Altijd aan</string>
@@ -402,7 +404,7 @@
     <string name="group_dock">Dock</string>
     <string name="group_drawer">App-overzicht</string>
     <string name="group_folders">Mappen</string>
-    <string name="group_look">Kijk &amp; voel</string>
+    <string name="group_look">Uiterlijk</string>
     <string name="group_night">Nachtmodus</string>
     <string name="group_badges">Meldingsbadges</string>
     <string name="group_gestures">Gebaren en invoer</string>
@@ -412,7 +414,7 @@
     <string name="action_app_fallback">app</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
-    <string name="save">Redden</string>
+    <string name="save">Opslaan</string>
     <string name="back">Terug</string>
     <string name="settings">Instellingen</string>
     <string name="cat_home">Raster, dock, labels, scrollen en widgets</string>
@@ -454,11 +456,12 @@
     <string name="permissions">Machtigingen</string>
     <string name="permissions_info">Waartoe deze app toegang heeft</string>
     <string name="default_home">Standaard startscherm-app</string>
-    <string name="default_home_info">Maak Vulcan uw startscherm</string>
-    <string name="default_home_is">Vulcan is uw startscherm</string>
+    <string name="default_home_info">Maak My Launcher uw startscherm</string>
+    <string name="default_home_is">My Launcher is uw startscherm</string>
     <string name="choose_hidden_apps">Kies verborgen apps</string>
     <string name="default_page_one">Voeg een pagina toe om er een te kiezen</string>
-    <string name="restart">Vulcan herstarten</string>
+    <string name="restart">My Launcher herstarten</string>
+    <string name="restart_info">Laadt het startscherm opnieuw en vernieuwt gecachete pictogrammen</string>
     <string name="about">Over</string>
     <string name="contributors">Bijdragers</string>
     <string name="contrib_info">De mensen die Vulcan hebben gebouwd</string>
@@ -472,29 +475,29 @@
     <string name="persona_polyglot">De polyglot</string>
     <string name="persona_polyglot_line">Leerde Vulcan Duits en Russisch.</string>
     <string name="persona_architect_signature">Verandert een leeg scherm in een thuis.</string>
-    <string name="persona_polyglot_signature">Zorgt ervoor dat Vulcan zich in meer talen thuis voelt.</string>
+    <string name="persona_polyglot_signature">Zorgt ervoor dat My Launcher zich in meer talen thuis voelt.</string>
     <string name="persona_bug_hunter">De ongediertebestrijder</string>
     <string name="persona_bug_hunter_line">Vindt de bugs die zich tussen gebaren verborgen houden.</string>
     <string name="persona_bug_hunter_signature">Een scherp oog, een duidelijk rapport en nog één test.</string>
     <string name="persona_refiner">De verfijner</string>
     <string name="persona_refiner_line">Zorgt ervoor dat de kleine dingen goed aanvoelen.</string>
-    <string name="persona_refiner_signature">Vraagt ​​altijd hoe het voelt onder uw duim.</string>
+    <string name="persona_refiner_signature">Vraagt ​​altijd of alles goed aanvoelt.</string>
     <string name="persona_hint">Tik op een bijdrager om hun persona te ontmoeten.</string>
     <string name="persona_close">Dichtbij</string>
     <string name="persona_share">Persona delen</string>
-    <string name="persona_share_text">%1$s is %2$s. %3$s\n\nOntmoet de mensen achter Vulcan: Instellingen → Bijdragers.\nhttps://github.com/krishnanunnir/vulcan-launcher</string>
+    <string name="persona_share_text">%1$s is %2$s. %3$s\n\nOntmoet de mensen achter My Launcher: Instellingen → Bijdragers.\nhttps://github.com/krishnanunnir/vulcan-launcher</string>
     <string name="persona_share_failed">Kan de persona niet delen. Probeer het opnieuw.</string>
-    <string name="persona_card_brand">Vulcan / Bijdragers</string>
+    <string name="persona_card_brand">My Launcher / Bijdragers</string>
     <string name="persona_card_footer">Een van de mensen achter uw startscherm.</string>
     <string name="persona_card_description">%1$s, %2$s. %3$s</string>
     <string name="version">Versie %1$s</string>
-    <string name="about_text">Een startscherm zonder netwerktoegang: geen advertenties, analyses of tracking. Alles blijft op dit apparaat.</string>
     <string name="settings_search">Zoekinstellingen</string>
     <string name="settings_no_match">Geen overeenkomende instellingen</string>
     <string name="dock_shadow_no_bg">Niet gebruikt zonder dockachtergrond</string>
     <string name="dock_shadow_housing">Het omheind raster heeft zijn eigen schaduw</string>
     <string name="tab_private_fixed">Altijd achter Alle apps</string>
     <string name="badges_off_unused">Wordt niet gebruikt zolang de badges uitgeschakeld zijn</string>
+    <string name="badges_pick_style">Kies een stijl om positie, vorm, grootte en kleur te kiezen</string>
     <string name="not_used_by_bg">Wordt niet gebruikt door de achtergrond %1$s</string>
     <string name="panels_amoled">Altijd donker met de AMOLED Black-themakleur</string>
     <string name="set_iconPack">Iconenpakket</string>
@@ -524,6 +527,10 @@
     <string name="icon_from_app">Het icoon van een andere app</string>
     <string name="icon">Icon</string>
     <string name="icon_pack_unreadable">Kan dit iconenpakket niet lezen</string>
+    <string name="apply_icon_pack">Iconenpakket toepassen</string>
+    <string name="apply_icon_pack_confirm">%1$s gebruiken voor app-iconen in My Launcher?</string>
+    <string name="icon_pack_applied">%1$s toegepast</string>
+    <string name="copy_diagnostics">Diagnostische gegevens kopiëren</string>
     <string name="hide_apps">Verberg apps</string>
     <string name="new_tab">Nieuw tabblad</string>
     <string name="new_folder">Nieuwe map</string>
@@ -545,10 +552,10 @@
     <string name="reset">Opnieuw instellen</string>
     <string name="import_failed">Importeren mislukt: %1$s</string>
     <string name="import_">Importeren</string>
-    <string name="picker_restarted">Vulcan startte opnieuw terwijl de picker open was. Probeer het opnieuw</string>
+    <string name="picker_restarted">My Launcher startte opnieuw terwijl de picker open was. Probeer het opnieuw</string>
     <string name="no_web_search_app">Geen enkele app verwerkt zoeken op internet</string>
     <string name="cant_open">Kan %1$s niet openen</string>
-    <string name="shortcut_unavailable">Snelkoppeling is niet beschikbaar (stel Vulcan in als standaard startscherm-app)</string>
+    <string name="shortcut_unavailable">Snelkoppeling is niet beschikbaar (stel My Launcher in als standaard startscherm-app)</string>
     <string name="cant_open_activity">Kan deze activiteit niet openen</string>
     <string name="app_not_installed">App is niet geïnstalleerd</string>
     <string name="app_unavailable">%1$s kan nu niet worden geopend. Mogelijk is deze uitgeschakeld: zie App-info.</string>
@@ -583,7 +590,7 @@
     <string name="app_shortcut">App-snelkoppeling</string>
     <string name="app_shortcut_item">App-snelkoppeling…</string>
     <string name="no_app_shortcuts">%1$s heeft geen snelkoppelingen</string>
-    <string name="shortcut_requires_home">Stel Vulcan in als uw standaard startscherm-app om app-snelkoppelingen toe te voegen.</string>
+    <string name="shortcut_requires_home">Stel My Launcher in als uw standaard startscherm-app om app-snelkoppelingen toe te voegen.</string>
     <string name="activity">Activiteit</string>
     <string name="add_to_home">Toevoegen aan startscherm</string>
     <string name="add_apps">Apps</string>
@@ -613,12 +620,12 @@
     <string name="no_app_handles">Geen enkele app regelt dit</string>
     <string name="no_voice_app">Geen spraakapp geïnstalleerd. Installeer een spraak-naar-tekst-app om met uw stem te zoeken.</string>
     <string name="accessibility_title">Schakel de toegankelijkheidsservice in</string>
-    <string name="accessibility_text">Vulcan gebruikt de AccessibilityService API alleen wanneer u een gebaar of snelkoppeling activeert om het scherm te vergrendelen, recente apps, meldingen, snelle instellingen of het aan/uit-menu te openen.\n\nDe service leest geen scherminhoud, neemt uw interacties niet op en verzamelt of deelt geen persoonlijke gegevens. Het voert alleen de actie uit waar u om vraagt. Toegang is optioneel; de rest van de launcher werkt zonder. U kunt dit op elk gewenst moment uitschakelen in de Android-toegankelijkheidsinstellingen.\n\nTik op Akkoord en open de instellingen om door te gaan. Schakel vervolgens Vulcan-acties in.</string>
+    <string name="accessibility_text">My Launcher gebruikt de AccessibilityService API alleen wanneer u een gebaar of snelkoppeling activeert om het scherm te vergrendelen, recente apps, meldingen, snelle instellingen of het aan/uit-menu te openen.\n\nDe service leest geen scherminhoud, neemt uw interacties niet op en verzamelt of deelt geen persoonlijke gegevens. Het voert alleen de actie uit waar u om vraagt. Toegang is optioneel; de rest van de launcher werkt zonder. U kunt dit op elk gewenst moment uitschakelen in de Android-toegankelijkheidsinstellingen.\n\nTik op Akkoord en open de instellingen om door te gaan. Schakel vervolgens My Launcher-acties in.</string>
     <string name="agree_open_settings">Akkoord en instellingen openen</string>
     <string name="privacy_policy">Privacybeleid</string>
     <string name="backup_saved">Back-up opgeslagen</string>
     <string name="backup_failed">Back-up mislukt: %1$s</string>
-    <string name="skipped_settings">Overgeslagen instellingen met waarden die Vulcan niet kan gebruiken: %1$s</string>
+    <string name="skipped_settings">Overgeslagen instellingen met waarden die My Launcher niet kan gebruiken: %1$s</string>
     <string name="now_media">Media</string>
     <string name="now_notification_access">Schakel toegang tot meldingen in</string>
     <string name="now_playing">Spelen</string>
@@ -731,16 +738,16 @@
     <string name="not_launcher_backup">Geen back-up van %1$s</string>
     <!-- The last two of a list: "Lawnchair or Octopi". -->
     <string name="list_or">%1$s van %2$s</string>
-    <string name="not_vulcan_backup">Geen Vulcan-back-up</string>
+    <string name="not_vulcan_backup">Geen My Launcher-back-up</string>
     <string name="backup_empty">Het bestand is leeg. Het is mogelijk dat de back-up nog niet is opgeslagen.</string>
     <string name="backup_other_launcher">Een back-up van een andere launcher: gebruik Importeren hieronder.</string>
-    <string name="backup_newer">Gemaakt door een nieuwere versie van Vulcan. Update Vulcan om deze back-up te herstellen.</string>
+    <string name="backup_newer">Gemaakt door een nieuwere versie van My Launcher. Update My Launcher om deze back-up te herstellen.</string>
     <string name="backup_too_large">Het bestand is te groot om als back-up te dienen</string>
     <string name="import_damaged">Het bestand is beschadigd of onvolledig. Kopieer het opnieuw.</string>
     <string name="auto_backup_not_saved">De automatische back-up kan niet worden opgeslagen</string>
     <string name="restore_not_saved">De herstelde configuratie kan niet worden opgeslagen</string>
-    <string name="badge_service_label">Vulcan-badges</string>
-    <string name="action_service_label">Vulcan-acties</string>
+    <string name="badge_service_label">My Launcher-badges</string>
+    <string name="action_service_label">My Launcher-acties</string>
     <plurals name="filter_icons">
         <item quantity="one">Filter %1$d icoon</item>
         <item quantity="other">Filter %1$d iconen</item>
@@ -787,8 +794,8 @@
     <string name="low_contrast_info">Met deze kleur zou sommige tekst een contrast van %1$s:1 hebben, onder de %2$s:1 moet deze gemakkelijk leesbaar zijn.</string>
     <string name="save_anyway">Toch sparen</string>
     <string name="theme_system">Systeemkleuren</string>
-    <string name="colors_day_info">Dagkleuren worden gebruikt als Vulcan in de lichte modus staat. Stelt u een kleur niet zelf in, dan wordt die door het thema bepaald.</string>
-    <string name="colors_night_info">Nachtkleuren worden gebruikt als Vulcan in de donkere modus staat: ’s nachts, of wanneer het donkere paneelthema is ingesteld.</string>
+    <string name="colors_day_info">Dagkleuren worden gebruikt als My Launcher in de lichte modus staat. Stelt u een kleur niet zelf in, dan wordt die door het thema bepaald.</string>
+    <string name="colors_night_info">Nachtkleuren worden gebruikt als My Launcher in de donkere modus staat: ’s nachts, of wanneer het donkere paneelthema is ingesteld.</string>
     <string name="colors_everywhere">Overal</string>
     <string name="colors_surfaces">Oppervlakken</string>
     <string name="colors_parts">Delen · gelijk voor dag en nacht</string>
@@ -808,6 +815,7 @@
     <string name="set_drawerSearch">Zoekbalk</string>
     <string name="drawerSearch_style">Volgt de stijl van het app-overzicht</string>
     <string name="labelSize_home">Hetzelfde als het startscherm</string>
+    <string name="size_own">Eigen grootte</string>
     <string name="action_torch">Schakel zaklamp in</string>
     <string name="action_locklayout">Vergrendel of ontgrendel de lay-out</string>
     <string name="action_work">Werk-apps pauzeren of hervatten</string>
@@ -824,19 +832,18 @@
     <string name="no_work_profile">Geen werkprofiel</string>
     <string name="work_paused">Werkprofiel onderbroken</string>
     <string name="work_resumed">Werkprofiel aan</string>
-    <string name="work_needs_home">Maak van Vulcan uw startscherm-app om werk-apps te pauzeren</string>
+    <string name="work_needs_home">Maak van My Launcher uw startscherm-app om werk-apps te pauzeren</string>
     <string name="work_refused">Android heeft het werkprofiel niet gewijzigd</string>
     <string name="no_flashlight">Er is momenteel geen zaklamp beschikbaar</string>
     <string name="name">Naam</string>
     <string name="backup_panel_reset">Begin opnieuw</string>
     <string name="backup_to_file">Bewaar een back-up</string>
     <!-- The name under Vulcan's icon in Android's "Open with" list and share sheet, for a backup file. -->
-    <string name="open_backup_label">Herstellen in Vulcan</string>
+    <string name="open_backup_label">Herstellen in My Launcher</string>
     <string name="backup_send">Back-up verzenden</string>
     <string name="restore_from_file">Herstellen vanuit een bestand</string>
-    <string name="restore_auto_info">%1$s opgeslagen</string>
     <string name="restore_auto_none">Er zijn nog geen automatische back-ups</string>
-    <string name="restore_auto_none_info">Vulcan bewaart er één per dag op deze telefoon en bewaart de laatste drie</string>
+    <string name="restore_auto_none_info">My Launcher bewaart er één per dag op deze telefoon en bewaart de laatste drie</string>
     <string name="restore_auto_confirm">De lay-out en instellingen vervangen door de automatische back-up van %1$s?</string>
     <string name="restore">Herstellen</string>
     <string name="share_style_link">Deel als URL</string>
@@ -857,10 +864,9 @@
         <item quantity="other">%1$d-instellingen toepassen via deze link? Uw startschermitems blijven opgeslagen, hoewel rasterwijzigingen deze kunnen verplaatsen.</item>
     </plurals>
     <string name="import_launcher_backup">Importeren vanuit een andere launcher</string>
-    <string name="perm_intro">Vulcan gaat nooit online. Deze laten het meer doen, en ze werken allemaal alleen nadat u dit hebt toegestaan ​​in de Android-instellingen.</string>
     <string name="perm_count">%1$d of %2$d toegestaan</string>
     <string name="perm_notifications">Meldingen</string>
-    <string name="perm_notifications_info">Badges en meldingen in het lang ingedrukt houden-menu</string>
+    <string name="perm_notifications_info">Badges en meldingen in het contextmenu</string>
     <string name="perm_accessibility">Toegankelijkheid</string>
     <string name="perm_accessibility_info">Schermvergrendeling, recente apps en het aan/uit-menu via gebaren</string>
     <string name="perm_default">Standaard startscherm-app</string>
@@ -882,10 +888,9 @@
         <item quantity="other">%1$d koppelingen</item>
     </plurals>
     <!-- First run -->
-    <string name="welcome_tagline">Een startscherm zonder internettoegang. Niets wat erop gebeurt kan de telefoon verlaten...</string>
     <string name="welcome_begin">Aan de slag</string>
     <string name="welcome_home_title">Maak er uw thuis van</string>
-    <string name="welcome_home_body">Vulcan wordt geopend als u op Home drukt. U kunt op elk gewenst moment terugschakelen via de Android-instellingen.</string>
+    <string name="welcome_home_body">My Launcher wordt geopend als u op Home drukt. U kunt op elk gewenst moment terugschakelen via de Android-instellingen.</string>
     <string name="welcome_home_set">Instellen als startscherm-app</string>
     <string name="welcome_not_now">Niet nu</string>
     <string name="welcome_setup_title">Neem uw startscherm mee</string>
@@ -893,12 +898,10 @@
     <string name="welcome_import">Importeren vanuit andere launcher</string>
     <string name="welcome_restore">Back-up herstellen</string>
     <string name="welcome_fresh">Een nieuwe start maken</string>
-    <string name="quick_start">Snelstart</string>
-    <string name="quick_start_info">Configureer opnieuw de kleuren, licht of donker en het app-overzicht</string>
     <string name="quick_start_title">Maak het eigen</string>
     <string name="quick_start_body">Dit is later aan te passen in de instellingen</string>
     <string name="quick_colors">Kleuren</string>
-    <string name="quick_vulcan">Vulcan</string>
+    <string name="quick_vulcan">My Launcher</string>
     <string name="quick_wallpaper">Achtergrond</string>
     <string name="quick_black">Zwart</string>
     <string name="quick_mode">Licht of donker</string>
@@ -913,16 +916,16 @@
     <string name="widget_slot_describe">Voeg de widget %1$s toe</string>
     <string name="review_title">Uw %1$s startscherm</string>
     <string name="review_another">Kies een ander bestand</string>
-    <string name="import_is_vulcan">Dat is een Vulcan-back-up: gebruik Herstellen vanuit een bestand.</string>
+    <string name="import_is_vulcan">Dat is een My Launcher-back-up: gebruik Herstellen vanuit een bestand.</string>
     <string name="import_unreadable">Kan deze back-up %1$s niet lezen</string>
     <string name="import_no_layout">Deze %1$s-back-up heeft geen startscherm</string>
     <string name="import_nothing">Geen van de apps van deze back-up staat op deze telefoon</string>
     <string name="review_grid">%1$d × %2$d</string>
     <string name="review_grid_half">, halve cellen</string>
     <string name="review_grid_start">, begint op pagina %1$d</string>
-    <string name="review_kept">Uw icon pack, thema en andere Vulcan-instellingen blijven zoals ze zijn.</string>
-    <string name="review_kept_rest">De andere Vulcan-instellingen blijven gelijk.</string>
-    <string name="review_newer">Deze back-up is van een nieuwere %1$s dan Vulcan weet. Controleer het voorbeeld voordat u importeert.</string>
+    <string name="review_kept">Uw icon pack, thema en andere My Launcher-instellingen blijven zoals ze zijn.</string>
+    <string name="review_kept_rest">De andere My Launcher-instellingen blijven gelijk.</string>
+    <string name="review_newer">Deze back-up is van een nieuwere %1$s dan My Launcher weet. Controleer het voorbeeld voordat u importeert.</string>
     <string name="review_row_renamed">Hernoemde apps</string>
     <string name="review_row_icons">Aangepaste iconen</string>
     <string name="review_row_settings">Aangepaste instellingen</string>
@@ -930,12 +933,12 @@
     <string name="review_labels_home">Startscherm: %1$s</string>
     <string name="review_labels_dock">Dock: %1$s</string>
     <string name="review_no_room">Er is geen ruimte op het startscherm</string>
-    <string name="review_wallpaper">Vulcan behoudt de systeemachtergrond</string>
+    <string name="review_wallpaper">My Launcher behoudt de systeemachtergrond</string>
     <string name="review_damaged">Part of this backup is damaged, so some of it stays behind. Check the preview before you import.</string>
     <plurals name="review_tabs"><item quantity="one">Tabblad %1$d</item><item quantity="other">%1$d tabbladen</item></plurals>
     <plurals name="review_gestures"><item quantity="one">%1$d gebaar</item><item quantity="other">%1$d gebaren</item></plurals>
-    <string name="review_comes_over">Komt langs</string>
-    <string name="review_stays_behind">Blijft achter</string>
+    <string name="review_comes_over">Wordt overgenomen</string>
+    <string name="review_stays_behind">Valt weg</string>
     <string name="review_row_home">Startscherm</string>
     <string name="review_where">%1$s, waar ze waren</string>
     <string name="review_row_dock">Dock</string>
@@ -947,7 +950,7 @@
     <string name="review_widget_unavailable">Niet beschikbaar op dit apparaat</string>
     <plurals name="review_widgets"><item quantity="one">%1$d widget</item><item quantity="other">%1$d widgets</item></plurals>
     <plurals name="review_shortcuts"><item quantity="one">%1$d koppeling</item><item quantity="other">%1$d koppelingen</item></plurals>
-    <string name="review_shortcut_kind">Vulcan kan dit soort koppeling niet openen</string>
+    <string name="review_shortcut_kind">My Launcher kan dit soort koppeling niet openen</string>
     <plurals name="review_icons"><item quantity="one">%1$d icoon</item><item quantity="other">%1$d iconen</item></plurals>
     <plurals name="review_icons_pages"><item quantity="one">%1$d icoon op dockpagina\'s %2$d</item><item quantity="other">%1$d iconen op %2$d dock-pagina\'s</item></plurals>
     <string name="review_row_widgets">Widgets</string>
@@ -957,13 +960,13 @@
     <plurals name="review_folders"><item quantity="one">%1$d map</item><item quantity="other">%1$d mappen</item></plurals>
     <plurals name="review_pages"><item quantity="one">%1$d pagina</item><item quantity="other">%1$d pagina\'s</item></plurals>
     <plurals name="widgets_title"><item quantity="one">Breng uw widget terug</item><item quantity="other">Breng uw %1$d widgets terug</item></plurals>
-    <string name="widgets_body">Android vraagt eenmalig of Vulcan widgets mag tonen. Vink dit vakje aan en de rest komt vanzelf terug.</string>
+    <string name="widgets_body">Android vraagt eenmalig of My Launcher widgets mag tonen. Vink dit vakje aan en de rest komt vanzelf terug.</string>
     <string name="widgets_always">Altijd toestaan</string>
     <string name="widgets_continue">Doorgaan</string>
     <string name="widgets_skip">Overslaan voor nu</string>
     <!-- App drawer › Tabs and Folders -->
     <string name="group_tabs">Tabbladen</string>
-    <string name="group_drawer_folders">Mappen</string>
+    <string name="group_drawer_folders">Mappen in de lade</string>
     <string name="set_tabBar">Tabbladbalk</string>
     <string name="tab_bar_scroll">Rol</string>
     <string name="tab_bar_wrap">Wrap</string>
@@ -989,8 +992,6 @@
     <string name="folder_keep_in_drawer_info">Toon de app in de map en in de hoofdlijst</string>
     <string name="folder_apps_only_folder">%1$s · Alleen in map</string>
     <string name="suggest_folders">Stel mappen voor</string>
-    <string name="suggest_title">Voorgestelde mappen</string>
-    <string name="suggest_info">Gegroepeerd op wat elke app zegt dat het is. Apps die al in een map staan, blijven staan.</string>
     <string name="create">Creëren</string>
     <string name="create_n">Maak %d aan</string>
     <string name="done">Klaar</string>
@@ -1036,9 +1037,9 @@
     <string name="icon_size_fits">Geeft %1$d dp weer op je %2$d × %3$d raster. Met minder kolommen of rijen, of zonder labels, blijft er ruimte over voor grotere iconen.</string>
     <!-- The same for the dock: 74 dp, 5 columns. -->
     <string name="dock_icon_size_fits">Wordt getoond met %1$d dp in je %2$d-koloms dock. Met minder kolommen blijft er ruimte over voor grotere iconen.</string>
-    <string name="sheet_home_search_bar">Zoekbalk voor thuis</string>
+    <string name="sheet_home_search_bar">Zoekbalk voor startscherm</string>
     <string name="search_bar_off_unused">Wordt niet gebruikt terwijl de zoekbalk is uitgeschakeld</string>
-    <string name="indicator_tap_preview">Tik op het voorbeeld om door pagina\'s te bladeren · Pagina %1$d van 3</string>
+    <string name="indicator_tap_preview">Tik op het voorbeeld om door pagina\'s te bladeren · Pagina %1$d van %2$d</string>
     <string name="indicator_plain_info">Gelijke stippen; actieve pagina licht op</string>
     <string name="indicator_signal_info">Met actieve pagina in signaalaccent</string>
     <string name="indicator_dots_info">Actieve stip strekt zich uit tot een pil</string>
@@ -1050,10 +1051,6 @@
     <string name="status_bar_wall_light">Lichte achtergrond</string>
     <string name="status_bar_hidden_unused">Wordt niet gebruikt terwijl de statusbalk verborgen is</string>
     <string name="status_bar_shown_light">Getoond · Lichte iconen</string>
-    <string name="status_bar_shown_dark">Getoond · Donkere iconen</string>
-    <string name="status_bar_no_clock">Geen klok</string>
-    <string name="sheet_dock_icons">Iconen en lay-out</string>
-    <string name="dock_off_unused">Wordt niet gebruikt terwijl het dock is uitgeschakeld</string>
     <string name="status_bar_shown_dark">Tonen · Donkere iconen</string>
     <string name="status_bar_no_clock">Geen klok</string>
     <string name="status_bar_no_clock_page">Geen klok op de standaardpagina</string>
@@ -1083,14 +1080,13 @@
     <string name="sample_app_maps">Kaarten</string>
     <string name="sample_app_music">Muziek</string>
     <string name="sample_app_clock">Klok</string>
-    <string name="sample_clock_date">ma, 7 dec</string>
-    <string name="sheet_drawer_style">Ladestijl en dekking</string>
-    <string name="sheet_drawer_grid">Raster en iconen</string>
-    <string name="sheet_drawer_search">Lade zoeken</string>
+    <string name="sample_clock_date">Ma, 7 dec</string>
+    <string name="sheet_drawer_style">Stijl en dekking</string>
+    <string name="sheet_drawer_search">Zoeken in app-overzicht</string>
     <string name="drawer_opacity_fixed">Op stijl opgelost</string>
     <string name="drawer_fast_scroll_pages">Niet gebruikt op horizontale pagina\'s</string>
     <string name="drawer_arrange_manual_hint">Sleep apps naar de gewenste volgorde</string>
-    <string name="drawer_label_same_as_home">Hetzelfde als thuis</string>
+    <string name="drawer_label_same_as_home">Hetzelfde als startscherm</string>
     <string name="same_as_home_dp">Gelijk aan startscherm · %1$d dp</string>
     <string name="drawer_search_off_unused">Wordt niet gebruikt terwijl de zoekbalk is uitgeschakeld</string>
     <string name="pages_default_summary">Pagina %1$d van %2$d</string>
@@ -1101,7 +1097,7 @@
     <string name="indicator_hidden_preview">Pagina-indicator is verborgen</string>
     <string name="widget_frame_summary">%1$d dp hoeken · %2$d%% vulling</string>
     <string name="grid_padding_suffix">%1$s vulling</string>
-    <string name="color_follows_theme">Volgt thema</string>
+    <string name="color_follows_theme">Uit het thema</string>
     <!-- Consolidated Settings rows & sheets (Folders, Notification badges) -->
     <string name="sec_folder_appearance">Verschijning</string>
     <string name="sec_folder_interaction">Interactie</string>
@@ -1145,14 +1141,13 @@
     <string name="badge_sample_messages">Berichten</string>
     <string name="badge_sample_mail">Mail</string>
     <string name="badge_sample_calendar">Agenda</string>
-    <string name="badges_preview_off">Badges zijn uitgeschakeld – iconen blijven schoon</string>
     <string name="badges_preview_dynamic">Toont meldingsafbeelding indien beschikbaar; valt terug op kleur</string>
     <string name="badges_perm_title">Toegang tot meldingen vereist</string>
-    <string name="badges_perm_info">Laat Vulcan het aantal ongelezen badges lezen</string>
+    <string name="badges_perm_info">Laat My Launcher het aantal ongelezen badges lezen</string>
 
     <!-- Look & feel consolidated sheets -->
     <string name="sec_colors_night">Kleuren en nachtmodus</string>
-    <string name="sec_motion_blur">Beweging en onscherpte</string>
+    <string name="sec_motion_blur">Beweging, vervaging en haptiek</string>
     <string name="sheet_icon_shape_style">Vorm en stijl iconen</string>
     <string name="reset_icons">Aangepaste iconen ongedaan maken</string>
     <plurals name="reset_icons_info">
@@ -1166,17 +1161,14 @@
     <string name="reset_icons_body">Each one goes back to your icon pack\'s icon, or the app\'s own. Names and other edits stay.</string>
     <string name="reset_icons_ok">Undo icons</string>
     <string name="tab_icon_shape">Vorm</string>
-    <string name="tab_icon_legacy_shadow">Erfenis &amp; schaduw</string>
+    <string name="tab_icon_legacy_shadow">Grootte &amp; schaduw</string>
     <string name="iconPack_system_info">Ingebouwde iconen</string>
     <string name="iconPack_themed">Systeemthema</string>
     <string name="iconPack_themed_info">Achtergrond monochrome iconen (Android 13+)</string>
-    <string name="iconPack_builtin_tag">Ingebouwd</string>
-    <string name="iconPack_installed_tag">Geïnstalleerd</string>
-    <string name="iconPack_active_tag">Actief</string>
     <string name="iconPack_uncovered_short">Onbedekt</string>
     <string name="iconPack_autogen_short">Auto-thema ontdekt</string>
-    <string name="iconPack_autogen_title">Thema blootgelegde iconen</string>
-    <string name="iconPack_autogen_info">Stijlen-apps die dit pakket niet bevat</string>
+    <string name="iconPack_autogen_title">Onbekende iconen stileren</string>
+    <string name="iconPack_autogen_info">Voor apps die niet in dit pakket zijn opgenomen</string>
     <string name="iconPack_autogen_unused">Wordt alleen gebruikt als een aangepast iconenpakket is geselecteerd</string>
     <string name="iconPack_none_installed">Installeer een iconenpakket uit uw app store en het zal hier verschijnen.</string>
     <string name="sec_icon_pack_builtin">Ingebouwd</string>
@@ -1219,6 +1211,7 @@
     <string name="sec_swipes">Veegt</string>
     <string name="sec_taps">Kranen</string>
     <string name="sec_pinch_rotate">Knijpen en draaien</string>
+    <string name="sec_preview">Voorbeeld</string>
     <string name="home_first_title">Standaardpagina eerst</string>
     <string name="home_first_info">Bij de tweede keer drukken wordt %1$s weergegeven</string>
     <string name="home_first_unused">Wordt alleen gebruikt wanneer de Home-knop een andere actie uitvoert</string>
@@ -1243,22 +1236,27 @@
     <string name="language_system">Systeemstandaard</string>
 
     <!-- Drawer folders nested in tabs (#208) -->
-    <string name="folder_tab">Lade tabblad</string>
+    <string name="folder_tab">Tabblad</string>
     <string name="folder_tab_default">Standaard (%1$s)</string>
     <string name="folder_in_tab">%1$s · %2$s</string>
 
     <!-- Pluggable search bar widget (#185) -->
     <string name="search_bar_replace">Vervangen door widget</string>
-    <string name="search_bar_restore">Zoeken van Vulcan herstellen</string>
+    <string name="search_bar_restore">Zoeken van My Launcher herstellen</string>
     <string name="search_bar_home_menu">Startscherm-menu</string>
 
     <!-- ColorEditor alpha slider (#168) -->
     <string name="color_opacity">Dekking</string>
 
     <!-- Bottom drawer modes (#180) -->
-    <string name="fillFromBottom_off">Uit</string>
-    <string name="fillFromBottom_controls">Onderste tabbladen, lijst van boven naar beneden</string>
-    <string name="fillFromBottom_on">Onderste tabbladen, vul vanaf de onderkant</string>
+    <string name="fillFromBottom_off">Alles bovenaan</string>
+    <string name="fillFromBottom_controls">Tabbladen onderaan</string>
+    <string name="fillFromBottom_on">Alles onderaan</string>
+    <string name="fillFromBottom_off_info">De tabbalk en de eerste apps staan bovenaan de lade</string>
+    <string name="fillFromBottom_controls_info">De tabbalk zakt onder je duim; apps beginnen nog bovenaan</string>
+    <string name="fillFromBottom_on_info">De tabbalk en de apps staan onderaan, onder je duim; apps vullen naar boven</string>
+    <string name="glanceStyle_now_clock">Nu grote klok</string>
+    <string name="glanceStyle_now_date">Nu datum</string>
 
     <!-- Default dock page (#203) & Action URIs (#165, #149) -->
     <string name="set_defaultDockPage">Standaard dockpagina</string>
@@ -1309,7 +1307,6 @@
     <string name="backup_panel_manual">Handmatige back-up</string>
     <string name="backup_panel_style_migration">Stijl &amp; migratie</string>
     <string name="backup_daily_title">Dagelijkse back-ups</string>
-    <string name="backup_daily_none_summary">Nog geen kopieën · Slaat 1× per dag op</string>
     <string name="backup_daily_stage_policy">1/dag · bewaart laatste 3</string>
     <string name="backup_daily_mirrored">Gespiegeld naar %1$s</string>
     <string name="backup_daily_folder_err">Map vereist aandacht</string>
@@ -1322,42 +1319,24 @@
     <string name="backup_copy_latest">Nieuwste dagelijkse kopie</string>
     <string name="backup_copy_previous">Vorige kopie</string>
     <string name="backup_copy_oldest">Oudste bewaarde kopie</string>
-    <string name="backup_folder_title">Back-upmap</string>
-    <string name="backup_folder_off_summary">Uit · Extra kopieën voor een sync-app</string>
     <string name="backup_folder_on_summary">%1$s · Opgeslagen %2$s</string>
     <string name="backup_folder_err_summary">%1$s · Kon niet opslaan</string>
-    <string name="backup_folder_node_phone">Deze telefoon</string>
     <string name="backup_folder_none">Geen map</string>
-    <string name="backup_folder_stage_tap">Tik om te kiezen</string>
-    <string name="backup_folder_stage_pending">Klaar</string>
-    <string name="backup_folder_stage_err">Kon niet schrijven</string>
-    <string name="backup_folder_stage_note">Onversleutelde JSON · Voor sync-apps</string>
-    <string name="backup_status_synced">Gesynchroniseerd</string>
-    <string name="backup_status_reconnect">Opnieuw verbinden</string>
-    <string name="backup_status_ready">Klaar</string>
-    <string name="backup_status_off">Uit</string>
     <string name="backup_folder_choose">Kies een map</string>
-    <string name="backup_folder_choose_info">Android behoudt toegang na herstart</string>
-    <string name="backup_action_choose">Kiezen</string>
-    <string name="backup_folder_change_title">Kies een andere map</string>
-    <string name="backup_folder_reconnect">Map opnieuw verbinden</string>
-    <string name="backup_folder_change_info">Kies een nieuwe locatie voor dagelijkse kopieën</string>
     <string name="backup_action_change">Wijzigen</string>
-    <string name="backup_folder_stop_title">Stoppen met opslaan in map</string>
     <string name="backup_folder_stop_info">Bestaande bestanden in %1$s blijven staan</string>
-    <string name="backup_folder_stop">Stoppen</string>
     <string name="backup_folder_saved">Automatische back-ups opgeslagen in de map</string>
     <string name="backup_folder_failed">Kon niet opslaan in die map</string>
     <string name="backup_save_summary">Opslaan als bestand of verzenden naar een app</string>
-    <string name="backup_save_stage_title">Huidige Vulcan-instelling</string>
+    <string name="backup_save_stage_title">Huidige My Launcher-instelling</string>
     <string name="backup_save_stage_sub">Volledige offline back-up (.json) · Indeling, mappen, widgets &amp; instellingen</string>
     <string name="backup_save_file_card">Opslaan als bestand</string>
     <string name="backup_save_file_card_info">Kies een map op deze telefoon</string>
     <string name="backup_send_card">Verzenden naar een app</string>
     <string name="backup_send_card_info">Mail, chat of cloudopslag</string>
-    <string name="backup_restore_file_summary">Vulcan-back-up (.json)</string>
-    <string name="restore_file_confirm_named">Je indeling en instellingen vervangen door %1$s? Vulcan bewaart eerst een automatische kopie van je huidige instelling.</string>
-    <string name="restore_file_confirm">Je indeling en instellingen vervangen door dit back-upbestand? Vulcan bewaart eerst een automatische kopie van je huidige instelling.</string>
+    <string name="backup_restore_file_summary">My Launcher-back-up (.json)</string>
+    <string name="restore_file_confirm_named">Je indeling en instellingen vervangen door %1$s? My Launcher bewaart eerst een automatische kopie van je huidige instelling.</string>
+    <string name="restore_file_confirm">Je indeling en instellingen vervangen door dit back-upbestand? My Launcher bewaart eerst een automatische kopie van je huidige instelling.</string>
     <string name="backup_style_links">Stijllinks</string>
     <string name="backup_style_default_summary">Standaardinstellingen · Importeer een URL</string>
     <string name="backup_style_default_pill">Standaard</string>
@@ -1370,16 +1349,7 @@
     <string name="backup_style_paste_info">Vanaf klembord</string>
     <string name="backup_style_review_btn">Wijzigingen bekijken</string>
     <string name="backup_style_review_info">Voorbeeld vóór toepassen</string>
-    <string name="backup_quick_start_summary">Kleuren, nachtmodus en app-lade</string>
     <string name="backup_reset_summary">Wist indeling en alle instellingen</string>
-    <plurals name="backup_daily_summary">
-        <item quantity="one">%1$d kopie · Laatst opgeslagen %2$s</item>
-        <item quantity="other">%1$d kopieën · Laatst opgeslagen %2$s</item>
-    </plurals>
-    <plurals name="backup_folder_node_copies">
-        <item quantity="one">%1$d dagelijkse kopie</item>
-        <item quantity="other">%1$d dagelijkse kopieën</item>
-    </plurals>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d pagina</item>
         <item quantity="other">%1$d pagina’s</item>
@@ -1396,4 +1366,65 @@
         <item quantity="one">%1$d instelling · Deel of importeer URL</item>
         <item quantity="other">%1$d instellingen · Deel of importeer URL</item>
     </plurals>
+    <string name="reset_not_saved">De reset kon niet worden opgeslagen. Er is niets gewijzigd</string>
+    <plurals name="restore_dropped">
+        <item quantity="one">%1$d startschermitem kon niet worden gelezen en is weggelaten (%2$s)</item>
+        <item quantity="other">%1$d startschermitems konden niet worden gelezen en zijn weggelaten (%2$s)</item>
+    </plurals>
+    <plurals name="restore_repaired">
+        <item quantity="one">%1$d startschermitem viel buiten het raster en is erin geplaatst</item>
+        <item quantity="other">%1$d startschermitems vielen buiten het raster en zijn erin geplaatst</item>
+    </plurals>
+    <string name="wifi_place">Plaats van de vensters</string>
+    <string name="wifi_place_info">De vraag vóór het verbinden en de verbruikswaarschuwingen</string>
+    <string name="wifi_place_top">Boven</string>
+    <string name="wifi_place_center">Midden</string>
+    <string name="wifi_place_bottom">Onder</string>
+    <string name="wifi_place_try">Voorbeeld tonen</string>
+    <string name="wifi_sample_title">Voorbeeld: Starlink verbinden?</string>
+    <string name="wifi_sample_info">Zo ziet het venster eruit. De knoppen sluiten alleen het voorbeeld.</string>
+    <string name="wifi_sample_app">App %1$d</string>
+    <string name="wifi_sample_connect">Verbinden</string>
+    <string name="wallpaper_home">Startscherm</string>
+    <string name="wallpaper_lock">Vergrendelscherm</string>
+    <string name="wallpaper_cover">Buitenscherm</string>
+    <string name="wallpaper_inner">Binnenscherm</string>
+    <string name="wallpaper_zoom">Grootte</string>
+    <string name="wallpaper_cover_ready">De achtergrond van het buitenscherm is ingesteld</string>
+    <string name="wallpaper_inner_ready">De achtergrond van het binnenscherm is ingesteld</string>
+    <string name="wallpaper_unfold">Klap de telefoon open om deze foto op het binnenscherm te plaatsen</string>
+    <string name="wallpaper_fold">Klap de telefoon dicht om deze foto op het buitenscherm te plaatsen</string>
+    <string name="wallpaper_hide_home">Startscherm verbergen</string>
+    <string name="wallpaper_show_home">Startscherm tonen</string>
+    <string name="wallpaper_hide_clock">Klok verbergen</string>
+    <string name="wallpaper_show_clock">Klok tonen</string>
+    <string name="wallpaper_hide_panel">Paneel verbergen</string>
+    <string name="wallpaper_show_panel">Paneel tonen</string>
+    <string name="backup_inside_title">In de launcher</string>
+    <string name="backup_inside_on">Laatste: %1$s</string>
+    <string name="backup_inside_none">Nog geen kopieën</string>
+    <string name="backup_inside_note">Uit deze kopie herstelt de launcher zelf je startscherm. Ze gaat verloren als je de launcher verwijdert.</string>
+    <string name="backup_inside_show">Kopieën tonen</string>
+    <string name="backup_folder_mine">Mijn map</string>
+    <string name="backup_folder_off_note">Een tweede kopie van dezelfde bestanden in je eigen map. Ze blijft als je de launcher verwijdert. De bestanden zijn niet versleuteld.</string>
+    <string name="backup_folder_on_note">Blijft als je de launcher verwijdert. De bestanden zijn niet versleuteld.</string>
+    <string name="backup_folder_err_note">De map is weg of de toegang is ingetrokken. De kopie in de launcher staat los hiervan en is niet geraakt.</string>
+    <string name="backup_folder_err_note_last">De map is weg of de toegang is ingetrokken. Laatste kopie daar: %1$s. De kopie in de launcher staat los hiervan en is niet geraakt.</string>
+    <string name="backup_folder_turn_off">Uitzetten</string>
+    <string name="backup_folder_again">Opnieuw kiezen</string>
+    <string name="backup_today">vandaag, %1$s</string>
+    <string name="backup_switch">Elke dag een kopie maken</string>
+    <string name="backup_switch_on">Eén keer per dag, de laatste 3 blijven bewaard</string>
+    <string name="backup_switch_off">Uit. Er komen geen nieuwe kopieën</string>
+    <string name="backup_off_title">Automatische kopieën uitzetten?</string>
+    <string name="backup_off_message">Er komen geen nieuwe kopieën meer, niet in de launcher en niet in je map. Raken de gegevens van de launcher beschadigd, dan is je laatste startscherm niet terug te halen.\n\nOude kopieën blijven. Vóór resetten of herstellen bewaart de launcher toch één kopie, zodat je het ongedaan kunt maken.</string>
+    <string name="backup_off_yes">Uitzetten</string>
+    <string name="backup_off_keep">Aan laten</string>
+    <string name="backup_inside_old">Oude kopieën · laatste %1$s</string>
+    <string name="backup_inside_old_note">Raken de gegevens beschadigd, dan komt je startscherm terug zoals het die dag was.</string>
+    <string name="backup_inside_delete">Kopieën verwijderen</string>
+    <string name="backup_delete_title">Oude kopieën verwijderen?</string>
+    <string name="backup_delete_message">De kopieën in de launcher worden definitief verwijderd. Bestanden in je eigen map blijven.</string>
+    <string name="backup_folder_paused">%1$s · gepauzeerd</string>
+    <string name="backup_folder_paused_note">Er worden geen nieuwe bestanden geschreven, de oude blijven in de map. Zet kopieën aan en het opslaan gaat verder.</string>
 </resources>

@@ -42,12 +42,18 @@ private fun <T> withDatabase(context: Context, db: ByteArray, read: (SQLiteDatab
 fun readFavorites(context: Context, db: ByteArray): Pair<List<ImportRow>, Map<Long, Int>> =
     withDatabase(context, db) { sql ->
         val ranks = HashMap<Long, Int>()
+        // fallback: a database without the table orders pages by screen _id; a damaged one is not read
         runCatching {
-            sql.rawQuery("SELECT _id, screenRank FROM workspaceScreens ORDER BY screenRank", null).use { c ->
-                var i = 0
-                while (c.moveToNext()) ranks[c.getLong(0)] = i++
-            }
+            sql.rawQuery(
+                    "SELECT _id, screenRank FROM workspaceScreens ORDER BY screenRank LIMIT $MAX_IMPORT_ROWS",
+                    null,
+                )
+                .use { c ->
+                    var i = 0
+                    while (c.moveToNext()) ranks[c.getLong(0)] = i++
+                }
         }
+            .unlessCorrupt {}
         val rows = ArrayList<ImportRow>()
         sql.rawQuery("SELECT * FROM favorites LIMIT $MAX_IMPORT_ROWS", null).use { c ->
             fun s(n: String) = c.getColumnIndex(n).let { if (it < 0 || c.isNull(it)) "" else c.getString(it) }
@@ -98,11 +104,21 @@ private const val NOVA_AUTO_FOLDER = 128
 /** Nova's package: a home row of its own is one of its actions, or something only Nova has. */
 private const val NOVA_PKG = "com.teslacoilsw.launcher"
 
+/** novaFlags: widget has zero padding (Nova's Padding off / NO_WIDGET_PADDING). */
+private const val NOVA_NO_WIDGET_PADDING = 1
+
 /** novaFlags: the title is a name the user gave (an empty one hides the label, which Vulcan can't do per icon). */
 private const val NOVA_CUSTOM_TITLE = 2
 
 /** novaFlags of a folder: a tap opens its first app and a swipe the folder, as Vulcan's swipe "folder". */
 private const val NOVA_SWIPE_FOLDER = 4
+
+/** Extracts the drawer folder _id from a Nova component reference ("pkg/FOLDER:42" or "pkg/FOLDER:42#-1"). */
+internal fun novaFolderRefId(component: String): Long? {
+    val idx = component.indexOf("/FOLDER:")
+    if (idx < 0) return null
+    return component.substring(idx + 8).substringBefore('#').toLongOrNull()
+}
 
 /** Nova's own columns of a `favorites` row: novaFlags, customIconSource, flingUpIntent and flingDownIntent. */
 class NovaExtra(val flags: Int = 0, val iconSource: String = "", val up: String = "", val down: String = "")
@@ -125,14 +141,58 @@ fun novaRows(
     renamed: Set<String>,
     icon: (String) -> String,
     dockCols: Int,
+    drawerFolders: Map<Long, Pair<String, List<String>>> = emptyMap(),
 ): Pair<List<ImportRow>, Int> {
     // Nova 8's dock has pages: screen is the page and cellX the slot on it. An older one-page dock has the slot in
     // both.
     val paged = rows.any { it.container == -101L && it.screen.toDouble() != it.cellX }
     var left = 0
+    var syntheticId = (rows.maxOfOrNull { it.id } ?: 0L) + 10_000L
+    val expandedChildren = ArrayList<ImportRow>()
     val out = rows.map { r ->
         val e = extras[r.id] ?: NovaExtra()
         val component = intentComponent(r.intent)
+        // A Nova drawer folder placed on home or dock ("pkg/FOLDER:<id>") becomes a real home folder with its apps.
+        val drawerFolderId =
+            if ((r.container == -100L || r.container == -101L) && component?.second?.startsWith("FOLDER:") == true)
+                component.second.removePrefix("FOLDER:").substringBefore('#').toLongOrNull()
+            else null
+        val drawerFolder = drawerFolderId?.let(drawerFolders::get)?.takeIf { it.second.isNotEmpty() }
+        if (drawerFolder != null) {
+            val (folderTitle, appKeys) = drawerFolder
+            appKeys.forEachIndexed { idx, key ->
+                val parsed = dev.vulcanlauncher.model.parseAppKey(key) ?: return@forEachIndexed
+                expandedChildren +=
+                    ImportRow(
+                        id = syntheticId++,
+                        title = "",
+                        intent = "#Intent;component=${parsed.first}/${parsed.second};end",
+                        container = r.id,
+                        screen = 0L,
+                        cellX = idx.toDouble(),
+                        cellY = 0.0,
+                        spanX = 1.0,
+                        spanY = 1.0,
+                        itemType = ITEM_APP,
+                        profileId = parsed.third,
+                        rank = idx,
+                    )
+            }
+            val up = e.up.takeIf { it.isNotBlank() }?.let(::novaAction)
+            val down = e.down.takeIf { it.isNotBlank() }?.let(::novaAction)
+            if (e.up.isNotBlank() && up == null) left++
+            if (e.down.isNotBlank() && down == null) left++
+            return@map r.copy(
+                title = r.title.ifEmpty { folderTitle },
+                itemType = ITEM_FOLDER,
+                action = "",
+                named = true,
+                icon = icon(e.iconSource),
+                swipe = if (e.flags and NOVA_SWIPE_FOLDER != 0) "folder" else up.orEmpty(),
+                swipeDown = down.orEmpty(),
+                cellX = if (paged && r.container == -101L) r.screen * dockCols + r.cellX else r.cellX,
+            )
+        }
         val own = component?.first == NOVA_PKG
         // Nova's own icons ("App drawer", Nova Settings) become Vulcan's action; Nova's other things stay behind.
         val action = if (own) novaAction(r.intent)?.takeIf { it != "none" } else null
@@ -142,6 +202,13 @@ fun novaRows(
             e.down.takeIf { it.isNotBlank() }?.let(::novaAction)?.takeIf { it != "first" || r.itemType == ITEM_FOLDER }
         if (e.up.isNotBlank() && up == null) left++
         if (e.down.isNotBlank() && down == null) left++
+        val pad =
+            if (
+                (r.itemType == ITEM_WIDGET || r.itemType == ITEM_CUSTOM_WIDGET) &&
+                    e.flags and NOVA_NO_WIDGET_PADDING != 0
+            )
+                0
+            else -1
         r.copy(
             itemType = if (own && action == null) ITEM_OWN else r.itemType,
             action = action.orEmpty(),
@@ -154,9 +221,10 @@ fun novaRows(
             swipe = if (r.itemType == ITEM_FOLDER && e.flags and NOVA_SWIPE_FOLDER != 0) "folder" else up.orEmpty(),
             swipeDown = down.orEmpty(),
             cellX = if (paged && r.container == -101L) r.screen * dockCols + r.cellX else r.cellX,
+            pad = pad,
         )
     }
-    return out to left
+    return (if (expandedChildren.isEmpty()) out else out + expandedChildren) to left
 }
 
 /**
@@ -205,10 +273,19 @@ fun novaDrawer(
     members: List<Pair<Long, String>>,
     titles: List<Triple<String, Long, String>>,
 ): ImportedDrawer {
-    val apps =
-        members.groupBy({ it.first }, { it.second }).mapValues { (_, c) ->
-            c.mapNotNull { componentKey(it) }.distinct()
+    val rawMembers = members.groupBy({ it.first }, { it.second })
+    val apps = rawMembers.mapValues { (_, c) -> c.mapNotNull { componentKey(it) }.distinct() }
+    // A Nova tab's appgroups can reference nested drawer folders via "pkg/FOLDER:<id>#-1"; bind those folders to that
+    // tab so Vulcan keeps them nested inside the same tab.
+    val folderTabById = HashMap<Long, String>()
+    for (g in groups) {
+        if (g.type != "TAB_APP_GROUP") continue
+        val title = g.title.trim().takeIf { it.isNotEmpty() } ?: continue
+        for (raw in rawMembers[g.id].orEmpty()) {
+            val fid = novaFolderRefId(raw) ?: continue
+            folderTabById.putIfAbsent(fid, title)
         }
+    }
     // The Apps and Work tabs are Vulcan's own; groupId -100 is Nova's list of apps it has sorted into smart folders.
     val made =
         groups.sortedWith(compareBy({ it.order }, { it.id })).mapNotNull { g ->
@@ -219,13 +296,18 @@ fun novaDrawer(
                         if (g.flags and NOVA_AUTO_FOLDER != 0) return@mapNotNull null else GroupType.FOLDER
                     else -> return@mapNotNull null
                 }
-            val keys = apps[g.id].orEmpty().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val keys = apps[g.id].orEmpty()
+            // Keep a tab that only holds nested drawer folders so those folders aren't orphaned onto All apps.
+            val hasNestedFolders =
+                type == GroupType.TAB && rawMembers[g.id].orEmpty().any { novaFolderRefId(it) != null }
+            if (keys.isEmpty() && !hasNestedFolders) return@mapNotNull null
             Group(
                 g.title,
                 type,
                 keys,
                 if (type == GroupType.TAB && g.color != NOVA_NO_COLOR) "#%06X".format(g.color and 0xFFFFFF) else null,
                 keepInDrawer = !(type == GroupType.FOLDER && g.hideApps),
+                tab = if (type == GroupType.FOLDER) folderTabById[g.id] else null,
             )
         }
     val labels =
@@ -238,28 +320,36 @@ fun novaDrawer(
 }
 
 /**
- * What Nova's database holds beyond Launcher3's tables: its drawer, its own `favorites` columns by _id, its icons, and
- * the custom icons set in its drawer ([drawerIcons], a customIconSource by app key).
+ * What Nova's database holds beyond Launcher3's tables: its drawer, its own `favorites` columns by _id, its icons, the
+ * custom icons set in its drawer ([drawerIcons], a customIconSource by app key), and drawer folders by _id for
+ * expanding drawer folders placed on home/dock.
  */
 class NovaTables(
     val drawer: ImportedDrawer,
     val extras: Map<Long, NovaExtra>,
     val icons: Map<Long, NovaIcon>,
     val drawerIcons: Map<String, String> = emptyMap(),
+    val drawerFolders: Map<Long, Pair<String, List<String>>> = emptyMap(),
 )
 
 /** More than any icon Nova saves (2 to 10 KB): a bigger image isn't kept. */
 private const val MAX_ICON_BYTES = 1 shl 20
 
-/** [NovaTables] from database [db]; each part empty for a database without it. */
+/** This result's value, or [fallback]'s when it failed, but for a damaged database: that is thrown. */
+fun <T> Result<T>.unlessCorrupt(fallback: () -> T): T = getOrElse {
+    if (it is SQLiteDatabaseCorruptException) throw it else fallback()
+}
+
+/** [NovaTables] from database [db]; each part empty for a database without it. Throws when it is damaged. */
 fun readNovaTables(context: Context, db: ByteArray): NovaTables =
     withDatabase(context, db) { sql ->
+        // fallback: a table this Nova version doesn't have reads as empty; a damaged database is not read
         fun <T> rows(query: String, row: (android.database.Cursor) -> T): List<T> = runCatching {
             sql.rawQuery("$query LIMIT $MAX_IMPORT_ROWS", null).use { c ->
                 buildList { while (c.moveToNext()) add(row(c)) }
             }
         }
-            .getOrDefault(emptyList())
+            .unlessCorrupt { emptyList() }
         fun android.database.Cursor.s(i: Int) = if (isNull(i)) "" else getString(i)
         // By name, as columns come and go between Nova versions.
         fun android.database.Cursor.str(n: String) = getColumnIndex(n).let { if (it < 0) "" else s(it) }
@@ -272,22 +362,29 @@ fun readNovaTables(context: Context, db: ByteArray): NovaTables =
             rows("SELECT * FROM allapps") { c ->
                 Triple(c.str("componentName"), c.lng("profileId"), c.str("title")) to c.str("customIconSource")
             }
+        val drawerGroups =
+            rows("SELECT * FROM drawer_groups") { c ->
+                NovaGroup(
+                    c.lng("_id"),
+                    c.str("title"),
+                    c.str("groupType"),
+                    c.num("tabOrder"),
+                    c.num("tabColor", NOVA_NO_COLOR),
+                    c.num("flags"),
+                    c.num("hideApps") != 0,
+                )
+            }
+        val groupMembers = rows("SELECT groupId, component FROM appgroups") { it.getLong(0) to it.s(1) }
+        val appsByGroup =
+            groupMembers.groupBy({ it.first }, { it.second }).mapValues { (_, c) ->
+                c.mapNotNull { componentKey(it) }.distinct()
+            }
+        val drawerFolders =
+            drawerGroups
+                .filter { it.type == "FOLDER_APP_GROUP" && it.flags and NOVA_AUTO_FOLDER == 0 }
+                .associate { g -> g.id to (g.title to appsByGroup[g.id].orEmpty()) }
         NovaTables(
-            novaDrawer(
-                rows("SELECT * FROM drawer_groups") { c ->
-                    NovaGroup(
-                        c.lng("_id"),
-                        c.str("title"),
-                        c.str("groupType"),
-                        c.num("tabOrder"),
-                        c.num("tabColor", NOVA_NO_COLOR),
-                        c.num("flags"),
-                        c.num("hideApps") != 0,
-                    )
-                },
-                rows("SELECT groupId, component FROM appgroups") { it.getLong(0) to it.s(1) },
-                apps.map { it.first },
-            ),
+            novaDrawer(drawerGroups, groupMembers, apps.map { it.first }),
             rows("SELECT * FROM favorites") { c ->
                     c.lng("_id") to
                         NovaExtra(
@@ -298,7 +395,11 @@ fun readNovaTables(context: Context, db: ByteArray): NovaTables =
                         )
                 }
                 .toMap(),
-            rows("SELECT _id, source, icon FROM customIcons") { c ->
+            // An image too big to keep is left in the database, so it can't fill the cursor's window: only its row
+            // goes.
+            rows(
+                    "SELECT _id, source, CASE WHEN LENGTH(icon) <= $MAX_ICON_BYTES THEN icon END FROM customIcons",
+                ) { c ->
                     c.getLong(0) to NovaIcon(c.s(1), c.getBlob(2)?.takeIf { it.size <= MAX_ICON_BYTES })
                 }
                 .toMap(),
@@ -307,6 +408,7 @@ fun readNovaTables(context: Context, db: ByteArray): NovaTables =
                     source.takeIf { it.isNotBlank() }?.let { s -> componentKey("${app.first}#${app.second}")?.to(s) }
                 }
                 .toMap(),
+            drawerFolders,
         )
     }
 
@@ -319,6 +421,7 @@ private const val IMPORTED_ICONS = "imported-icons"
  */
 // shortcut: an image stays when the import is cancelled or the icon is changed later (a few KB each); prune by the
 // icons in use if that ever adds up.
+// fallback: an image that can't be saved leaves the item its app's own icon
 private fun saveIcon(dir: File, png: ByteArray): String? = runCatching {
     val hash = MessageDigest.getInstance("SHA-256").digest(png).take(12).joinToString("") { "%02x".format(it) }
     val f = File(dir.apply { mkdirs() }, "$hash.png")
@@ -365,12 +468,13 @@ fun readLawnchairPrefsDb(
     serial: (Long) -> Long?,
 ): Pair<List<Group>, Map<String, String>> =
     withDatabase(context, db) { sql ->
+        // fallback: a table this Lawnchair version doesn't have reads as empty; a damaged database is not read
         fun <T> rows(query: String, row: (android.database.Cursor) -> T): List<T> = runCatching {
             sql.rawQuery("$query LIMIT $MAX_IMPORT_ROWS", null).use { c ->
                 buildList { while (c.moveToNext()) add(row(c)) }
             }
         }
-            .getOrElse { if (it is SQLiteDatabaseCorruptException) throw it else emptyList() }
+            .unlessCorrupt { emptyList() }
         lawnchairFolders(
             rows("SELECT id, title FROM Folders ORDER BY rank, id") { it.getLong(0) to (it.getString(1) ?: "") },
             rows("SELECT folderId, item_info FROM FolderItems ORDER BY folderId, rank") {
@@ -450,10 +554,16 @@ fun novaAction(value: String): String? {
         return NOVA_ACTIONS[it.groupValues[1]]
     }
     val raw = Regex(";component=([^;]+);").find(intent)?.groupValues?.get(1) ?: return null
+    // fallback: a malformed %xx is read as written
     val component = runCatching { java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw)
     if (component.startsWith("com.teslacoilsw.launcher/"))
         return "settings".takeIf { component.endsWith("SettingsActivity") }
-    return appAction(componentKey(component))
+    // Preserve work-profile serial appended after `;end` (e.g. "Inbox$#Intent;...;end 12") or in `;l.profile=`.
+    val serial =
+        Regex(";end\\s+(\\d+)\\s*$").find(intent)?.groupValues?.get(1)?.toLongOrNull()
+            ?: Regex(";[il]\\.profile(?:Id)?=(\\d+);").find(intent)?.groupValues?.get(1)?.toLongOrNull()
+            ?: 0L
+    return appAction(componentKey(if (serial > 0L && '#' !in component) "$component#$serial" else component))
 }
 
 /** Nova's night_mode values, as Vulcan's nightMode. */
@@ -800,6 +910,7 @@ fun novaLooks(values: Map<String, String>): Map<String, String> = buildMap {
                 },
             )
             set("folderClip", mapOf("true" to "on", "false" to "off")[f[2]])
+            if (f.size >= 7) set("folderFirstBig", mapOf("true" to "on", "false" to "off")[f[6]])
         }
     // enabled:{corners…}:padding:behindNav.
     v("dock_background")?.let { bg ->
@@ -940,7 +1051,8 @@ open class FavoritesFormat(override val name: Int, private val prefs: List<Strin
     override fun read(context: Context, archive: BackupArchive): ImportedBackup {
         val (db, loaded) =
             favoritesDbs(archive).firstNotNullOfOrNull { candidate ->
-                runCatching { readFavorites(context, candidate) }.getOrNull()?.let { candidate to it }
+                // fallback: a database without a favorites table is another file; a damaged one fails the import
+                runCatching { readFavorites(context, candidate) }.unlessCorrupt { null }?.let { candidate to it }
             }
                 // A database without a layout table isn't a launcher backup at all.
                 ?: throw ImportProblem(context.withLaunchers(R.string.not_launcher_backup))
@@ -994,6 +1106,7 @@ object NovaFormat :
                 nova.drawer.labels.keys,
                 { novaIcon(it, nova.icons) { png -> saveIcon(dir, png) } },
                 dockCols,
+                nova.drawerFolders,
             )
         // Nova stores a setting only once it's changed: one the backup doesn't hold is Nova's default.
         val all = NOVA_DEFAULTS + values

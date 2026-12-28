@@ -11,6 +11,7 @@ import dev.vulcanlauncher.drawer.swipeDuration
 import dev.vulcanlauncher.drawer.swipedTab
 import dev.vulcanlauncher.home.edgeFlipDirection
 import dev.vulcanlauncher.home.indicatorSpacing
+import dev.vulcanlauncher.home.nearestMark
 import dev.vulcanlauncher.home.releasePage
 import dev.vulcanlauncher.home.releaseVelocity
 import dev.vulcanlauncher.home.rubberBand
@@ -150,6 +151,15 @@ class PagingTest {
             snapDuration(500, 1000, 300f, 250f, 1500f),
             snapDuration(500, 1000, 1500f, 250f, 1500f),
         ) // floored at the minimum snap speed
+        // Wide/tablet screens never exceed 750 ms.
+        assertTrue(snapDuration(1500, 3000, 1500f, 250f, 1500f) <= 750L)
+        assertEquals(0, dev.vulcanlauncher.ui.semBlurStep(0))
+        assertEquals(1, dev.vulcanlauncher.ui.semBlurStep(3))
+        assertEquals(16, dev.vulcanlauncher.ui.semBlurStep(23))
+        assertEquals(
+            dev.vulcanlauncher.home.NOW_CARD_MAX / dev.vulcanlauncher.home.NOW_CARD_STEP,
+            dev.vulcanlauncher.home.nowCardSteps(5000f, 48),
+        )
     }
 
     @Test
@@ -282,6 +292,19 @@ class DrawerPageIndicatorTest {
         assertTrue(s60.lineSeg < s30.lineSeg)
         assertTrue(s60.dotStep < s30.dotStep)
         assertEquals(0f, s60.pillGap, 0.01f)
+    }
+
+    @Test
+    fun tapTakesTheNearestMarkAndNothingFarFromTheRow() {
+        val dots = floatArrayOf(100f, 114f, 128f)
+        assertEquals(0, nearestMark(100f, dots, 22f))
+        assertEquals(1, nearestMark(112f, dots, 22f))
+        assertEquals(2, nearestMark(124f, dots, 22f))
+        assertEquals(0, nearestMark(79f, dots, 22f))
+        assertEquals(2, nearestMark(149f, dots, 22f))
+        assertEquals(-1, nearestMark(77f, dots, 22f))
+        assertEquals(-1, nearestMark(151f, dots, 22f))
+        assertEquals(-1, nearestMark(0f, floatArrayOf(), 22f))
     }
 }
 

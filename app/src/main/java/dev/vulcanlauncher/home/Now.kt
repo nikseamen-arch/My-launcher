@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
+import android.os.Build
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.view.Gravity
@@ -30,6 +31,7 @@ import dev.vulcanlauncher.drawer.EASE
 import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.Surface
 import dev.vulcanlauncher.model.itemsFromJson
 import dev.vulcanlauncher.model.itemsToJson
@@ -53,6 +55,8 @@ import kotlin.math.roundToInt
 
 // The Now page: feed cards that work offline (date, media controls, calendar, contacts, frequent apps).
 // Weather, news and Google Discover need the network and aren't here.
+
+private val nowWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
 fun VulcanActivity.granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -113,7 +117,19 @@ fun MainActivity.nowCards(): List<Item> = runCatching {
 }
     .getOrDefault(emptyList())
 
-fun MainActivity.saveNowCards(cards: List<Item>) = store.data.edit().putString(NOW_CUSTOM, itemsToJson(cards)).apply()
+fun MainActivity.saveNowCards(cards: List<Item>) {
+    store.edit { data.putString(NOW_CUSTOM, itemsToJson(cards)) }
+    if (overlay?.kind != OverlayKind.NOW) nowAhead.prepare() else nowAhead.clear()
+}
+
+/**
+ * Default pixel height of a Now widget card before the user resizes it: [minHeightPx], or `targetCellHeight * 74 dp`
+ * for Android 12+ widgets that declare `0×0` min dimensions and only target cells, floored at `64 dp`.
+ */
+fun nowWidgetDefaultHeightPx(minHeightPx: Int, targetCellHeight: Int, dp: Float): Int {
+    val fromCells = if (minHeightPx <= 0 && targetCellHeight > 0) (targetCellHeight * 74 * dp).toInt() else 0
+    return maxOf(minHeightPx, fromCells, (64 * dp).toInt())
+}
 
 /**
  * A widget card's height is saved as its item's h, in steps of this many dp. 1, the default, is the widget's own
@@ -124,9 +140,14 @@ const val NOW_CARD_STEP = 8
 /** The least height of a widget card, in dp, when the widget doesn't resize vertically. */
 const val NOW_CARD_MIN = 48
 
-/** The steps of a widget card [dp] tall: the nearest, and never under [minDp]. */
-fun nowCardSteps(dp: Float, minDp: Int) =
-    maxOf((dp / NOW_CARD_STEP).roundToInt(), (minDp + NOW_CARD_STEP - 1) / NOW_CARD_STEP)
+/** The greatest height of a widget card, in dp, so dragging can't produce runaway cards. */
+const val NOW_CARD_MAX = 960
+
+/** The steps of a widget card [dp] tall: the nearest, clamped to [minDp]..[maxDp]. */
+fun nowCardSteps(dp: Float, minDp: Int, maxDp: Int = NOW_CARD_MAX) =
+    (dp / NOW_CARD_STEP)
+        .roundToInt()
+        .coerceIn((minDp + NOW_CARD_STEP - 1) / NOW_CARD_STEP, maxOf(minDp, maxDp) / NOW_CARD_STEP)
 
 /**
  * Adds a card of apps picked from a list, of a widget (through the widget picker, see placeWidget), or the search bar
@@ -147,7 +168,7 @@ fun MainActivity.addNowCard() {
             if (which == 2) {
                 val order = nowOrder(store.data.getString(NOW_ORDER, null), nowCards().map(::nowCardId))
                 saveNowCards(nowCards() + Item(0, 0, 0, action = NOW_SEARCH))
-                store.data.edit().putString(NOW_ORDER, (listOf(NOW_SEARCH) + order).joinToString(",")).apply()
+                store.edit { data.putString(NOW_ORDER, (listOf(NOW_SEARCH) + order).joinToString(",")) }
                 reopenNow()
                 return@setItems
             }
@@ -188,21 +209,39 @@ const val NOW_ORDER = "nowOrder"
 private const val NOW_FRESH_MS = 5 * 60_000L
 
 /**
+ * Whether a Now page built at [builtAt] (uptime ms) from model [builtVersion] may still be shown at [now] with the
+ * model at [version]: its apps, profiles, hidden apps, names and date are the model's, its calendar and media drift
+ * with time.
+ */
+fun nowStillFresh(builtAt: Long, builtVersion: Long, now: Long, version: Long) =
+    builtVersion == version && now - builtAt < NOW_FRESH_MS
+
+/**
  * Builds the Now page ahead, once home has been quiet for a moment, so the swipe that opens it only slides it in. Built
  * inside that swipe's first touch event, its widget, calendar, contacts and media calls took 12–21 ms: dropped frames.
  * Called when home resumes, after the page closes and when notifications (media) change; each call starts over. Home
  * keeps one, as `nowAhead`.
  */
 class NowAhead(private val a: MainActivity) {
-    /** The page built ahead, and when. */
-    private var ready: Pair<Long, NowPanel>? = null
-    private val builder = Runnable { build() }
+    /** The page built ahead, when, and from which model [dev.vulcanlauncher.model.AppRepo.version]. */
+    private var ready: Triple<Long, Long, NowPanel>? = null
+    private var scheduled = false
+    private val builder = Runnable {
+        scheduled = false
+        build()
+    }
 
     private fun scheduleBuild() {
         ready = null
-        a.root.removeCallbacks(builder)
-        if (a.resumed && a.looks.on("nowPage") && a.looks.str("g_swipeRight") == "now") {
-            a.root.postDelayed(builder, 800)
+        if (a.resumed && a.looks.str("nowPage") != "off" && a.looks.str("g_swipeRight") == "now") {
+            // Do not cancel/re-post an already pending build: notification bursts would otherwise starve prebuilding.
+            if (!scheduled) {
+                scheduled = true
+                a.root.postDelayed(builder, 800)
+            }
+        } else if (scheduled) {
+            scheduled = false
+            a.root.removeCallbacks(builder)
         }
     }
 
@@ -213,18 +252,23 @@ class NowAhead(private val a: MainActivity) {
     /** Drops any prebuilt panel and cancels a pending build (called on rebuild/destroy). */
     fun clear() {
         ready = null
+        scheduled = false
         a.root.removeCallbacks(builder)
     }
 
     /** [prepare]'s delayed build; not while the page is open (a widget's frame can only be in one page). */
     private fun build() {
-        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || !a.looks.on("nowPage")) return
-        ready = android.os.SystemClock.uptimeMillis() to a.buildNow()
+        if (a.overlay?.kind == OverlayKind.NOW || a.isFinishing || a.isDestroyed || a.looks.str("nowPage") == "off") return
+        val version = a.repo.version
+        ready = Triple(android.os.SystemClock.uptimeMillis(), version, a.buildNow())
     }
 
-    /** The page built ahead if it's still fresh, else null. Either way it's used up. */
+    /** The page built ahead if it's still fresh ([nowStillFresh]), else null. Either way it's used up. */
     fun take(): NowPanel? =
-        ready?.takeIf { android.os.SystemClock.uptimeMillis() - it.first < NOW_FRESH_MS }?.second.also { ready = null }
+        ready
+            ?.takeIf { nowStillFresh(it.first, it.second, android.os.SystemClock.uptimeMillis(), a.repo.version) }
+            ?.third
+            .also { ready = null }
 }
 
 fun MainActivity.showNow(slide: Boolean = true) {
@@ -245,6 +289,7 @@ fun MainActivity.showNow(slide: Boolean = true) {
 
 @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
 private fun MainActivity.buildNow(): NowPanel {
+    if (looks.str("nowPage") == "news" && newsAvailable()) return buildNewsPage()
     // The page's own palette when it has a background in Custom colors: its theme, light or dark (T2-NO-06).
     val m3 = surfacePalette("now")
     val pad = (16 * dp).toInt()
@@ -288,8 +333,7 @@ private fun MainActivity.buildNow(): NowPanel {
     fun text(s: CharSequence, size: Float = 15f) = text(s, size, m3.onSurface)
     fun action(label: String, onClick: () -> Unit) =
         LinearLayout(this).apply { addView(tonalButton(label, m3, onClick)) }
-    fun ask(permission: String, why: String) =
-        action(why) { requestPermissions(arrayOf(permission), MainActivity.REQ_PERMISSION) }
+    fun ask(permission: String, why: String) = action(why) { requestPermissions(arrayOf(permission), REQ_PERMISSION) }
 
     if (looks.on("nowClock"))
         list.addView(
@@ -335,49 +379,85 @@ private fun MainActivity.buildNow(): NowPanel {
                 },
             )
         val hidden = csv(store.data.getString(NOW_MEDIA_HIDDEN, null))
-        val c = sessions.getOrNull()?.firstOrNull { it.packageName !in hidden } ?: return null
+        val active = sessions.getOrNull()?.filter { it.packageName !in hidden }.orEmpty()
+        val c =
+            active.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+                ?: active.firstOrNull()
+                ?: return null
         // One line, as Nova's compact card: the song, and play/pause only.
         val compact = store.data.getString(NOW_MEDIA_COMPACT, null) == "on"
+        fun mediaTitle(m: android.media.MediaMetadata?): String? =
+            m?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+        fun mediaArtist(m: android.media.MediaMetadata?): String =
+            (m?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
+                    ?: m?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)?.takeIf { it.isNotBlank() })
+                .orEmpty()
+        fun mediaArt(m: android.media.MediaMetadata?): android.graphics.Bitmap? {
+            val raw =
+                m?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: m?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+                    ?: return null
+            val side = maxOf(raw.width, raw.height)
+            if (side <= 256) return raw
+            val scale = 256f / side
+            return android.graphics.Bitmap.createScaledBitmap(
+                raw,
+                maxOf(1, (raw.width * scale).toInt()),
+                maxOf(1, (raw.height * scale).toInt()),
+                true,
+            )
+        }
         val md = c.metadata
-        val title = md?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
-        val artist = md?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        val title = mediaTitle(md)
+        val artist = mediaArtist(md)
+        if (title == null && artist.isEmpty()) return null
         val art = (if (compact) 32 * dp else 56 * dp).toInt()
+        lateinit var artView: ImageView
+        lateinit var titleView: TextView
+        lateinit var artistView: TextView
+        lateinit var playBtn: ImageView
+        var on = c.playbackState?.state == PlaybackState.STATE_PLAYING
+        fun updatePlayIcon() {
+            playBtn.setImageDrawable(symbol(if (on) "pause" else "play", m3.onPrimary))
+            playBtn.contentDescription = getString(if (on) R.string.media_pause else R.string.media_play)
+        }
         val body =
             LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                md?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)?.let { bitmap ->
-                    addView(
-                        ImageView(context).apply {
-                            setImageBitmap(bitmap)
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            background = rounded(m3.surfaceHigh, (if (compact) 8 else 12) * dp)
-                            clipToOutline = true
-                        },
-                        LinearLayout.LayoutParams(art, art).apply { marginEnd = if (compact) pad * 3 / 4 else pad },
-                    )
-                }
+                artView =
+                    ImageView(context).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        background = rounded(m3.surfaceHigh, (if (compact) 8 else 12) * dp)
+                        clipToOutline = true
+                        val bmp = mediaArt(md)
+                        setImageBitmap(bmp)
+                        visibility = if (bmp != null) View.VISIBLE else View.GONE
+                    }
+                addView(
+                    artView,
+                    LinearLayout.LayoutParams(art, art).apply { marginEnd = if (compact) pad * 3 / 4 else pad },
+                )
                 addView(
                     LinearLayout(context).apply {
                         orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
                         gravity = if (compact) Gravity.CENTER_VERTICAL else Gravity.NO_GRAVITY
-                        addView(
+                        titleView =
                             text(title ?: getString(R.string.now_playing), if (compact) 15f else 16f).apply {
                                 maxLines = 1
                                 ellipsize = android.text.TextUtils.TruncateAt.END
-                            },
-                        )
-                        addView(
+                            }
+                        addView(titleView)
+                        artistView =
                             text(artist, 14f).apply {
                                 maxLines = 1
                                 ellipsize = android.text.TextUtils.TruncateAt.END
                                 setTextColor(m3.onSurfaceVariant)
                                 if (compact) setPadding(pad / 2, 0, 0, 0)
-                            },
-                        )
+                            }
+                        addView(artistView)
                     },
                     LinearLayout.LayoutParams(0, -2, 1f),
                 )
-                val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
                 if (!compact)
                     addView(
                         iconButton("prev", getString(R.string.media_previous), m3.onSurfaceVariant) {
@@ -386,26 +466,18 @@ private fun MainActivity.buildNow(): NowPanel {
                     )
                 // The play/pause button is the card's filled primary action.
                 val button = ((if (compact) 40 else 48) * dp).toInt()
-                addView(
+                playBtn =
                     ImageView(context).apply {
-                        // The player reports its new state later than the tap, so the button follows the tap, not the
-                        // player.
-                        var on = playing
-                        fun show() {
-                            setImageDrawable(symbol(if (on) "pause" else "play", m3.onPrimary))
-                            contentDescription = getString(if (on) R.string.media_pause else R.string.media_play)
-                        }
-                        show()
                         scaleType = ImageView.ScaleType.CENTER
                         background = pressable(rounded(m3.primary, button / 2f), button / 2f, m3.onPrimary)
                         setOnClickListener {
                             if (on) c.transportControls.pause() else c.transportControls.play()
                             on = !on
-                            show()
+                            updatePlayIcon()
                         }
-                    },
-                    LinearLayout.LayoutParams(button, button),
-                )
+                    }
+                updatePlayIcon()
+                addView(playBtn, LinearLayout.LayoutParams(button, button))
                 if (!compact)
                     addView(
                         iconButton("next", getString(R.string.media_next), m3.onSurfaceVariant) {
@@ -413,6 +485,34 @@ private fun MainActivity.buildNow(): NowPanel {
                         },
                     )
                 setOnClickListener { c.sessionActivity?.let { runCatching { it.sendAllowed() } } }
+                val cb =
+                    object : android.media.session.MediaController.Callback() {
+                        override fun onMetadataChanged(metadata: android.media.MediaMetadata?) {
+                            val nextTitle = mediaTitle(metadata)
+                            val nextArtist = mediaArtist(metadata)
+                            titleView.text = nextTitle ?: getString(R.string.now_playing)
+                            artistView.text = nextArtist
+                            val bmp = mediaArt(metadata)
+                            artView.setImageBitmap(bmp)
+                            artView.visibility = if (bmp != null) View.VISIBLE else View.GONE
+                        }
+
+                        override fun onPlaybackStateChanged(state: PlaybackState?) {
+                            on = state?.state == PlaybackState.STATE_PLAYING
+                            updatePlayIcon()
+                        }
+                    }
+                addOnAttachStateChangeListener(
+                    object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: View) {
+                            runCatching { c.registerCallback(cb) }
+                        }
+
+                        override fun onViewDetachedFromWindow(v: View) {
+                            runCatching { c.unregisterCallback(cb) }
+                        }
+                    },
+                )
             }
         holdsToo += body
         val song = listOfNotNull(title, artist.ifEmpty { null })
@@ -424,10 +524,9 @@ private fun MainActivity.buildNow(): NowPanel {
         val menu = buildList {
             add(
                 entry("resize", getString(if (compact) R.string.now_media_full else R.string.now_media_compact)) {
-                    store.data
-                        .edit()
-                        .apply { if (compact) remove(NOW_MEDIA_COMPACT) else putString(NOW_MEDIA_COMPACT, "on") }
-                        .apply()
+                    store.edit {
+                        data.apply { if (compact) remove(NOW_MEDIA_COMPACT) else putString(NOW_MEDIA_COMPACT, "on") }
+                    }
                     reopenNow()
                 },
             )
@@ -445,7 +544,7 @@ private fun MainActivity.buildNow(): NowPanel {
             }
             add(
                 entry("hide", getString(R.string.now_media_hide, app)) {
-                    store.data.edit().putString(NOW_MEDIA_HIDDEN, (hidden + c.packageName).joinToString(",")).apply()
+                    store.edit { data.putString(NOW_MEDIA_HIDDEN, (hidden + c.packageName).joinToString(",")) }
                     reopenNow()
                 },
             )
@@ -461,89 +560,107 @@ private fun MainActivity.buildNow(): NowPanel {
                 ask(Manifest.permission.READ_CALENDAR, getString(R.string.now_allow_calendar)),
             )
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val now = System.currentTimeMillis()
-        val uri =
-            CalendarContract.Instances.CONTENT_URI.buildUpon()
-                .also {
-                    ContentUris.appendId(it, now)
-                    ContentUris.appendId(it, now + 7 * 86_400_000L)
-                }
-                .build()
-        val fmt = SimpleDateFormat(datePattern("EEEjmm"), Locale.getDefault())
-        // All-day events are stored as UTC midnights, so they're compared and shown in UTC.
-        val dayFmt =
-            SimpleDateFormat("EEE", Locale.getDefault()).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-        val todayUtc =
-            java.util.Calendar.getInstance().let { l ->
-                java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-                    .apply {
-                        clear()
-                        set(
-                            l.get(java.util.Calendar.YEAR),
-                            l.get(java.util.Calendar.MONTH),
-                            l.get(java.util.Calendar.DAY_OF_MONTH),
-                        )
+        val cardView = card(getString(R.string.now_upcoming), body).apply { visibility = View.GONE }
+        val alive = lifetime.token()
+        val app = applicationContext
+        val allDayFmt = getString(R.string.now_all_day, "%s")
+        nowWorker.execute {
+            val now = System.currentTimeMillis()
+            val uri =
+                CalendarContract.Instances.CONTENT_URI.buildUpon()
+                    .also {
+                        // Start a day earlier so all-day events stored in UTC midnights don't vanish early west of UTC.
+                        ContentUris.appendId(it, now - 86_400_000L)
+                        ContentUris.appendId(it, now + 7 * 86_400_000L)
                     }
-                    .timeInMillis
+                    .build()
+            val fmt = SimpleDateFormat(datePattern("EEEjmm"), Locale.getDefault())
+            // All-day events are stored as UTC midnights, so they're compared and shown in UTC.
+            val dayFmt =
+                SimpleDateFormat("EEE", Locale.getDefault()).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            val todayUtc =
+                java.util.Calendar.getInstance().let { l ->
+                    java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+                        .apply {
+                            clear()
+                            set(
+                                l.get(java.util.Calendar.YEAR),
+                                l.get(java.util.Calendar.MONTH),
+                                l.get(java.util.Calendar.DAY_OF_MONTH),
+                            )
+                        }
+                        .timeInMillis
+                }
+            val items = ArrayList<Triple<Long, String, String>>()
+            runCatching {
+                app.contentResolver
+                    .query(
+                        uri,
+                        arrayOf(
+                            CalendarContract.Instances.EVENT_ID,
+                            CalendarContract.Instances.TITLE,
+                            CalendarContract.Instances.BEGIN,
+                            CalendarContract.Instances.END,
+                            CalendarContract.Instances.ALL_DAY,
+                        ),
+                        "${CalendarContract.Instances.VISIBLE}=1 AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS}!=${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}",
+                        null,
+                        "${CalendarContract.Instances.BEGIN} ASC",
+                    )
+                    ?.use { c ->
+                        while (c.moveToNext() && items.size < 5) {
+                            val id = c.getLong(0)
+                            val allDay = c.getInt(4) == 1
+                            val end = c.getLong(3)
+                            if (allDay) {
+                                if (end <= todayUtc) continue // ended before today
+                            } else if (end <= now) continue // timed event from yesterday/earlier already ended
+                            val whenText =
+                                if (allDay) allDayFmt.format(dayFmt.format(Date(c.getLong(2))))
+                                else fmt.format(Date(c.getLong(2)))
+                            items += Triple(id, c.getString(1) ?: "", whenText)
+                        }
+                    }
             }
-        runCatching {
-            contentResolver
-                .query(
-                    uri,
-                    arrayOf(
-                        CalendarContract.Instances.EVENT_ID,
-                        CalendarContract.Instances.TITLE,
-                        CalendarContract.Instances.BEGIN,
-                        CalendarContract.Instances.END,
-                        CalendarContract.Instances.ALL_DAY,
-                    ),
-                    "${CalendarContract.Instances.VISIBLE}=1 AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS}!=${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}",
-                    null,
-                    "${CalendarContract.Instances.BEGIN} ASC",
-                )
-                ?.use { c ->
-                    while (c.moveToNext() && body.childCount < 5) {
-                        val id = c.getLong(0)
-                        val allDay = c.getInt(4) == 1
-                        if (allDay && c.getLong(3) <= todayUtc) continue // ended before today
-                        val whenText =
-                            if (allDay) getString(R.string.now_all_day, dayFmt.format(Date(c.getLong(2))))
-                            else fmt.format(Date(c.getLong(2)))
-                        body.addView(
-                            LinearLayout(this).apply {
-                                gravity = Gravity.CENTER_VERTICAL
-                                setPadding(0, pad / 3, 0, pad / 3)
-                                background = pressable(null, 8 * dp)
-                                addView(
-                                    View(context).apply { background = rounded(m3.primary, 2 * dp) },
-                                    LinearLayout.LayoutParams((4 * dp).toInt(), (36 * dp).toInt()).apply {
-                                        marginEnd = pad * 3 / 4
-                                    },
-                                )
-                                addView(
-                                    LinearLayout(context).apply {
-                                        orientation = LinearLayout.VERTICAL
-                                        addView(text(c.getString(1) ?: "", 16f).apply { maxLines = 1 })
-                                        addView(text(whenText, 14f).apply { setTextColor(m3.onSurfaceVariant) })
-                                    },
-                                )
-                                setOnClickListener {
-                                    runCatching {
-                                        startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
-                                            ),
-                                        )
-                                    }
+            if (items.isEmpty()) return@execute
+            runOnUiThread {
+                if (!alive() || isDestroyed) return@runOnUiThread
+                for ((id, title, whenText) in items) {
+                    body.addView(
+                        LinearLayout(this).apply {
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(0, pad / 3, 0, pad / 3)
+                            background = pressable(null, 8 * dp)
+                            addView(
+                                View(context).apply { background = rounded(m3.primary, 2 * dp) },
+                                LinearLayout.LayoutParams((4 * dp).toInt(), (36 * dp).toInt()).apply {
+                                    marginEnd = pad * 3 / 4
+                                },
+                            )
+                            addView(
+                                LinearLayout(context).apply {
+                                    orientation = LinearLayout.VERTICAL
+                                    addView(text(title, 16f).apply { maxLines = 1 })
+                                    addView(text(whenText, 14f).apply { setTextColor(m3.onSurfaceVariant) })
+                                },
+                            )
+                            setOnClickListener {
+                                runCatching {
+                                    startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
+                                        ),
+                                    )
                                 }
-                            },
-                        )
-                    }
+                            }
+                        },
+                    )
                 }
+                cardView.visibility = View.VISIBLE
+            }
         }
-        if (body.childCount == 0) return null
-        return card(getString(R.string.now_upcoming), body)
+        return cardView
     }
 
     fun contacts(): View? {
@@ -554,33 +671,59 @@ private fun MainActivity.buildNow(): NowPanel {
                 ask(Manifest.permission.READ_CONTACTS, getString(R.string.now_allow_contacts)),
             )
         val row = LinearLayout(this)
-        runCatching {
-            contentResolver
-                .query(
-                    ContactsContract.Contacts.CONTENT_URI,
-                    arrayOf(
-                        ContactsContract.Contacts._ID,
-                        ContactsContract.Contacts.LOOKUP_KEY,
+        val cardView =
+            card(getString(R.string.now_favourites), HorizontalScrollView(this).apply { addView(row) }).apply {
+                visibility = View.GONE
+            }
+        val alive = lifetime.token()
+        val app = applicationContext
+        nowWorker.execute {
+            val loaded = ArrayList<Triple<Uri, String, android.graphics.Bitmap?>>()
+            runCatching {
+                app.contentResolver
+                    .query(
+                        ContactsContract.Contacts.CONTENT_URI,
+                        arrayOf(
+                            ContactsContract.Contacts._ID,
+                            ContactsContract.Contacts.LOOKUP_KEY,
+                            ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                            ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
+                        ),
+                        "${ContactsContract.Contacts.STARRED}=1",
+                        null,
                         ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
-                        ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
-                    ),
-                    "${ContactsContract.Contacts.STARRED}=1",
-                    null,
-                    ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
-                )
-                ?.use { c ->
-                    while (c.moveToNext() && row.childCount < 12) {
-                        val look = ContactsContract.Contacts.getLookupUri(c.getLong(0), c.getString(1))
-                        row.addView(
-                            contactView(m3, c.getString(2) ?: "", c.getString(3)) {
-                                runCatching { startActivity(Intent(Intent.ACTION_VIEW, look)) }
-                            },
-                        )
+                    )
+                    ?.use { c ->
+                        while (c.moveToNext() && loaded.size < 12) {
+                            val look = ContactsContract.Contacts.getLookupUri(c.getLong(0), c.getString(1)) ?: continue
+                            val name = c.getString(2) ?: ""
+                            val bmp =
+                                c.getString(3)?.let { photoUri ->
+                                    runCatching {
+                                        app.contentResolver.openInputStream(Uri.parse(photoUri))?.use {
+                                            android.graphics.BitmapFactory.decodeStream(it)
+                                        }
+                                    }
+                                        .getOrNull()
+                                }
+                            loaded += Triple(look, name, bmp)
+                        }
                     }
+            }
+            if (loaded.isEmpty()) return@execute
+            runOnUiThread {
+                if (!alive() || isDestroyed) return@runOnUiThread
+                for ((look, name, bmp) in loaded) {
+                    row.addView(
+                        contactView(m3, name, bmp) {
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, look)) }
+                        },
+                    )
                 }
+                cardView.visibility = View.VISIBLE
+            }
         }
-        if (row.childCount == 0) return null
-        return card(getString(R.string.now_favourites), HorizontalScrollView(this).apply { addView(row) })
+        return cardView
     }
 
     fun apps(): View? {
@@ -594,7 +737,7 @@ private fun MainActivity.buildNow(): NowPanel {
         val top = nowApps(pins, frequent).mapNotNull(repo.apps::get)
         if (top.isEmpty()) return null
         fun pin(keys: List<String>) {
-            store.data.edit().putString(NOW_PINNED, keys.joinToString(",")).apply()
+            store.edit { data.putString(NOW_PINNED, keys.joinToString(",")) }
             reopenNow()
         }
         // As Nova's pinned row: pinned apps lead, in the order you give them; frequent ones fill the rest.
@@ -644,17 +787,18 @@ private fun MainActivity.buildNow(): NowPanel {
         )
     }
 
-    // A widget card whose app was uninstalled goes.
+    // A widget card whose app was uninstalled goes (kept while any profile is paused or locked).
+    val rawCards = nowCards()
     val cards =
-        nowCards()
-            .filter { !it.isWidget || awm.getAppWidgetInfo(it.widgetId) != null }
-            .also { if (it.size != nowCards().size) saveNowCards(it) }
+        rawCards
+            .filter { !it.isWidget || widgetAlive(it.widgetId) }
+            .also { if (it.size != rawCards.size) saveNowCards(it) }
     fun custom(c: Item): View? {
         // Picked from the card's menu, so no second question: as Nova's, and as a home widget's Remove.
         val remove =
             entry("close", getString(R.string.remove)) {
                 saveNowCards(nowCards().filter { nowCardId(it) != nowCardId(c) })
-                if (c.isWidget) host.deleteAppWidgetId(c.widgetId)
+                if (c.isWidget) widgetFlow.dropWidget(c.widgetId)
                 reopenNow()
             }
         // Home's search bar in the Now page's colours, without a card around it; a tap opens the drawer's search.
@@ -679,15 +823,36 @@ private fun MainActivity.buildNow(): NowPanel {
         if (c.isWidget) {
             val info = awm.getAppWidgetInfo(c.widgetId) ?: return null
             val frame = widgetFlow.widgetView(c) ?: return null
+            val targetRows = if (Build.VERSION.SDK_INT >= 31) info.targetCellHeight else 0
             frame.layoutParams =
                 LinearLayout.LayoutParams(
                     -1,
-                    if (c.h > 1) (c.h * NOW_CARD_STEP * dp).toInt() else maxOf(info.minHeight, (64 * dp).toInt()),
+                    if (c.h > 1) (c.h * NOW_CARD_STEP * dp).toInt()
+                    else nowWidgetDefaultHeightPx(info.minHeight, targetRows, dp),
                 )
+            val reconfigurable =
+                info.configure != null &&
+                    (Build.VERSION.SDK_INT < 28 ||
+                        info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE !=
+                            0)
+            val cardMenu = buildList {
+                add(entry("resize", getString(R.string.resize)) { resizeNowCard(c, info, frame) })
+                if (reconfigurable)
+                    add(
+                        entry("settings", getString(R.string.settings)) {
+                            if (!handOffs.launchWidgetSetup(this@buildNow, host, c.widgetId, REQ_RECONFIG))
+                                toast(R.string.cant_open, info.loadLabel(packageManager))
+                        },
+                    )
+                add(remove)
+            }
             return card(
-                info.loadLabel(packageManager).toString(),
+                runCatching { info.loadLabel(packageManager)?.toString() }
+                    .getOrNull()
+                    .orEmpty()
+                    .ifEmpty { info.provider.className.substringAfterLast('.') },
                 frame,
-                listOf(entry("resize", getString(R.string.resize)) { resizeNowCard(c, info, frame) }, remove),
+                cardMenu,
             )
         }
         val shownApps = c.children.mapNotNull { child -> resolve(child)?.let { child to it } }
@@ -741,10 +906,9 @@ private fun MainActivity.buildNow(): NowPanel {
     // Hold a card (its title or any part that isn't a button) and drag it to a new place; the order is kept.
     val reorder =
         Reorder(this, shown.map { it.second }) { from, to ->
-            store.data
-                .edit()
-                .putString(NOW_ORDER, reorderWithin(order, shown.map { it.first }, from, to).joinToString(","))
-                .apply()
+            store.edit {
+                data.putString(NOW_ORDER, reorderWithin(order, shown.map { it.first }, from, to).joinToString(","))
+            }
             reopenNow()
         }
     val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
@@ -790,25 +954,61 @@ private fun MainActivity.buildNow(): NowPanel {
         }
     }
 
+    val builtMediaKey = activeNowMediaKey()
     return NowPanel(this, m3).apply {
+        mediaKey = builtMediaKey
         // Nearly opaque: home's icons showing through made the cards hard to read.
         setBackgroundColor(m3.surface and 0xFFFFFF or 0xF5000000.toInt())
         isClickable = true
         // Clipped below the status bar, so the big clock doesn't scroll up under its icons.
-        addView(
+        val scroller =
             ScrollView(context).apply {
                 setPadding(0, insets.top, 0, 0)
                 addView(list)
-            },
-        )
+            }
+        scrollView = scroller
+        addView(scroller)
     }
 }
 
-/** Builds the open Now page again in place (after play/pause or a card moved), keeping it open. */
+/** Identifies the currently active media session shown on Now, or null when none / access denied. */
+private fun MainActivity.activeNowMediaKey(): String? {
+    if (!looks.on("nowMedia")) return null
+    val sessions =
+        runCatching {
+            getSystemService(MediaSessionManager::class.java)
+                .getActiveSessions(ComponentName(this, BadgeService::class.java))
+        }
+            .getOrNull() ?: return "no-access"
+    val hidden = csv(store.data.getString(NOW_MEDIA_HIDDEN, null))
+    val active = sessions.filter { it.packageName !in hidden }
+    val c = active.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: active.firstOrNull()
+    if (c == null) return null
+    val md = c.metadata
+    val hasTitle = !md?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank()
+    val hasArtist =
+        !md?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).isNullOrBlank() ||
+            !md?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST).isNullOrBlank()
+    if (!hasTitle && !hasArtist) return null
+    return "${c.packageName}:${c.sessionToken}"
+}
+
+/** Refreshes an open Now page in place when the active media session appears, disappears, or switches apps. */
+fun MainActivity.refreshNowMedia() {
+    val panel = overlay?.view as? NowPanel ?: return
+    if (panel.isClosing) return
+    if (activeNowMediaKey() != panel.mediaKey) reopenNow()
+}
+
+/** Builds the open Now page again in place (after play/pause or a card moved), keeping it open and scrolled. */
 fun MainActivity.reopenNow() {
+    val savedY = (overlay?.view as? NowPanel)?.scrollView?.scrollY ?: 0
     closeOverlay(animate = false)
     showNow(slide = false)
-    (overlay?.view as? NowPanel)?.progress = 1f
+    (overlay?.view as? NowPanel)?.let { panel ->
+        panel.progress = 1f
+        if (savedY > 0) panel.scrollView?.post { panel.scrollView?.scrollTo(0, savedY) }
+    }
 }
 
 /** Tags a widget card's resize handle, so Resize again puts it away instead of adding another. */
@@ -897,7 +1097,7 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
  * far; on [end] it opens when flung right, or let go past a quarter of the width without a fling back.
  */
 fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
-    if (!looks.on("nowPage")) return false
+    if (looks.str("nowPage") == "off") return false
     val panel =
         overlay?.view as? NowPanel
             ?: if (end) return true
@@ -917,9 +1117,19 @@ fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
  */
 @SuppressLint("ViewConstructor")
 /** The Now page; [m3] is its own palette (surfacePalette). */
-class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
+class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1) : FrameLayout(a) {
     private var anim: android.animation.ValueAnimator? = null
     private var settlingOpen = false
+    internal var scrollView: ScrollView? = null
+    internal var mediaKey: String? = null
+
+    /** The window came back to home with this page open. */
+    var onFocus: (() -> Unit)? = null
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) onFocus?.invoke()
+    }
 
     val isClosing
         get() = anim != null && !settlingOpen
@@ -929,8 +1139,9 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         set(p) {
             field = p
             val w = a.root.width
-            translationX = (p - 1) * w
-            if (a.overlay?.view === this) a.chrome.setNowProgress(p)
+            translationX = side * (1 - p) * w
+            // Home shifts away from the side the page comes from.
+            if (a.overlay?.view === this) a.chrome.setNowProgress(-side * p)
         }
 
     /** Animates to open or closed (then removes the page). */
@@ -940,7 +1151,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         val alive = a.lifetime.token()
         anim =
             android.animation.ValueAnimator.ofFloat(progress, if (open) 1f else 0f).apply {
-                duration = (120 + 200 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong()
+                duration = Motion.ms((180 + 100 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong())
                 interpolator = EASE
                 addUpdateListener { if (alive()) progress = it.animatedValue as Float }
                 addListener(
@@ -987,12 +1198,12 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
         }
         anim =
             android.animation.ValueAnimator.ofFloat(progress, 0f).apply {
-                duration = (120 + 200 * kotlin.math.abs(progress)).toLong()
+                duration = Motion.ms((180 + 100 * kotlin.math.abs(progress)).toLong())
                 interpolator = EASE
                 addUpdateListener {
                     if (!alive()) return@addUpdateListener
                     val p = it.animatedValue as Float
-                    translationX = (p - 1) * a.root.width
+                    translationX = side * (1 - p) * a.root.width
                 }
                 addListener(
                     object : android.animation.AnimatorListenerAdapter() {
@@ -1027,7 +1238,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     private fun childCanScrollRight(v: View, rawX: Float, rawY: Float): Boolean {
         val loc = IntArray(2).also(v::getLocationOnScreen)
         if (rawX < loc[0] || rawX > loc[0] + v.width || rawY < loc[1] || rawY > loc[1] + v.height) return false
-        if (v !== this && v.canScrollHorizontally(1)) return true
+        if (v !== this && v.canScrollHorizontally(-side)) return true
         if (v is android.view.ViewGroup) {
             for (i in 0 until v.childCount) {
                 if (childCanScrollRight(v.getChildAt(i), rawX, rawY)) return true
@@ -1045,7 +1256,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
                 downY = ev.rawY
             }
             MotionEvent.ACTION_MOVE -> {
-                val dx = downX - ev.rawX
+                val dx = side * (ev.rawX - downX)
                 if (
                     dx > slop && dx > 2 * kotlin.math.abs(ev.rawY - downY) && !childCanScrollRight(this, downX, downY)
                 ) {
@@ -1064,7 +1275,8 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         val v = velocity ?: return super.onTouchEvent(ev)
         v.addMovement(ev)
-        val x = ev.rawX - downX
+        // Towards open is positive, whichever side the page is on.
+        val x = -side * (ev.rawX - downX)
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> progress = (dragStart + x / maxOf(1, width)).coerceIn(0f, 1f)
             MotionEvent.ACTION_UP,
@@ -1073,7 +1285,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
                 val fling = 1000 * a.dp
                 val close =
                     ev.actionMasked == MotionEvent.ACTION_UP &&
-                        (v.xVelocity < -fling || v.xVelocity < fling && -x > width / 3f)
+                        (-side * v.xVelocity < -fling || -side * v.xVelocity < fling && -x > width / 3f)
                 v.recycle()
                 velocity = null
                 settle(!close)
@@ -1083,7 +1295,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette) : FrameLayout(a) {
     }
 }
 
-private fun MainActivity.contactView(m3: Palette, name: String, photo: String?, onClick: () -> Unit) =
+private fun MainActivity.contactView(m3: Palette, name: String, photo: android.graphics.Bitmap?, onClick: () -> Unit) =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
@@ -1092,7 +1304,8 @@ private fun MainActivity.contactView(m3: Palette, name: String, photo: String?, 
         addView(
             if (photo != null)
                 ImageView(context).apply {
-                    setImageURI(Uri.parse(photo))
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(photo)
                     clipToOutline = true
                     background =
                         GradientDrawable().apply {

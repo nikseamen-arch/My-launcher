@@ -19,7 +19,7 @@
 
 ## Установка
 
-Готовых выпусков пока нет, программа проверяется. Нужен Android 8 или новее.
+APK лежит на странице [Releases](https://github.com/nikseamen-arch/My-launcher/releases). Это первый выпуск, возможны ошибки. Нужен Android 8 или новее.
 
 ## Интернет и данные
 
@@ -27,7 +27,7 @@
 
 ## Для разработчиков
 
-Рабочая ветка: `feat/news-digest`. Состояние проекта в [PROJECT.md](https://github.com/nikseamen-arch/My-launcher/blob/feat/news-digest/PROJECT.md), изменения в [CHANGELOG.md](https://github.com/nikseamen-arch/My-launcher/blob/feat/news-digest/CHANGELOG.md), устройство кода в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Файлы сайта и магазинов в `docs/` и `fastlane/` остались от Vulcan и описывают его.
+Основная ветка: `main`. Состояние проекта в [PROJECT.md](PROJECT.md), изменения в [CHANGELOG.md](CHANGELOG.md), устройство кода в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Файлы сайта и магазинов в `docs/` и `fastlane/` остались от Vulcan и описывают его.
 
 ## Лицензия
 

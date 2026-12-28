@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_service_description">Umożliwia aplikacji Vulcan blokowanie ekranu, otwieranie ostatnich aplikacji, szybkich ustawień oraz menu zasilania za pomocą gestu. Usługa nie odczytuje zawartości ekranu.</string>
+    <string name="action_service_description">Umożliwia aplikacji My Launcher blokowanie ekranu, otwieranie ostatnich aplikacji, szybkich ustawień oraz menu zasilania za pomocą gestu. Usługa nie odczytuje zawartości ekranu.</string>
     <string name="set_cols">Kolumny</string>
     <string name="set_rows">Wiersze</string>
     <string name="set_pages">Strony</string>
@@ -41,9 +41,11 @@
     <string name="set_searchIcons">Ikony paska wyszukiwania</string>
     <string name="search_logo">Logo</string>
     <string name="search_logo_search">Lupa</string>
-    <string name="search_logo_vulcan">Vulcan</string>
+    <string name="search_logo_vulcan">My Launcher</string>
     <string name="search_buttons">Przyciski</string>
     <string name="search_buttons_info">Maksymalnie dwa, w kolejności ich dotknięcia</string>
+    <string name="search_tab_place">Położenie i kształt</string>
+    <string name="search_tab_inside">Logo i przyciski</string>
     <string name="searchStyle_rect">Prostokąt</string>
     <string name="searchStyle_rounded">Zaokrąglony</string>
     <string name="searchStyle_pill">Pigułka</string>
@@ -51,7 +53,7 @@
     <string name="set_glanceStyle">Styl zegara</string>
     <string name="glanceStyle_clock">Duży zegar i data</string>
     <string name="glanceStyle_date">Tylko data</string>
-    <string name="glanceStyle_theme">Duży w motywie Aparatura, w pozostałych tylko data</string>
+    <string name="glanceStyle_theme">Z motywu</string>
     <string name="clock">Zegar</string>
 
     <string name="set_lockLayout">Zablokuj układ</string>
@@ -62,7 +64,7 @@
     <string name="padding_bottom">Dół</string>
     <string name="set_widgetRadius">Promień zaokrąglenia narożników widżetów</string>
     <string name="set_widgetPadding">Marginesy wewnętrzne widżetu</string>
-    <string name="set_autoAdd">Dodawaj ikony nowych aplikacji do ekranu głównego</string>
+    <string name="set_autoAdd">Dodawaj nowe aplikacje do ekranu głównego</string>
     <string name="set_hideClock">Ukryj zegar na pasku stanu</string>
     <string name="set_hideClock_info">Na ekranie głównym. Wymaga jednorazowego nadania uprawnień z poziomu komputera</string>
     <string name="set_statusBar">Pasek powiadomień</string>
@@ -71,10 +73,15 @@
     <string name="statusBar_solid">Jednolity</string>
     <string name="statusBar_shadow">Cień</string>
     <string name="set_darkStatusIcons">Ciemne ikony paska powiadomień</string>
+    <string name="darkStatusIcons_auto">Automatyczne</string>
+    <string name="darkStatusIcons_off">Jasne</string>
+    <string name="darkStatusIcons_on">Ciemne</string>
+    <string name="hideClock_on">Wszystkie strony</string>
     <string name="set_orientation">Orientacja ekranu</string>
     <string name="orientation_portrait">Pionowa</string>
-    <string name="orientation_auto">Auto</string>
+    <string name="orientation_auto">Automatyczna</string>
     <string name="orientation_landscape">Pozioma</string>
+    <string name="orientation_auto_info">Obraca się wraz z telefonem, gdy w systemie Android włączone jest autoobracanie</string>
     <string name="set_dock">Dock</string>
     <string name="set_dockCols">Ikony w docku</string>
     <string name="set_dockPages">Strony docku</string>
@@ -90,7 +97,7 @@
     <string name="set_dockColor">Kolor tła</string>
     <string name="set_dockAlpha">Przezroczystość tła</string>
     <string name="set_dockBehindNav">Wyświetlaj za paskiem nawigacji</string>
-    <string name="set_swipeIndicator">Strzałka wskaźnika przesunięcia nad dockiem</string>
+    <string name="set_swipeIndicator">Strzałka przesunięcia w górę nad dokiem</string>
     <string name="set_dockShadow">Cień tła</string>
     <string name="set_dockOverlay">Wyświetlaj jako nakładkę</string>
     <string name="set_dockOverlay_info">Siatka ekranu głównego rozciąga się za dockiem</string>
@@ -107,6 +114,7 @@
     <string name="drawer_grid_landscape">Pozioma</string>
     <string name="drawer_grid_land_auto">Automatyczna</string>
     <string name="drawer_grid_land_auto_info">%1$d × %2$d, na podstawie siatki pionowej</string>
+    <string name="drawer_grid_land_portrait">Używane tylko wtedy, gdy Orientacja ekranu jest ustawiona na Automatyczna lub Pozioma</string>
     <string name="set_drawerAnim">Animacja otwierania</string>
     <string name="drawerAnim_slide">Wysunięcie w górę</string>
     <string name="drawerAnim_zoom">Powiększenie</string>
@@ -130,7 +138,7 @@
     <string name="set_rememberPosition">Zapamiętaj zakładkę i pozycję przewijania</string>
     <string name="set_closeAfterLaunch">Zamknij po uruchomieniu aplikacji</string>
     <string name="set_fastScroll">Szybki pasek przewijania</string>
-    <string name="set_fillFromBottom">Wypełniaj od dołu</string>
+    <string name="set_fillFromBottom">Położenie kart i listy</string>
     <string name="set_fillFromBottom_info">Aplikacje i zakładki zaczynają się u dołu ekranu, w zasięgu kciuka</string>
     <string name="set_foldersFirst">Foldery jako pierwsze</string>
     <string name="set_keepInAll">Pokazuj również aplikacje znajdujące się w innych zakładkach</string>
@@ -315,6 +323,8 @@
     <string name="folderbg_platform">Platforma</string>
     <string name="folderbg_square">Kwadrat</string>
     <string name="folderbg_icon">Taki sam jak kształt ikon</string>
+    <string name="folderbg_border">Obramowanie</string>
+    <string name="badgeColor_icon">Z ikony aplikacji</string>
     <string name="shape_system">Domyślny systemu</string>
     <string name="shape_circle">Okrągły</string>
     <string name="shape_square">Kwadratowy</string>
@@ -388,8 +398,8 @@
     <string name="color_indigo">Indygo</string>
     <string name="color_purple">Fioletowy</string>
     <string name="color_pink">Różowy</string>
-    <string name="on">Wł.</string>
-    <string name="off">Wył.</string>
+    <string name="on">Włączone</string>
+    <string name="off">Wyłączone</string>
     <string name="group_home">Ekran główny</string>
     <string name="group_dock">Dock</string>
     <string name="group_drawer">Szuflada aplikacji</string>
@@ -446,11 +456,12 @@
     <string name="permissions">Uprawnienia</string>
     <string name="permissions_info">Do czego launcher ma dostęp</string>
     <string name="default_home">Domyślny ekran główny</string>
-    <string name="default_home_info">Ustaw Vulcan jako swój ekran główny</string>
-    <string name="default_home_is">Vulcan jest Twoim ekranem głównym</string>
+    <string name="default_home_info">Ustaw My Launcher jako swój ekran główny</string>
+    <string name="default_home_is">My Launcher jest Twoim ekranem głównym</string>
     <string name="choose_hidden_apps">Wybierz ukryte aplikacje</string>
     <string name="default_page_one">Dodaj stronę, aby wybrać domyślną</string>
     <string name="restart">Uruchom ponownie launcher</string>
+    <string name="restart_info">Przeładowuje ekran główny i odświeża ikony w pamięci podręcznej</string>
     <string name="about">O aplikacji</string>
     <string name="contributors">Twórcy</string>
     <string name="contrib_info">Ludzie, którzy tworzą Vulcan</string>
@@ -464,7 +475,7 @@
     <string name="persona_polyglot">Poliglota</string>
     <string name="persona_polyglot_line">Nauczył Vulcan języka niemieckiego i rosyjskiego.</string>
     <string name="persona_architect_signature">Zmienia pusty ekran w prawdziwy dom.</string>
-    <string name="persona_polyglot_signature">Sprawia, że Vulcan czuje się jak w domu w kolejnych językach.</string>
+    <string name="persona_polyglot_signature">Sprawia, że My Launcher czuje się jak w domu w kolejnych językach.</string>
     <string name="persona_bug_hunter">Łowca błędów</string>
     <string name="persona_bug_hunter_line">Znalazł błędy ukrywające się między gestami.</string>
     <string name="persona_bug_hunter_signature">Spostrzegawcze oko, jasny raport i jeszcze jeden test.</string>
@@ -474,19 +485,19 @@
     <string name="persona_hint">Dotknij twórcę, aby poznać jego personę.</string>
     <string name="persona_close">Zamknij</string>
     <string name="persona_share">Udostępnij personę</string>
-    <string name="persona_share_text">%1$s to %2$s. %3$s\n\nPoznaj ludzi stojących za Vulcan: Ustawienia → Twórcy.\nhttps://github.com/krishnanunnir/vulcan-launcher</string>
+    <string name="persona_share_text">%1$s to %2$s. %3$s\n\nPoznaj ludzi stojących za My Launcher: Ustawienia → Twórcy.\nhttps://github.com/krishnanunnir/vulcan-launcher</string>
     <string name="persona_share_failed">Nie udało się udostępnić persony. Spróbuj ponownie.</string>
-    <string name="persona_card_brand">Vulcan / Twórcy</string>
+    <string name="persona_card_brand">My Launcher / Twórcy</string>
     <string name="persona_card_footer">Osoba stojąca za Twoim ekranem głównym.</string>
     <string name="persona_card_description">%1$s, %2$s. %3$s</string>
     <string name="version">Wersja %1$s</string>
-    <string name="about_text">Ekran główny bez dostępu do sieci: żadnych reklam, analityki czy śledzenia. Wszystko pozostaje na tym urządzeniu.</string>
     <string name="settings_search">Przeszukaj ustawienia</string>
     <string name="settings_no_match">Brak pasujących ustawień</string>
     <string name="dock_shadow_no_bg">Nieużywane bez tła docku</string>
     <string name="dock_shadow_housing">Dock z ramką ma swój własny cień</string>
     <string name="tab_private_fixed">Zawsze po karcie Wszystkie aplikacje</string>
     <string name="badges_off_unused">Nieużywane, gdy plakietki są wyłączone</string>
+    <string name="badges_pick_style">Wybierz styl, aby ustawić położenie, kształt, rozmiar i kolor</string>
     <string name="not_used_by_bg">Nieużywane przez tło %1$s</string>
     <string name="panels_amoled">Zawsze ciemne przy motywie Czarny AMOLED</string>
     <string name="set_iconPack">Pakiet ikon</string>   
@@ -516,6 +527,10 @@
     <string name="icon_from_app">Ikona innej aplikacji</string>
     <string name="icon">Ikona</string>
     <string name="icon_pack_unreadable">Nie można odczytać tego pakietu ikon</string>
+    <string name="apply_icon_pack">Zastosuj pakiet ikon</string>
+    <string name="apply_icon_pack_confirm">Użyć %1$s jako ikon aplikacji w My Launcher?</string>
+    <string name="icon_pack_applied">Zastosowano: %1$s</string>
+    <string name="copy_diagnostics">Kopiuj dane diagnostyczne</string>
     <string name="hide_apps">Ukryj aplikacje</string>
     <string name="new_tab">Nowa zakładka</string>
     <string name="new_folder">Nowy folder</string>
@@ -537,10 +552,10 @@
     <string name="reset">Resetuj</string>
     <string name="import_failed">Import nie powiódł się: %1$s</string>
     <string name="import_">Importuj</string>
-    <string name="picker_restarted">Aplikacja Vulcan została uruchomiona ponownie podczas wybierania. Spróbuj ponownie</string>
+    <string name="picker_restarted">Aplikacja My Launcher została uruchomiona ponownie podczas wybierania. Spróbuj ponownie</string>
     <string name="no_web_search_app">Brak aplikacji obsługującej wyszukiwanie w sieci</string>
     <string name="cant_open">Nie można otworzyć: %1$s</string>
-    <string name="shortcut_unavailable">Skrót jest niedostępny (ustaw Vulcan jako domyślny launcher)</string>
+    <string name="shortcut_unavailable">Skrót jest niedostępny (ustaw My Launcher jako domyślny launcher)</string>
     <string name="cant_open_activity">Nie można otworzyć tej aktywności</string>
     <string name="app_not_installed">Aplikacja nie jest zainstalowana</string>
     <string name="app_unavailable">Nie można teraz otworzyć aplikacji %1$s. Może być wyłączona: sprawdź Informacje o aplikacji.</string>
@@ -572,7 +587,7 @@
     <string name="resize_current">%1$s (obecny)</string>
     <string name="launcher_action">Działanie launchera</string>
     <string name="app_shortcut">Skrót aplikacji</string>
-    <string name="shortcut_requires_home">Ustaw aplikację Vulcan jako domyślny ekran główny, aby dodawać skróty aplikacji.</string>
+    <string name="shortcut_requires_home">Ustaw aplikację My Launcher jako domyślny ekran główny, aby dodawać skróty aplikacji.</string>
     <string name="app_shortcut_item">Skrót aplikacji…</string>
     <string name="no_app_shortcuts">Aplikacja %1$s nie ma skrótów</string>
     <string name="activity">Aktywność</string>
@@ -602,12 +617,12 @@
     <string name="no_app_handles">Brak aplikacji obsługującej to działanie</string>
     <string name="no_voice_app">Nie zainstalowano aplikacji głosowej. Zainstaluj aplikację do zamiany mowy na tekst, aby wyszukiwać głosowo.</string>
     <string name="accessibility_title">Włącz usługę ułatwień dostępu</string>
-    <string name="accessibility_text">Vulcan korzysta z interfejsu AccessibilityService API wyłącznie wtedy, gdy użyjesz gestu lub skrótu do zablokowania ekranu, otwarcia ostatnio używanych aplikacji, powiadomień, szybkich ustawień lub menu zasilania.\n\nUsługa nie odczytuje zawartości ekranu, nie rejestruje Twoich interakcji ani nie gromadzi i nie udostępnia danych osobowych. Wykonuje jedynie wybraną przez Ciebie akcję. Dostęp jest opcjonalny – pozostałe funkcje launchera działają bez niego. Możesz go wyłączyć w dowolnym momencie w ustawieniach ułatwień dostępu Androida.\n\nDotknij „Zgadzam się i otwórz ustawienia”, aby kontynuować, a następnie włącz akcje aplikacji Vulcan.</string>
+    <string name="accessibility_text">My Launcher korzysta z interfejsu AccessibilityService API wyłącznie wtedy, gdy użyjesz gestu lub skrótu do zablokowania ekranu, otwarcia ostatnio używanych aplikacji, powiadomień, szybkich ustawień lub menu zasilania.\n\nUsługa nie odczytuje zawartości ekranu, nie rejestruje Twoich interakcji ani nie gromadzi i nie udostępnia danych osobowych. Wykonuje jedynie wybraną przez Ciebie akcję. Dostęp jest opcjonalny – pozostałe funkcje launchera działają bez niego. Możesz go wyłączyć w dowolnym momencie w ustawieniach ułatwień dostępu Androida.\n\nDotknij „Zgadzam się i otwórz ustawienia”, aby kontynuować, a następnie włącz akcje aplikacji My Launcher.</string>
     <string name="agree_open_settings">Zgadzam się i otwórz ustawienia</string>
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="backup_saved">Kopia zapasowa została zapisana</string>
     <string name="backup_failed">Tworzenie kopii zapasowej nie powiodło się: %1$s</string>
-    <string name="skipped_settings">Pominięto ustawienia z wartościami, których Vulcan nie obsługuje: %1$s</string>
+    <string name="skipped_settings">Pominięto ustawienia z wartościami, których My Launcher nie obsługuje: %1$s</string>
     <string name="now_media">Multimedia</string>
     <string name="now_notification_access">Włącz dostęp do powiadomień</string>
     <string name="now_playing">Odtwarzanie</string>
@@ -723,16 +738,16 @@
     <string name="page_of">Strona %1$d z %2$d</string>
     <string name="not_launcher_backup">To nie jest kopia zapasowa z %1$s</string>
     <string name="list_or">%1$s lub %2$s</string>
-    <string name="not_vulcan_backup">To nie jest kopia zapasowa aplikacji Vulcan</string>
+    <string name="not_vulcan_backup">To nie jest kopia zapasowa aplikacji My Launcher</string>
     <string name="backup_empty">Plik jest pusty. Zapisywanie kopii zapasowej mogło się jeszcze nie zakończyć.</string>     
     <string name="backup_other_launcher">Kopia zapasowa innego launchera: użyj opcji Importuj z innego launchera.</string>
-    <string name="backup_newer">Utworzono w nowszej wersji Vulcan. Zaktualizuj aplikację Vulcan, aby przywrócić kopię.</string>
+    <string name="backup_newer">Utworzono w nowszej wersji My Launcher. Zaktualizuj aplikację My Launcher, aby przywrócić kopię.</string>
     <string name="backup_too_large">Plik jest za duży, aby mógł być kopią zapasową</string>
     <string name="import_damaged">Ten plik jest uszkodzony lub niekompletny. Skopiuj go ponownie.</string>
     <string name="auto_backup_not_saved">Nie udało się zapisać automatycznej kopii zapasowej</string>
     <string name="restore_not_saved">Nie udało się zapisać przywróconej konfiguracji</string>
-    <string name="badge_service_label">Plakietki Vulcan</string>
-    <string name="action_service_label">Działania Vulcan</string>
+    <string name="badge_service_label">Plakietki My Launcher</string>
+    <string name="action_service_label">Działania My Launcher</string>
     <plurals name="filter_icons">
         <item quantity="one">Filtruj %1$d ikonę</item>
         <item quantity="few">Filtruj %1$d ikony</item>
@@ -788,9 +803,29 @@
     <string name="low_contrast">Trudne do odczytania</string>
     <string name="low_contrast_info">Przy tym kolorze część tekstu będzie miała kontrast %1$s:1, podczas gdy wymagany kontrast do łatwego czytania to %2$s:1.</string>
     <string name="save_anyway">Zapisz mimo to</string>
+    <string name="theme_system">Kolory systemowe</string>
+    <string name="colors_day_info">Kolory dzienne są używane, gdy My Launcher jest jasny. Nieustawiony kolor jest pobierany z motywu.</string>
+    <string name="colors_night_info">Kolory nocne są używane, gdy My Launcher jest ciemny: w nocy lub gdy motyw panelu jest ustawiony na Ciemny.</string>
+    <string name="colors_everywhere">Wszędzie</string>
+    <string name="colors_surfaces">Powierzchnie</string>
+    <string name="colors_parts">Elementy · takie same w dzień i w nocy</string>
+    <string name="role_drawer">Tło szuflady aplikacji</string>
+    <string name="role_drawerAccent">Akcent szuflady aplikacji</string>
+    <string name="role_now">Tło ekranu Teraz</string>
+    <string name="same_as_accent">Taki sam jak akcent</string>
+    <string name="color_on_dark">%1$s · ciemny</string>
+    <string name="color_on_light">%1$s · jasny</string>
+    <string name="surface_text_follows">Tekst automatycznie zmienia się na jasny lub ciemny, aby pasował.</string>
+    <string name="reset_day_colors">Resetuj kolory dzienne</string>
+    <string name="reset_night_colors">Resetuj kolory nocne</string>
+    <string name="custom_colors_day_night">%1$d dziennych · %2$d nocnych</string>
+    <string name="set_indicatorColor">Kolor wskaźnika</string>
+    <string name="indicatorColor_labels">Taki sam jak etykiety</string>
+    <string name="night_surface_hint">Aby zachować jasną szufladę aplikacji lub ekran Teraz w nocy, ustaw dla nich kolor nocny w sekcji Kolory niestandardowe.</string>
     <string name="set_drawerSearch">Pasek wyszukiwania</string>
     <string name="drawerSearch_style">Zgodny ze stylem szuflady</string>
     <string name="labelSize_home">Taki sam jak na ekranie głównym</string>
+    <string name="size_own">Własny rozmiar</string>
     <string name="action_torch">Przełącz latarkę</string>
     <string name="action_locklayout">Zablokuj lub odblokuj układ</string>
     <string name="action_work">Wstrzymaj lub wznów aplikacje służbowe</string>
@@ -807,19 +842,18 @@
     <string name="no_work_profile">Brak profilu służbowego</string>  
     <string name="work_paused">Profil służbowy jest wstrzymany</string>
     <string name="work_resumed">Profil służbowy jest włączony</string>
-    <string name="work_needs_home">Ustaw Vulcan jako aplikację ekranu głównego, aby wstrzymywać aplikacje służbowe</string>
+    <string name="work_needs_home">Ustaw My Launcher jako aplikację ekranu głównego, aby wstrzymywać aplikacje służbowe</string>
     <string name="work_refused">System Android nie zmienił stanu profilu służbowego</string>
     <string name="no_flashlight">Latarka jest obecnie niedostępna</string>
     <string name="name">Nazwa</string>
     <string name="backup_panel_reset">Zacznij od nowa</string>
     <string name="backup_to_file">Zapisz kopię zapasową</string>
     <!-- The name under Vulcan's icon in Android's "Open with" list and share sheet, for a backup file. -->
-    <string name="open_backup_label">Przywróć w Vulcan</string>
+    <string name="open_backup_label">Przywróć w My Launcher</string>
     <string name="backup_send">Wyślij kopię zapasową</string>
     <string name="restore_from_file">Przywróć z pliku</string>
-    <string name="restore_auto_info">Zapisano %1$s</string>
     <string name="restore_auto_none">Brak automatycznych kopii zapasowych</string>
-    <string name="restore_auto_none_info">Vulcan zapisuje jedną kopię dziennie na tym telefonie i przechowuje trzy ostatnie</string>
+    <string name="restore_auto_none_info">My Launcher zapisuje jedną kopię dziennie na tym telefonie i przechowuje trzy ostatnie</string>
     <string name="restore_auto_confirm">Zastąpić układ i ustawienia automatyczną kopią zapasową z dnia %1$s?</string>
     <string name="restore">Przywróć</string>
     <string name="share_style_link">Udostępnij jako adres URL</string>
@@ -842,7 +876,6 @@
         <item quantity="other">Zastosować %1$d ustawienia z tego linku? Elementy ekranu głównego pozostaną zapisane, ale zmiana siatki może je przesunąć.</item>
     </plurals>
     <string name="import_launcher_backup">Importuj z innego launchera</string>
-    <string name="perm_intro">Vulcan nigdy nie łączy się z internetem. Poniższe opcje pozwalają mu na więcej, a każda z nich działa dopiero po wyrażeniu zgody w ustawieniach systemu Android.</string>
     <string name="perm_count">Dozwolone: %1$d z %2$d</string>
     <string name="perm_notifications">Dostęp do powiadomień</string>
     <string name="perm_notifications_info">Plakietki oraz powiadomienia w menu długiego naciśnięcia</string>
@@ -873,23 +906,20 @@
         <item quantity="other">%1$d skrótów</item>
     </plurals>
     <!-- First run -->
-    <string name="welcome_tagline">Ekran główny bez dostępu do internetu. Żadne dane nie opuszczą Twojego telefonu.</string>
     <string name="welcome_begin">Rozpocznij</string>
     <string name="welcome_home_title">Ustaw jako domyślny</string>
-    <string name="welcome_home_body">Vulcan otworzy się po naciśnięciu przycisku Ekran główny. W każdej chwili możesz wrócić do poprzedniego w ustawieniach Androida.</string>
+    <string name="welcome_home_body">My Launcher otworzy się po naciśnięciu przycisku Ekran główny. W każdej chwili możesz wrócić do poprzedniego w ustawieniach Androida.</string>
     <string name="welcome_home_set">Ustaw jako aplikację ekranu głównego</string>
     <string name="welcome_not_now">Nie teraz</string>
     <string name="welcome_setup_title">Przenieś swój ekran główny</string>
     <string name="welcome_setup_body">Wybierz kopię zapasową z %1$s, aby przenieść aplikacje, foldery, dock, siatkę i widżety.</string>
     <string name="welcome_import">Importuj z innego launchera</string>
-    <string name="welcome_restore">Przywróć kopię zapasową Vulcan</string>
+    <string name="welcome_restore">Przywróć kopię zapasową My Launcher</string>
     <string name="welcome_fresh">Zacznij od nowa</string>
-    <string name="quick_start">Szybki start</string>
-    <string name="quick_start_info">Wybierz ponownie kolory, jasny lub ciemny motyw oraz szufladę</string>
     <string name="quick_start_title">Dostosuj do siebie</string>
     <string name="quick_start_body">Możesz to później zmienić w Ustawieniach.</string>
     <string name="quick_colors">Kolory</string>
-    <string name="quick_vulcan">Vulcan</string>
+    <string name="quick_vulcan">My Launcher</string>
     <string name="quick_wallpaper">Tapeta</string>
     <string name="quick_black">Czarny</string>
     <string name="quick_mode">Jasny lub ciemny</string>
@@ -904,22 +934,22 @@
     <string name="widget_slot_describe">Dodaj widżet %1$s</string>
     <string name="review_title">Twój ekran główny z %1$s</string>
     <string name="review_another">Wybierz inny plik</string>
-    <string name="import_is_vulcan">To kopia zapasowa Vulcan: użyj opcji „Przywróć z pliku”.</string>
+    <string name="import_is_vulcan">To kopia zapasowa My Launcher: użyj opcji „Przywróć z pliku”.</string>
     <string name="import_no_layout">Ta kopia zapasowa %1$s nie zawiera ekranu głównego</string>
     <string name="import_nothing">Żadnej aplikacji z tej kopii nie ma na tym telefonie</string>
     <string name="review_grid">%1$d × %2$d</string>
     <string name="review_grid_half">, połówki komórek</string>
     <string name="review_grid_start">, zaczyna od strony %1$d</string>
-    <string name="review_kept">Twój pakiet ikon, motyw i inne ustawienia Vulcana zostają bez zmian.</string>
-    <string name="review_kept_rest">Pozostałe ustawienia launchera Vulcan pozostają bez zmian.</string>
-    <string name="review_newer">Ta kopia zapasowa pochodzi z nowszej wersji %1$s, niż zna Vulcan. Sprawdź podgląd przed importem.</string>
+    <string name="review_kept">Twój pakiet ikon, motyw i inne ustawienia My Launchera zostają bez zmian.</string>
+    <string name="review_kept_rest">Pozostałe ustawienia launchera My Launcher pozostają bez zmian.</string>
+    <string name="review_newer">Ta kopia zapasowa pochodzi z nowszej wersji %1$s, niż zna My Launcher. Sprawdź podgląd przed importem.</string>
     <string name="review_row_renamed">Aplikacje z nową nazwą</string>
     <string name="review_row_icons">Zmienione ikony</string>
     <string name="review_row_settings">Zmienione ustawienia</string>
     <string name="review_row_settings_left">Pozostałe ustawienia</string>
     <string name="review_labels_home">Ekran główny: %1$s</string>
     <string name="review_labels_dock">Dock: %1$s</string>
-    <string name="review_no_room">Brak na nie miejsca na ekranie głównym launchera Vulcan</string>
+    <string name="review_no_room">Brak na nie miejsca na ekranie głównym launchera My Launcher</string>
     <plurals name="review_tabs"><item quantity="one">%1$d zakładka</item><item quantity="few">%1$d zakładki</item><item quantity="many">%1$d zakładek</item><item quantity="other">%1$d zakładki</item></plurals>
     <plurals name="review_gestures"><item quantity="one">%1$d gest</item><item quantity="few">%1$d gesty</item><item quantity="many">%1$d gestów</item><item quantity="other">%1$d gestu</item></plurals>
     <string name="review_comes_over">Przenoszone</string>
@@ -945,7 +975,7 @@
         <item quantity="many">%1$d skrótów</item>
         <item quantity="other">%1$d skrótu</item>
     </plurals>
-    <string name="review_shortcut_kind">Vulcan nie może otworzyć tego typu skrótu</string>
+    <string name="review_shortcut_kind">My Launcher nie może otworzyć tego typu skrótu</string>
     <plurals name="review_icons"><item quantity="one">%1$d ikona</item><item quantity="few">%1$d ikony</item><item quantity="many">%1$d ikon</item><item quantity="other">%1$d ikony</item></plurals>
     <plurals name="review_icons_pages"><item quantity="one">%1$d ikona na %2$d stronach docka</item><item quantity="few">%1$d ikony na %2$d stronach docka</item><item quantity="many">%1$d ikon na %2$d stronach docka</item><item quantity="other">%1$d ikony na %2$d stronach docka</item></plurals>
     <string name="review_row_widgets">Widżety</string>
@@ -975,13 +1005,13 @@
         <item quantity="many">Przywróć swoje %1$d widżetów</item>
         <item quantity="other">Przywróć swoje %1$d widżetu</item>
     </plurals>
-    <string name="widgets_body">Android pyta tylko raz, zanim Vulcan będzie mógł wyświetlać widżety. Zaznacz to pole, a pozostałe wrócą automatycznie.</string>
-    <string name="widgets_always">Zawsze zezwalaj aplikacji Vulcan</string>
+    <string name="widgets_body">Android pyta tylko raz, zanim My Launcher będzie mógł wyświetlać widżety. Zaznacz to pole, a pozostałe wrócą automatycznie.</string>
+    <string name="widgets_always">Zawsze zezwalaj aplikacji My Launcher</string>
     <string name="widgets_continue">Kontynuuj</string>
     <string name="widgets_skip">Pomiń na razie</string>
     <!-- App drawer › Tabs and Folders -->
     <string name="group_tabs">Zakładki</string>
-    <string name="group_drawer_folders">Foldery</string>
+    <string name="group_drawer_folders">Foldery w szufladzie</string>
     <string name="set_tabBar">Pasek zakładek</string>
     <string name="tab_bar_scroll">Przewijany</string>
     <string name="tab_bar_wrap">Zawijany</string>
@@ -1009,8 +1039,6 @@
     <string name="folder_keep_in_drawer_info">Zachowaj je również na głównej liście aplikacji</string>
     <string name="folder_apps_only_folder">%1$s · Tylko w folderze</string>
     <string name="suggest_folders">Zaproponuj foldery</string>
-    <string name="suggest_title">Proponowane foldery</string>
-    <string name="suggest_info">Pogrupowane według kategorii aplikacji. Aplikacje już przypisane do folderów pozostaną na swoim miejscu.</string>
     <string name="create">Utwórz</string>
     <string name="create_n">Utwórz (%d)</string>
     <string name="done">Gotowe</string>
@@ -1066,7 +1094,7 @@
     <string name="dock_icon_size_fits">Wyświetlane w rozmiarze %1$d dp w %2$d-kolumnowym docku. Mniej kolumn zwolni miejsce na większe ikony.</string>
     <string name="sheet_home_search_bar">Pasek wyszukiwania na ekranie głównym</string>
     <string name="search_bar_off_unused">Nieużywane, gdy pasek wyszukiwania jest wyłączony</string>
-    <string name="indicator_tap_preview">Dotknij podglądu, aby przełączać strony · Strona %1$d z 3</string>
+    <string name="indicator_tap_preview">Dotknij podglądu, aby przełączać strony · Strona %1$d z %2$d</string>
     <string name="indicator_plain_info">Równe kropki; aktywna strona jest podświetlona</string>
     <string name="indicator_signal_info">Kropka aktywnej strony w kolorze akcentu</string>
     <string name="indicator_dots_info">Aktywna kropka rozciąga się w pigułkę</string>
@@ -1111,12 +1139,12 @@
     <string name="sample_app_clock">Zegar</string>
     <string name="sample_clock_date">pon., 7 gru</string>
     <string name="sheet_drawer_style">Styl i przezroczystość szuflady</string>
-    <string name="sheet_drawer_grid">Siatka i ikony</string>
     <string name="sheet_drawer_search">Wyszukiwanie w szufladzie</string>
     <string name="drawer_opacity_fixed">Ustalona przez styl</string>
     <string name="drawer_fast_scroll_pages">Nieużywane przy stronach poziomych</string>
     <string name="drawer_arrange_manual_hint">Przeciągnij aplikacje, aby ustawić własną kolejność</string>
     <string name="drawer_label_same_as_home">Tak jak na ekranie głównym</string>
+    <string name="same_as_home_dp">Taki sam jak ekran główny · %1$d dp</string>
     <string name="drawer_search_off_unused">Nieużywane, gdy pasek wyszukiwania jest wyłączony</string>
     <string name="pages_default_summary">Strona %1$d z %2$d</string>
     <string name="set_wallpaperScroll_info">Przesuwaj szerokie tapety podczas przełączania stron</string>
@@ -1126,7 +1154,7 @@
     <string name="indicator_hidden_preview">Wskaźnik stron jest ukryty</string>
     <string name="widget_frame_summary">Narożniki %1$d dp · odstęp %2$d%%</string>
     <string name="grid_padding_suffix">Odstęp: %1$s</string>
-    <string name="color_follows_theme">Zgodnie z motywem</string>
+    <string name="color_follows_theme">Z motywu</string>
     <!-- Consolidated Settings rows & sheets (Folders, Notification badges) -->
     <string name="sec_folder_appearance">Wygląd</string>
     <string name="sec_folder_interaction">Interakcja</string>
@@ -1178,14 +1206,13 @@
     <string name="badge_sample_messages">Wiadomości</string>
     <string name="badge_sample_mail">Poczta</string>
     <string name="badge_sample_calendar">Kalendarz</string>
-    <string name="badges_preview_off">Plakietki są wyłączone — ikony pozostają czyste</string>
     <string name="badges_preview_dynamic">Pokazuje obraz z powiadomienia, jeśli jest dostępny; w przeciwnym razie używa koloru</string>
     <string name="badges_perm_title">Wymagany dostęp do powiadomień</string>
-    <string name="badges_perm_info">Zezwól aplikacji Vulcan na odczytywanie liczby nieprzeczytanych powiadomień dla plakietek</string>
+    <string name="badges_perm_info">Zezwól aplikacji My Launcher na odczytywanie liczby nieprzeczytanych powiadomień dla plakietek</string>
 
     <!-- Look & feel consolidated sheets -->
     <string name="sec_colors_night">Kolory i tryb nocny</string>
-    <string name="sec_motion_blur">Animacje i rozmycie</string>
+    <string name="sec_motion_blur">Ruch, rozmycie i wibracje</string>
     <string name="sheet_icon_shape_style">Kształt i styl ikon</string>
     <string name="reset_icons">Cofnij niestandardowe ikony</string>
     <plurals name="reset_icons_info">
@@ -1203,13 +1230,10 @@
     <string name="reset_icons_body">Każda wróci do ikony z Twojego pakietu ikon lub domyślnej ikony aplikacji. Nazwy i inne zmiany pozostaną.</string>
     <string name="reset_icons_ok">Cofnij ikony</string>
     <string name="tab_icon_shape">Kształt</string>
-    <string name="tab_icon_legacy_shadow">Starsze i cień</string>
+    <string name="tab_icon_legacy_shadow">Rozmiar i cień</string>
     <string name="iconPack_system_info">Wbudowane ikony aplikacji Androida</string>
     <string name="iconPack_themed">Motyw systemowy</string>
     <string name="iconPack_themed_info">Monochromatyczne ikony z tapety (Android 13+)</string>
-    <string name="iconPack_builtin_tag">Wbudowany</string>
-    <string name="iconPack_installed_tag">Zainstalowany</string>
-    <string name="iconPack_active_tag">Aktywny</string>
     <string name="iconPack_uncovered_short">Nieobjęte</string>
     <string name="iconPack_autogen_short">Automatyczny motyw nieobjętych</string>
     <string name="iconPack_autogen_title">Dopasuj nieobjęte ikony</string>
@@ -1242,7 +1266,6 @@
     <string name="launchAnim_zoom_info">Powiększa okno z dotkniętej ikony</string>
     <string name="launchAnim_reveal_info">Otwiera się od krawędzi ikony</string>
     <string name="launchAnim_circle_info">Okrąg w kolorze ikony wypełnia ekran</string>
-    <string name="launchAnim_reveal_info">Okrągłe odsłonięcie rozchodzące się od ikony</string>
     <string name="launchAnim_fade_info">Płynne przenikanie do okna aplikacji</string>
     <string name="launchAnim_slideup_info">Płynnie wysuwa się od dolnej krawędzi</string>
     <string name="launchAnim_slideleft_info">Wsuwa się od prawej krawędzi</string>
@@ -1257,6 +1280,7 @@
     <string name="sec_swipes">Przesunięcia</string>
     <string name="sec_taps">Dotknięcia</string>
     <string name="sec_pinch_rotate">Uszczypnięcie i obrót</string>
+    <string name="sec_preview">Podgląd</string>
     <string name="home_first_title">Najpierw strona domyślna</string>
     <string name="home_first_info">Drugie naciśnięcie uruchamia: %1$s</string>
     <string name="home_first_unused">Używane tylko wtedy, gdy przycisk ekranu głównego wykonuje inną akcję</string>
@@ -1287,16 +1311,21 @@
 
     <!-- Pluggable search bar widget (#185) -->
     <string name="search_bar_replace">Zastąp widżetem</string>
-    <string name="search_bar_restore">Przywróć wyszukiwarkę Vulcan</string>
+    <string name="search_bar_restore">Przywróć wyszukiwarkę My Launcher</string>
     <string name="search_bar_home_menu">Menu ekranu głównego</string>
 
     <!-- ColorEditor alpha slider (#168) -->
     <string name="color_opacity">Nieprzezroczystość</string>
 
     <!-- Bottom drawer modes (#180) -->
-    <string name="fillFromBottom_off">Wyłączone</string>
-    <string name="fillFromBottom_controls">Zakładki na dole, lista od góry do dołu</string>
-    <string name="fillFromBottom_on">Zakładki na dole, wypełnianie od dołu</string>
+    <string name="fillFromBottom_off">Wszystko na górze</string>
+    <string name="fillFromBottom_controls">Karty na dole</string>
+    <string name="fillFromBottom_on">Wszystko na dole</string>
+    <string name="fillFromBottom_off_info">Pasek kart i pierwsze aplikacje są na górze szuflady</string>
+    <string name="fillFromBottom_controls_info">Pasek kart schodzi pod kciuk; aplikacje nadal zaczynają się u góry</string>
+    <string name="fillFromBottom_on_info">Pasek kart i aplikacje są na dole, pod kciukiem; aplikacje wypełniają się w górę</string>
+    <string name="glanceStyle_now_clock">Teraz duży zegar</string>
+    <string name="glanceStyle_now_date">Teraz data</string>
     
     <!-- Default dock page (#203) & Action URIs (#165, #149) -->
     <string name="set_defaultDockPage">Domyślna strona docku</string>
@@ -1347,7 +1376,6 @@
     <string name="backup_panel_manual">Ręczna kopia</string>
     <string name="backup_panel_style_migration">Styl i migracja</string>
     <string name="backup_daily_title">Codzienne kopie</string>
-    <string name="backup_daily_none_summary">Brak kopii · Zapisuje raz dziennie</string>
     <string name="backup_daily_stage_policy">1/dzień · zachowuje 3 ostatnie</string>
     <string name="backup_daily_mirrored">Kopiowane do %1$s</string>
     <string name="backup_daily_folder_err">Folder wymaga uwagi</string>
@@ -1360,42 +1388,24 @@
     <string name="backup_copy_latest">Najnowsza codzienna kopia</string>
     <string name="backup_copy_previous">Poprzednia kopia</string>
     <string name="backup_copy_oldest">Najstarsza zachowana kopia</string>
-    <string name="backup_folder_title">Folder kopii</string>
-    <string name="backup_folder_off_summary">Wył. · Dodatkowe kopie dla aplikacji synchronizacji</string>
     <string name="backup_folder_on_summary">%1$s · Zapisano %2$s</string>
     <string name="backup_folder_err_summary">%1$s · Nie udało się zapisać</string>
-    <string name="backup_folder_node_phone">Ten telefon</string>
     <string name="backup_folder_none">Brak folderu</string>
-    <string name="backup_folder_stage_tap">Dotknij, aby wybrać</string>
-    <string name="backup_folder_stage_pending">Gotowe</string>
-    <string name="backup_folder_stage_err">Błąd zapisu</string>
-    <string name="backup_folder_stage_note">Niezaszyfrowany JSON · Dla aplikacji synchronizacji</string>
-    <string name="backup_status_synced">Zsynchronizowano</string>
-    <string name="backup_status_reconnect">Połącz ponownie</string>
-    <string name="backup_status_ready">Gotowe</string>
-    <string name="backup_status_off">Wył.</string>
     <string name="backup_folder_choose">Wybierz folder</string>
-    <string name="backup_folder_choose_info">Android zachowuje dostęp po restarcie</string>
-    <string name="backup_action_choose">Wybierz</string>
-    <string name="backup_folder_change_title">Wybierz inny folder</string>
-    <string name="backup_folder_reconnect">Połącz folder ponownie</string>
-    <string name="backup_folder_change_info">Wybierz nową lokalizację dla codziennych kopii</string>
     <string name="backup_action_change">Zmień</string>
-    <string name="backup_folder_stop_title">Przestań zapisywać w folderze</string>
     <string name="backup_folder_stop_info">Istniejące pliki w %1$s pozostaną na miejscu</string>
-    <string name="backup_folder_stop">Zatrzymaj</string>
     <string name="backup_folder_saved">Automatyczne kopie zapisano w folderze</string>
     <string name="backup_folder_failed">Nie udało się zapisać w tym folderze</string>
     <string name="backup_save_summary">Zapisz w pliku lub wyślij do aplikacji</string>
-    <string name="backup_save_stage_title">Bieżąca konfiguracja Vulcan</string>
+    <string name="backup_save_stage_title">Bieżąca konfiguracja My Launcher</string>
     <string name="backup_save_stage_sub">Pełna kopia offline (.json) · Układ, foldery, widżety i ustawienia</string>
     <string name="backup_save_file_card">Zapisz w pliku</string>
     <string name="backup_save_file_card_info">Wybierz folder w tym telefonie</string>
     <string name="backup_send_card">Wyślij do aplikacji</string>
     <string name="backup_send_card_info">Poczta, czat lub chmura</string>
-    <string name="backup_restore_file_summary">Kopia Vulcan (.json)</string>
-    <string name="restore_file_confirm_named">Zastąpić układ i ustawienia plikiem %1$s? Vulcan najpierw zapisze automatyczną kopię obecnej konfiguracji.</string>
-    <string name="restore_file_confirm">Zastąpić układ i ustawienia tym plikiem kopii? Vulcan najpierw zapisze automatyczną kopię obecnej konfiguracji.</string>
+    <string name="backup_restore_file_summary">Kopia My Launcher (.json)</string>
+    <string name="restore_file_confirm_named">Zastąpić układ i ustawienia plikiem %1$s? My Launcher najpierw zapisze automatyczną kopię obecnej konfiguracji.</string>
+    <string name="restore_file_confirm">Zastąpić układ i ustawienia tym plikiem kopii? My Launcher najpierw zapisze automatyczną kopię obecnej konfiguracji.</string>
     <string name="backup_style_links">Linki do stylów</string>
     <string name="backup_style_default_summary">Ustawienia domyślne · Importuj URL</string>
     <string name="backup_style_default_pill">Domyślne</string>
@@ -1408,20 +1418,7 @@
     <string name="backup_style_paste_info">Ze schowka</string>
     <string name="backup_style_review_btn">Przejrzyj zmiany</string>
     <string name="backup_style_review_info">Podgląd przed zastosowaniem</string>
-    <string name="backup_quick_start_summary">Kolory, tryb nocny i szuflada</string>
     <string name="backup_reset_summary">Czyści układ i wszystkie ustawienia</string>
-    <plurals name="backup_daily_summary">
-        <item quantity="one">%1$d kopia · Ostatnio zapisano %2$s</item>
-        <item quantity="few">%1$d kopie · Ostatnio zapisano %2$s</item>
-        <item quantity="many">%1$d kopii · Ostatnio zapisano %2$s</item>
-        <item quantity="other">%1$d kopii · Ostatnio zapisano %2$s</item>
-    </plurals>
-    <plurals name="backup_folder_node_copies">
-        <item quantity="one">%1$d codzienna kopia</item>
-        <item quantity="few">%1$d codzienne kopie</item>
-        <item quantity="many">%1$d codziennych kopii</item>
-        <item quantity="other">%1$d codziennych kopii</item>
-    </plurals>
     <plurals name="backup_chip_pages">
         <item quantity="one">%1$d strona</item>
         <item quantity="few">%1$d strony</item>
@@ -1446,4 +1443,80 @@
         <item quantity="many">%1$d ustawień · Udostępnij lub importuj URL</item>
         <item quantity="other">%1$d ustawień · Udostępnij lub importuj URL</item>
     </plurals>
+    <string name="drawerStyle_pages_info">Poziome strony przewijane jak ekran główny</string>
+    <string name="lock_sheet_info">Ikony, widżety i strony pozostają na swoich miejscach. Odblokuj, aby je przenosić, dodawać lub usuwać.</string>
+    <string name="reset_not_saved">Nie udało się zapisać resetowania. Nic nie zmieniono</string>
+    <string name="import_unreadable">My Launcher nie może odczytać tej kopii zapasowej (%1$s)</string>
+    <string name="review_wallpaper">My Launcher zachowuje tapetę Twojego telefonu</string>
+    <string name="review_damaged">Część tej kopii zapasowej jest uszkodzona, więc niektóre elementy zostaną pominięte. Sprawdź podgląd przed importem.</string>
+    <plurals name="more_apps_count">
+        <item quantity="one">Jeszcze %d aplikacja</item>
+        <item quantity="few">Jeszcze %d aplikacje</item>
+        <item quantity="many">Jeszcze %d aplikacji</item>
+        <item quantity="other">Jeszcze %d aplikacji</item>
+    </plurals>
+    <plurals name="restore_dropped">
+        <item quantity="one">Nie udało się odczytać %1$d elementu ekranu głównego i został pominięty (%2$s)</item>
+        <item quantity="few">Nie udało się odczytać %1$d elementów ekranu głównego i zostały pominięte (%2$s)</item>
+        <item quantity="many">Nie udało się odczytać %1$d elementów ekranu głównego i zostały pominięte (%2$s)</item>
+        <item quantity="other">Nie udało się odczytać %1$d elementów ekranu głównego i zostały pominięte (%2$s)</item>
+    </plurals>
+    <plurals name="restore_repaired">
+        <item quantity="one">%1$d element ekranu głównego znajdował się poza siatką i został na nią przeniesiony</item>
+        <item quantity="few">%1$d elementy ekranu głównego znajdowały się poza siatką i zostały na nią przeniesione</item>
+        <item quantity="many">%1$d elementów ekranu głównego znajdowało się poza siatką i zostało na nią przeniesionych</item>
+        <item quantity="other">%1$d elementów ekranu głównego znajdowało się poza siatką i zostało na nią przeniesionych</item>
+    </plurals>
+    <string name="wifi_place">Położenie okien</string>
+    <string name="wifi_place_info">Pytanie przed połączeniem i ostrzeżenia o zużyciu</string>
+    <string name="wifi_place_top">Na górze</string>
+    <string name="wifi_place_center">Na środku</string>
+    <string name="wifi_place_bottom">Na dole</string>
+    <string name="wifi_place_try">Pokaż przykład</string>
+    <string name="wifi_sample_title">Przykład: połączyć Starlink?</string>
+    <string name="wifi_sample_info">Tak będzie wyglądać okno. Przyciski tylko zamykają przykład.</string>
+    <string name="wifi_sample_app">Aplikacja %1$d</string>
+    <string name="wifi_sample_connect">Połącz</string>
+    <string name="wallpaper_home">Ekran główny</string>
+    <string name="wallpaper_lock">Ekran blokady</string>
+    <string name="wallpaper_cover">Ekran zewnętrzny</string>
+    <string name="wallpaper_inner">Ekran wewnętrzny</string>
+    <string name="wallpaper_zoom">Rozmiar</string>
+    <string name="wallpaper_cover_ready">Tapeta ekranu zewnętrznego jest ustawiona</string>
+    <string name="wallpaper_inner_ready">Tapeta ekranu wewnętrznego jest ustawiona</string>
+    <string name="wallpaper_unfold">Rozłóż telefon, aby umieścić to zdjęcie na ekranie wewnętrznym</string>
+    <string name="wallpaper_fold">Złóż telefon, aby umieścić to zdjęcie na ekranie zewnętrznym</string>
+    <string name="wallpaper_hide_home">Ukryj ekran główny</string>
+    <string name="wallpaper_show_home">Pokaż ekran główny</string>
+    <string name="wallpaper_hide_clock">Ukryj zegar</string>
+    <string name="wallpaper_show_clock">Pokaż zegar</string>
+    <string name="wallpaper_hide_panel">Ukryj panel</string>
+    <string name="wallpaper_show_panel">Pokaż panel</string>
+    <string name="backup_inside_title">W launcherze</string>
+    <string name="backup_inside_on">Ostatnia: %1$s</string>
+    <string name="backup_inside_none">Brak kopii</string>
+    <string name="backup_inside_note">Z tej kopii launcher sam przywraca ekran główny. Zniknie po odinstalowaniu launchera.</string>
+    <string name="backup_inside_show">Pokaż kopie</string>
+    <string name="backup_folder_mine">Mój folder</string>
+    <string name="backup_folder_off_note">Druga kopia tych samych plików w twoim folderze. Zostanie po odinstalowaniu launchera. Pliki nie są zaszyfrowane.</string>
+    <string name="backup_folder_on_note">Zostanie po odinstalowaniu launchera. Pliki nie są zaszyfrowane.</string>
+    <string name="backup_folder_err_note">Folder usunięto lub odebrano do niego dostęp. Kopia w launcherze jest osobna i nie została naruszona.</string>
+    <string name="backup_folder_err_note_last">Folder usunięto lub odebrano do niego dostęp. Ostatnia kopia: %1$s. Kopia w launcherze jest osobna i nie została naruszona.</string>
+    <string name="backup_folder_turn_off">Wyłącz</string>
+    <string name="backup_folder_again">Wybierz ponownie</string>
+    <string name="backup_today">dzisiaj, %1$s</string>
+    <string name="backup_switch">Twórz kopię codziennie</string>
+    <string name="backup_switch_on">Raz dziennie, zachowywane są 3 ostatnie</string>
+    <string name="backup_switch_off">Wyłączone. Nowe kopie nie powstają</string>
+    <string name="backup_off_title">Wyłączyć automatyczne kopie?</string>
+    <string name="backup_off_message">Nowe kopie nie będą powstawać ani w launcherze, ani w twoim folderze. Jeśli dane launchera ulegną uszkodzeniu, najnowszego ekranu głównego nie da się odzyskać.\n\nStare kopie zostaną. Przed resetem lub przywróceniem launcher i tak zapisze jedną kopię, aby można było to cofnąć.</string>
+    <string name="backup_off_yes">Wyłącz</string>
+    <string name="backup_off_keep">Zostaw</string>
+    <string name="backup_inside_old">Stare kopie · ostatnia %1$s</string>
+    <string name="backup_inside_old_note">Jeśli dane ulegną uszkodzeniu, ekran główny wróci do stanu z tamtego dnia.</string>
+    <string name="backup_inside_delete">Usuń kopie</string>
+    <string name="backup_delete_title">Usunąć stare kopie?</string>
+    <string name="backup_delete_message">Kopie w launcherze zostaną trwale usunięte. Pliki w twoim folderze zostaną.</string>
+    <string name="backup_folder_paused">%1$s · wstrzymano</string>
+    <string name="backup_folder_paused_note">Nowe pliki nie są zapisywane, stare zostają w folderze. Włącz kopie, a zapis będzie kontynuowany.</string>
 </resources>

@@ -14,7 +14,7 @@ import kotlin.math.sin
  * Outlined icons in the Material Symbols style, drawn on a 24-unit grid with round 2-unit strokes. Drawn here (not
  * copied from an icon font) so the APK carries no third-party assets.
  */
-class Symbol(private val name: String, private val color: Int, private val size: Int) : Drawable() {
+class Symbol(private val name: String, var color: Int, private val size: Int) : Drawable() {
     private val paint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeWidth = 2f

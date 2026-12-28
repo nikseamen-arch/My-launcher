@@ -9,9 +9,19 @@ import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import dev.vulcanlauncher.model.FINE
+import dev.vulcanlauncher.model.Fine
+import dev.vulcanlauncher.model.Free
 import dev.vulcanlauncher.model.Item
+import dev.vulcanlauncher.model.clash
 import dev.vulcanlauncher.model.dockIndex
+import dev.vulcanlauncher.model.fine
 import dev.vulcanlauncher.model.isDock
+import dev.vulcanlauncher.model.onGrid
+import kotlin.math.roundToInt
+
+/** The room round an icon a widget may reach into, as a part of its cell: just under [REACH]. */
+private const val CLEAR = 0.11f
 
 /** Do two cell rectangles share at least one cell? Edges touching is not overlap. */
 fun overlaps(ax: Int, ay: Int, aw: Int, ah: Int, bx: Int, by: Int, bw: Int, bh: Int) =
@@ -26,14 +36,14 @@ fun drawnUnder(items: List<Item>, item: Item): Boolean? {
     val sharing =
         items.indices.filter { i ->
             val o = items[i]
-            i != at && o.page == item.page && overlaps(item.x, item.y, item.w, item.h, o.x, o.y, o.w, o.h)
+            i != at && o.page == item.page && clash(item, o)
         }
     return if (sharing.isEmpty()) null else sharing.any { it > at }
 }
 
 /** [items] with [item] moved last, so it draws over the others ([front]), or first, under them. */
 fun restacked(items: List<Item>, item: Item, front: Boolean): List<Item> =
-    (items - item).let { if (front) it + item else listOf(item) + it }
+    if (item !in items) items else (items - item).let { if (front) it + item else listOf(item) + it }
 
 /**
  * A grid span set up for portrait, scaled to the screen's current length [now] along that axis ([portrait] is that
@@ -66,16 +76,17 @@ fun fitItems(
     val kept = ArrayList<Item>()
     if (!overlapOk)
         for (i in items.filter(::fits).sortedByDescending { it.w * it.h }) if (
-            kept.none { it.page == i.page && overlaps(i.x, i.y, i.w, i.h, it.x, it.y, it.w, it.h) }
+            kept.none { it.page == i.page && clash(i, it) }
         )
             kept += i
     fun stays(i: Item) = fits(i) && (overlapOk || kept.any { it === i })
     val placed = items.filter(::stays).toMutableList()
     fun free(i: Item) =
-        fits(i) && placed.none { it.page == i.page && overlaps(i.x, i.y, i.w, i.h, it.x, it.y, it.w, it.h) }
+        fits(i) && placed.none { it.page == i.page && clash(i, it) }
     for (item in items.filterNot(::stays)) {
-        val homeW = (if (isDock(item.page)) item.w * sub else item.w).coerceIn(1, cols)
-        val homeH = (if (isDock(item.page)) sub else item.h).coerceIn(1, rows)
+        val homeSizes =
+            if (isDock(item.page)) homeSpans(item, sub, cols, rows)
+            else listOf(item.w.coerceIn(1, cols) to item.h.coerceIn(1, rows))
         val dockW = item.w.coerceIn(1, maxOf(1, dockCols))
         val dockSpots =
             if (isDock(item.page) && dockCols > 0)
@@ -85,9 +96,14 @@ fun fitItems(
             else emptyList()
         val pageOrder = (listOf(item.page) + (0 until pages)).filter { it in 0 until pages }.distinct()
         val homeSpots =
-            pageOrder.asSequence().flatMap { p ->
-                (0 until rows).asSequence().flatMap { y ->
-                    (0 until cols).asSequence().map { x -> item.copy(page = p, x = x, y = y, w = homeW, h = homeH) }
+            homeSizes.asSequence().flatMap { (w, h) ->
+                pageOrder.asSequence().flatMap { p ->
+                    (0 until rows).asSequence().flatMap { y ->
+                        (0 until cols).asSequence().map { x ->
+                            val free = item.free.takeIf { !isDock(item.page) && w == item.w && h == item.h }
+                            item.copy(page = p, x = x, y = y, w = w, h = h, free = free)
+                        }
+                    }
                 }
             }
         placed += (dockSpots.asSequence() + homeSpots).firstOrNull(::free) ?: item
@@ -152,14 +168,20 @@ fun movePage(items: List<Item>, from: Int, to: Int): List<Item> = items.map {
 fun scaleItems(items: List<Item>, factor: Int): List<Item> {
     if (factor > 0)
         return items.map {
-            if (isDock(it.page)) it
+            if (isDock(it.page)) it.copy(homeW = it.homeW * factor, homeH = it.homeH * factor)
+            else if (it.free != null) it.onGrid(it.free.cols * factor, it.free.rows * factor)
             else it.copy(x = it.x * factor, y = it.y * factor, w = it.w * factor, h = it.h * factor)
         }
     val f = -factor
     val out = ArrayList<Item>(items.size)
     for (it in items) {
         if (isDock(it.page)) {
-            out += it
+            // Rounded up: a size that was set stays set.
+            out += it.copy(homeW = (it.homeW + f - 1) / f, homeH = (it.homeH + f - 1) / f)
+            continue
+        }
+        if (it.free != null) {
+            out += it.onGrid(maxOf(1, it.free.cols / f), maxOf(1, it.free.rows / f))
             continue
         }
         val (w, h) = maxOf(1, it.w / f) to maxOf(1, it.h / f)
@@ -181,15 +203,38 @@ fun scaleItems(items: List<Item>, factor: Int): List<Item> {
 }
 
 /**
- * Fixed grid; each child carries its cell rectangle in [CellParams]. [transposed] stands the grid on its side (the
+ * Fixed grid; each child carries its cell rectangle in [CellParams], and a home widget the size of its own inside it
+ * ([Free]). [transposed] stands the grid on its side (the
  * landscape dock): cell (x, y) is drawn at column y, row x. [cellW]/[cellH] are always along x/y. The cells split
  * whatever size this view has: home's doesn't follow the keyboard, and a caller whose height does must hold it itself,
  * as the drawer's pages do (#151, DrawerCells.kt).
  */
-class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, val transposed: Boolean = false) :
+class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, val transposed: Boolean = false) :
     ViewGroup(context) {
 
-    class CellParams(val x: Int, val y: Int, val w: Int, val h: Int) : LayoutParams(0, 0)
+    class CellParams(val x: Int, val y: Int, val w: Int, val h: Int, val free: Free? = null) : LayoutParams(0, 0)
+
+    /** Where a child with [p] is drawn, in px from this view's corner. */
+    fun drawn(p: CellParams): RectF = drawn(p, cellW, cellH)
+
+    private fun drawn(p: CellParams, cellW: Int, cellH: Int): RectF {
+        if (transposed)
+            return RectF(
+                (p.y * cellH).toFloat(),
+                (p.x * cellW).toFloat(),
+                ((p.y + p.h) * cellH).toFloat(),
+                ((p.x + p.w) * cellW).toFloat(),
+            )
+        val left = ((if (mirrored) cols - p.x - p.w else p.x) * cellW).toFloat()
+        val rect = RectF(left, (p.y * cellH).toFloat(), left + p.w * cellW, ((p.y + p.h) * cellH).toFloat())
+        p.free?.let { f ->
+            rect.left += (if (mirrored) f.r else f.l) * cellW / FINE.toFloat()
+            rect.right -= (if (mirrored) f.l else f.r) * cellW / FINE.toFloat()
+            rect.top += f.t * cellH / FINE.toFloat()
+            rect.bottom -= f.b * cellH / FINE.toFloat()
+        }
+        return rect
+    }
 
     /**
      * Folder-create disc drawn behind the icons while a drag hovers on one: centre and radius (px); radius 0 hides it.
@@ -210,11 +255,36 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
      */
     var landing: Rect? = null
         set(v) {
-            if (field == v) return
+            if (field == v && following == null) return
             field = v
-            outlines.lastOrNull()?.let { o -> if (o.r != v) o.fade(0f) }
-            if (v != null) outlines += Outline(Rect(v)).also { it.fade(1f) }
+            leave()
+            if (v != null)
+                outlines += Outline(RectF(cellRect(v.left, v.top, v.width(), v.height()))).also { it.fade(1f) }
         }
+
+    /** The outline of a widget that lands wherever it is let go, off the cells: it follows the drag. */
+    private var following: Outline? = null
+
+    /** Outlines [at] (px from this view's corner), where a widget would land, in place of [landing]. */
+    fun land(at: RectF) {
+        val o = following
+        if (o != null) {
+            o.at.set(at)
+            invalidate()
+            return
+        }
+        landing = null
+        following = Outline(RectF(at)).also {
+            outlines += it
+            it.fade(1f)
+        }
+    }
+
+    /** The outline shown now fades out. */
+    private fun leave() {
+        following = null
+        outlines.lastOrNull()?.fade(0f)
+    }
 
     var outlineColor = 0
     private val outlinePaint =
@@ -224,7 +294,7 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
         }
     private val outlines = ArrayList<Outline>()
 
-    private inner class Outline(val r: Rect) {
+    private inner class Outline(val at: RectF) {
         var alpha = 0f
         private var anim: ValueAnimator? = null
 
@@ -268,7 +338,7 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
         for (o in outlines) {
             outlinePaint.color = outlineColor and 0xFFFFFF or ((o.alpha * 255).toInt() shl 24)
             canvas.drawRoundRect(
-                cellRect(o.r.left, o.r.top, o.r.width(), o.r.height(), 6 * d),
+                RectF(o.at).apply { inset(6 * d, 6 * d) },
                 16 * d,
                 16 * d,
                 outlinePaint,
@@ -304,7 +374,9 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
         for (i in 0 until childCount) {
             val c = getChildAt(i)
             val p = c.layoutParams as CellParams
-            val (cw, ch) = if (transposed) w / rows * p.h to h / cols * p.w else w / cols * p.w to h / rows * p.h
+            val at = if (transposed) drawn(p, h / cols, w / rows) else drawn(p, w / cols, h / rows)
+            val cw = maxOf(0, at.right.roundToInt() - at.left.roundToInt())
+            val ch = maxOf(0, at.bottom.roundToInt() - at.top.roundToInt())
             c.measure(
                 MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(ch, MeasureSpec.EXACTLY),
@@ -317,10 +389,36 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
         for (i in 0 until childCount) {
             val c = getChildAt(i)
             val p = c.layoutParams as CellParams
-            val left = if (transposed) p.y * cellH else spanLeft(p.x, p.w)
-            val top = if (transposed) p.x * cellW else p.y * cellH
+            val at = drawn(p)
+            val left = at.left.roundToInt()
+            val top = at.top.roundToInt()
             c.layout(left, top, left + c.measuredWidth, top + c.measuredHeight)
         }
+    }
+
+    /** [r] (px from this view's corner) in [FINE] parts of a cell; not for the transposed dock. */
+    fun toFine(r: RectF): Fine {
+        fun across(px: Float) = (column(px) * FINE).roundToInt()
+        fun down(px: Float) = (px / cellH * FINE).roundToInt()
+        val (start, end) = if (mirrored) r.right to r.left else r.left to r.right
+        return Fine(across(start), down(r.top), across(end), down(r.bottom))
+    }
+
+    /** The widgets other than [ignore], as drawn. */
+    fun widgets(ignore: View?): List<RectF> =
+        (0 until childCount)
+            .map(::getChildAt)
+            .filter { it !== ignore }
+            .map { it.layoutParams as CellParams }
+            .filter { it.free != null }
+            .map(::drawn)
+
+    /** What a widget other than [ignore] may not cover: widgets as drawn, icons' cells less the room round an icon. */
+    fun obstacles(ignore: View?): List<RectF> {
+        fun of(p: CellParams) = drawn(p).apply { if (p.free == null) inset(cellW * CLEAR, cellH * CLEAR) }
+        val shown = (0 until childCount).map(::getChildAt).filter { it !== ignore }
+        return shown.map { of(it.layoutParams as CellParams) } +
+            held().filter { it.page == page }.map { of(CellParams(it.x, it.y, it.w, it.h, it.free)) }
     }
 
     /** Touch point (px, relative to this view) in grid units along x and y. */
@@ -337,23 +435,30 @@ class CellLayout(context: Context, val cols: Int, val rows: Int, val page: Int, 
      */
     var held: () -> List<Item> = { emptyList() }
 
-    /** True when the rectangle is inside the grid and overlaps no child except [ignore], nor a [held] item. */
-    fun isFree(x: Int, y: Int, w: Int, h: Int, ignore: View? = null): Boolean {
+    /**
+     * True when the rectangle is inside the grid and overlaps no child except [ignore], nor a [held] item. [free]: the
+     * size of its own a widget has in it.
+     */
+    fun isFree(x: Int, y: Int, w: Int, h: Int, ignore: View? = null, free: Free? = null): Boolean {
         if (x < 0 || y < 0 || x + w > cols || y + h > rows) return false
-        if (held().any { it.page == page && overlaps(x, y, w, h, it.x, it.y, it.w, it.h) }) return false
+        val at = fine(x, y, w, h, free)
+        if (held().any { it.page == page && clash(at, it.fine, free != null && it.free != null) }) return false
         for (i in 0 until childCount) {
             val c = getChildAt(i)
             if (c === ignore) continue
             val p = c.layoutParams as CellParams
-            if (overlaps(x, y, w, h, p.x, p.y, p.w, p.h)) return false
+            if (clash(at, fine(p.x, p.y, p.w, p.h, p.free), free != null && p.free != null)) return false
         }
         return true
     }
 
-    /** The child covering cell ([x], [y]), if any. */
-    fun viewAt(x: Int, y: Int): View? =
-        (0 until childCount).map(::getChildAt).firstOrNull {
-            val p = it.layoutParams as CellParams
-            overlaps(x, y, 1, 1, p.x, p.y, p.w, p.h)
+    /** The top-most visible child covering cell ([x], [y]), skipping [ignore], if any. */
+    fun viewAt(x: Int, y: Int, ignore: View? = null): View? =
+        (childCount - 1 downTo 0).map(::getChildAt).firstOrNull {
+            if (it === ignore || it.visibility != View.VISIBLE) false
+            else {
+                val p = it.layoutParams as CellParams
+                overlaps(x, y, 1, 1, p.x, p.y, p.w, p.h)
+            }
         }
 }
