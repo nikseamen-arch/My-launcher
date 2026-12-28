@@ -165,7 +165,6 @@ fun MainActivity.showChangeUndo(message: Int, before: PageLayout) {
     snackbar(getString(message)) {
         // Something else changed home since (an app installed, the phone unfolded): that must not be undone with it.
         if (pageLayout != after) return@snackbar toast(R.string.undo_too_late)
-        cutTouch()
         editLayout { before }
     }
 }
