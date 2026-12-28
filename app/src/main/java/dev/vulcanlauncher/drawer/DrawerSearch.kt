@@ -9,12 +9,16 @@ import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.granted
 import dev.vulcanlauncher.home.startShortcut
 import dev.vulcanlauncher.icons.flatIcon
+import dev.vulcanlauncher.model.ALL_SETTINGS
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.Command
 import dev.vulcanlauncher.model.GROUP_TITLES
 import dev.vulcanlauncher.model.LOOK
 import dev.vulcanlauncher.model.HIDDEN_SETTINGS
 import dev.vulcanlauncher.model.LOOKS
+import dev.vulcanlauncher.model.NAMED_ROWS
+import dev.vulcanlauncher.model.ROW_TITLES
+import dev.vulcanlauncher.model.TRIMMED_SETTINGS
 import dev.vulcanlauncher.model.calc
 import dev.vulcanlauncher.model.calcText
 import dev.vulcanlauncher.model.command
@@ -462,19 +466,24 @@ internal class DrawerSearch(private val a: MainActivity, private val m3: dev.vul
             }
     }
 
-    /** Pre-resolved Vulcan settings titles and their [searchForm]s, built once per drawer instead of per keystroke. */
-    private val vulcanCatalog: List<Triple<Choice, String, String>> by
+    /** One of the launcher's own settings, or a row of several ([ROW_TITLES]), as a search finds it. */
+    private class OwnSetting(val group: String, val key: String, val title: String) {
+        val norm = searchForm(title)
+    }
+
+    /** The names of the launcher's settings and rows, built once per drawer instead of per keystroke. */
+    private val vulcanCatalog: List<OwnSetting> by
         lazy(LazyThreadSafetyMode.NONE) {
-            (LOOKS + Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf("")))
-                .filter {
-                    it.group in GROUP_TITLES &&
-                        it.key !in HIDDEN_SETTINGS &&
-                        (it.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
-                }
-                .map { c ->
-                    val title = a.getString(c.title)
-                    Triple(c, title, searchForm(title))
-                }
+            val rows = NAMED_ROWS.map { (group, row) -> OwnSetting(group, row, a.getString(ROW_TITLES.getValue(row))) }
+            val settings =
+                (LOOKS + Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf("")))
+                    .filter {
+                        it.group in GROUP_TITLES &&
+                            it.key !in ROW_TITLES &&
+                            (it.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37)
+                    }
+                    .map { OwnSetting(it.group, it.key, a.getString(it.title)) }
+            (rows + settings).filter { it.key !in HIDDEN_SETTINGS }.distinctBy { it.group to it.title }
         }
 
     /** Pre-resolved Android settings page titles and their [searchForm]s. */
@@ -494,20 +503,19 @@ internal class DrawerSearch(private val a: MainActivity, private val m3: dev.vul
         val sq = searchForm(q)
         if (sq.isEmpty()) return emptyList()
         val sHasSpace = sq.any { it.isWhitespace() }
-        val b5 = ArrayList<Pair<Choice, String>>()
-        val b4 = ArrayList<Pair<Choice, String>>()
-        for ((c, title, norm) in vulcanCatalog) {
-            when (matchNormalized(norm, sq, sHasSpace)) {
-                5 -> b5.add(c to title)
-                4 -> b4.add(c to title)
+        val all = a.store.data.getBoolean(ALL_SETTINGS, false)
+        val b5 = ArrayList<OwnSetting>()
+        val b4 = ArrayList<OwnSetting>()
+        for (s in vulcanCatalog) {
+            if (!all && s.key in TRIMMED_SETTINGS) continue // not on its page either
+            when (matchNormalized(s.norm, sq, sHasSpace)) {
+                5 -> b5.add(s)
+                4 -> b4.add(s)
             }
         }
-        val hits = ArrayList<Pair<Choice, String>>(3)
-        for (h in b5) if (hits.size < 3) hits.add(h)
-        for (h in b4) if (hits.size < 3) hits.add(h)
-        return hits.map { (c, title) ->
-            Drawer.Entry.ActionE(a.getString(R.string.search_vulcan_setting, title), glyph("settings")) {
-                a.showSettings(c.group, c.key)
+        return (b5 + b4).take(3).map { s ->
+            Drawer.Entry.ActionE(a.getString(R.string.search_vulcan_setting, s.title), glyph("settings")) {
+                a.showSettings(s.group, s.key)
             }
         }
     }

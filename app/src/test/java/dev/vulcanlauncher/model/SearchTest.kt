@@ -188,4 +188,20 @@ class SearchTest {
         assertNull(webLink("google maps"))
         assertNull(webLink("wifi"))
     }
+
+    @Test
+    fun aSettingIsFoundByTheNameOnItsRow() {
+        fun rank(q: String, title: String = "Сетка и отступы", about: String = "$title Главный экран") =
+            settingRank(searchForm(title), searchForm(about), searchForm(q))
+        assertEquals(3, rank("Сетка и отступы"))
+        assertEquals(3, rank("  сетка "))
+        assertEquals(2, rank("отступы"))
+        assertEquals(1, rank("отступы сетка"))
+        assertEquals(0, rank("главный"))
+        assertEquals(null, rank("погода"))
+        assertEquals(null, rank("?!"))
+        // Hyphens and ё don't matter.
+        assertEquals(3, rank("wifi", "Wi-Fi монитор"))
+        assertEquals(2, rank("темные", "Всегда тёмные"))
+    }
 }

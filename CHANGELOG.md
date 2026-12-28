@@ -4,9 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
-## 0.37.3.5 (48)
+## 0.37.3.6 (49)
 
 Not checked on a device.
+
+- Search in Settings finds every row by the name it has on its page, such as "Grid & padding", and the pages and rows it never knew: Smart folders, weather, the Wi-Fi monitor, backups, permissions, wallpaper. A setting inside such a row says which row it is in. Hyphens and accents no longer matter. The app menu's search knows the same rows and leaves out settings that aren't shown.
+
+## 0.37.3.5 (48)
+
+The unfolded grid is checked on a Fold.
 
 - Icons: white plates behind icons that have no shape of their own (a Theme Park theme's) are gone again. 0.37.3.4 forced the default "reshape" on everyone; it and the older icon bitmaps are once more as each phone has them stored.
 

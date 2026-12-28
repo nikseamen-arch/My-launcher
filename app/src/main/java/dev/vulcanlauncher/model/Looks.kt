@@ -1216,6 +1216,40 @@ val FOCUS_FALLBACK: Map<String, String> =
     listOf("badgePos", "badgeShape", "badgeSize", "badgeColor").associateWith { "badges" }
 
 /**
+ * What the rows of [SECTIONS] that hold several settings are called on screen, and those named otherwise than their
+ * setting: the search in Settings and in the app menu finds a row by the name the user sees.
+ */
+val ROW_TITLES: Map<String, Int> =
+    mapOf(
+        "cols+rows+subgrid+pageMargin" to R.string.sheet_grid_padding,
+        "iconSize+labels+labelSize+labelColor+labelFont+labelLines+labelShadow" to R.string.sheet_icons_labels,
+        "indicator+indicatorColor" to R.string.set_indicator,
+        "widgetRadius+widgetPadding+widgetOverlap" to R.string.sheet_widget_frame,
+        "statusBar+darkStatusIcons+hideClock" to R.string.sec_status,
+        "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" to R.string.sheet_dock_icons,
+        "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight" to R.string.set_dockBg,
+        "drawerStyle+drawerAlpha+drawerTheme" to R.string.sheet_drawer_style,
+        "drawerCols+drawerRows+drawerGridLand" to R.string.sheet_tab_grid,
+        "drawerIconSize+drawerLabels+drawerLabelSize" to R.string.sheet_icons_labels,
+        "drawerSearch+pullToSearch+showKeyboard" to R.string.sheet_drawer_search,
+        "folderPreview+folderBg+folderIconColor" to R.string.sec_folder_icon,
+        "folderWindow+folderColor+folderAlpha+folderRadius" to R.string.set_folderWindow,
+        "folderCols+folderRows" to R.string.sheet_folder_grid,
+        "folderIconSize+folderNames+folderLabelSize+folderLabelFont+folderLabelColor" to R.string.sheet_icons_labels,
+        "iconPack+themedIcons+autogen" to R.string.set_iconPack,
+        "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons" to R.string.sheet_icon_shape_style,
+        "nightMode+nightStart+nightEnd" to R.string.set_nightMode,
+        "glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassParts"
+            to R.string.set_glassTheme,
+        "homeFirst" to R.string.home_first_title,
+    )
+
+/** The rows of [ROW_TITLES] with the group each is in. */
+val NAMED_ROWS: List<Pair<String, String>> =
+    SECTIONS.flatMap { (group, sections) -> sections.flatMap { it.second }.map { group to it } }
+        .filter { it.second in ROW_TITLES }
+
+/**
  * Defaults before 0.16, for settings whose default changed then. "glance" on becomes a clock item
  * ([MainActivity.build]).
  */

@@ -151,6 +151,14 @@ class LooksTest {
         }
     }
 
+    /** The search finds a row by its name on screen, so each row of several settings has one listed for it. */
+    @Test
+    fun rowsOfSeveralSettingsHaveANameToFind() {
+        val rows = SECTIONS.values.flatten().flatMap { it.second }.filter { '+' in it && it !in HIDDEN_SETTINGS }
+        assertEquals(emptyList<String>(), rows.filter { it !in ROW_TITLES })
+        assertEquals(ROW_TITLES.keys, NAMED_ROWS.map { it.second }.toSet())
+    }
+
     /** A dropped setting has a real value, and no row that would let it be changed to no effect. */
     @Test
     fun droppedSettingsAreFixedAndNotOffered() {

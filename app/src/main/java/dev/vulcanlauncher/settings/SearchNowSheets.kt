@@ -99,7 +99,7 @@ private fun SettingsActivity.askSearchTemplate(current: String, onPicked: (Strin
 /** Settings of the news page: shown only with Premium News installed, their values kept without it. */
 internal val NEWS_SETTINGS = setOf("newsChips", "newsSummary")
 
-private val NOW_CARD_KEYS = listOf("nowClock", "nowMedia", "nowCalendar", "nowContacts", "nowApps")
+internal val NOW_CARD_KEYS = listOf("nowClock", "nowMedia", "nowCalendar", "nowContacts", "nowApps")
 
 fun SettingsActivity.nowPage(list: LinearLayout) {
     val master = choiceOf("nowPage")!!

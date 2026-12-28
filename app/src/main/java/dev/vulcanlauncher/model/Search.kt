@@ -5,6 +5,22 @@ import kotlin.math.pow
 
 // ---- Drawer search: matching, the calculator and quick commands. Pure logic, tested in SearchTest. ----
 
+/**
+ * How well a setting fits the search [q] (both of them and the query in [searchForm]): 3 when its [title] starts with
+ * it, 2 when it is in the title, 1 when all its words are, 0 when they are in [about] (the title and what describes
+ * the setting), null when they aren't.
+ */
+fun settingRank(title: String, about: String, q: String): Int? {
+    val words = q.split(' ').filter { it.isNotEmpty() }
+    if (words.isEmpty() || !words.all { it in about }) return null
+    return when {
+        title.startsWith(q) -> 3
+        q in title -> 2
+        words.all { it in title } -> 1
+        else -> 0
+    }
+}
+
 /** Lowercase, without accents or punctuation: "Wi-Fi" and "wifi", "Café" and "cafe" are the same word. */
 fun searchForm(s: String): String {
     val len = s.length

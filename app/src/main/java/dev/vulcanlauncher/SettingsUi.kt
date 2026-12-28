@@ -66,11 +66,13 @@ import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.LOOK
 import dev.vulcanlauncher.model.LOOKS
 import dev.vulcanlauncher.model.LOOKS_BY_KEY
+import dev.vulcanlauncher.model.NAMED_ROWS
 import dev.vulcanlauncher.model.NIGHT_MODES
 import dev.vulcanlauncher.model.NIGHT_MODE_NAMES
 import dev.vulcanlauncher.model.NOW
 import dev.vulcanlauncher.model.NotSavedException
 import dev.vulcanlauncher.model.PAGE_KEYS
+import dev.vulcanlauncher.model.ROW_TITLES
 import dev.vulcanlauncher.model.Reload
 import dev.vulcanlauncher.model.SEARCH_GROUP
 import dev.vulcanlauncher.model.SECTIONS
@@ -94,9 +96,12 @@ import dev.vulcanlauncher.model.mergedGroups
 import dev.vulcanlauncher.model.missingApps
 import dev.vulcanlauncher.model.name
 import dev.vulcanlauncher.model.scheduleName
+import dev.vulcanlauncher.model.searchForm
+import dev.vulcanlauncher.model.settingRank
 import dev.vulcanlauncher.settings.COLORS
 import dev.vulcanlauncher.settings.CONTRIBUTORS_PAGE
 import dev.vulcanlauncher.settings.ICON_PACK_PAGE
+import dev.vulcanlauncher.settings.NOW_CARD_KEYS
 import dev.vulcanlauncher.settings.VisualCardItem
 import dev.vulcanlauncher.settings.backupPage
 import dev.vulcanlauncher.settings.badgesPage
@@ -194,6 +199,9 @@ private val CATEGORY_INFO =
         SEARCH_GROUP to ("search" to R.string.cat_search),
     )
 
+/** The categories of the first panel on the settings home; the others are in the second. */
+private val SCREEN_GROUPS = setOf(HOME, DOCK_GROUP, DRAWER, FOLDERS, NOW)
+
 // Launcher pages under settings home, beside the categories.
 const val BACKUP = "Backup"
 const val PERMISSIONS = "Permissions"
@@ -261,7 +269,7 @@ class SettingsActivity : VulcanActivity() {
     /** The backup being made by hand, or how the last one went. */
     internal val copyNow = CopyNow()
 
-    /** Pre-built searchable index of settings choices and launcher subpages, computed once per SettingsActivity. */
+    /** Something the search in Settings finds: a setting, a row of a page or a page ([buildSearchIndex]). */
     internal data class SearchEntry(
         val title: String,
         val subtitle: String,
@@ -269,11 +277,6 @@ class SettingsActivity : VulcanActivity() {
         val haystackNorm: String,
         val open: (View) -> Unit,
     )
-
-    internal val searchIndex: List<SearchEntry> by
-        lazy(LazyThreadSafetyMode.NONE) {
-            buildSearchIndex()
-        }
 
     /** Settings' open hand-off (a file or folder picker), kept across a rotation; without home, Settings closes. */
     private var handOff: String? = null
@@ -491,7 +494,7 @@ class SettingsActivity : VulcanActivity() {
     }
 }
 
-/** [focus]: a setting's key (from a search); the page opens with that row centred and briefly highlighted. */
+/** [focus]: a setting's key or a row's name (from a search); the page opens with that row centred and briefly highlighted. */
 fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean = false, focus: String? = null) {
     // Page to page, the old page stays until the new one covers it.
     val old = panel
@@ -652,6 +655,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                     val row = target?.let {
                         list.findViewWithTag<View>(it)
                             ?: FOCUS_FALLBACK[it]?.let { up -> list.findViewWithTag<View>(up) }
+                            ?: rowTitled(list, it)
                     }
                     if (row == null) scrollView.scrollTo(0, scroll)
                     else {
@@ -701,6 +705,19 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
     }
 }
 
+/** The row of [list] with the name [title], for rows that are no setting of [LOOKS] and have no tag. */
+private fun rowTitled(list: LinearLayout, title: String): View? {
+    fun find(v: View): View? =
+        when (v) {
+            is android.widget.TextView -> v.takeIf { it.text.toString() == title }
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+    val found = find(list) ?: return null
+    return generateSequence(found) { it.parent as? View }.takeWhile { it !== list }.firstOrNull { it.isClickable }
+        ?: found
+}
+
 private fun SettingsActivity.twoColumns() = home.store.inner && resources.configuration.screenWidthDp >= 600
 
 /** Builds the settings home into [page]; returns the search: given a query, its matches replace the page. */
@@ -709,24 +726,17 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
     val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     page.addView(results)
     page.addView(list)
+    // Anew for each visit: a switch turned on another page changes what there is to find.
+    val index by lazy(LazyThreadSafetyMode.NONE) { buildSearchIndex() }
     val search = { q: String ->
         results.removeAllViews()
         list.visibility = if (q.isBlank()) View.VISIBLE else View.GONE
         if (q.isNotBlank()) {
-            val words = q.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-            val queryFull = words.joinToString(" ")
+            val query = searchForm(q)
             val hits =
-                searchIndex
+                index
                     .mapNotNull { entry ->
-                        if (!words.all { it in entry.haystackNorm }) return@mapNotNull null
-                        val rank =
-                            when {
-                                entry.titleNorm.startsWith(queryFull) -> 3
-                                queryFull in entry.titleNorm -> 2
-                                words.all { it in entry.titleNorm } -> 1
-                                else -> 0
-                            }
-                        entry to rank
+                        settingRank(entry.titleNorm, entry.haystackNorm, query)?.let { entry to it }
                     }
                     .sortedByDescending { it.second }
                     .map { it.first }
@@ -881,23 +891,117 @@ private fun SettingsActivity.showAboutDialog() {
         .show()
 }
 
+/** What is on the pages of Settings now, by the names it has there; rows before the settings inside them. */
 private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEntry> {
     val out = ArrayList<SettingsActivity.SearchEntry>()
+    val named = HashSet<Pair<String, String>>()
     fun addEntry(title: String, subtitle: String, extraKeywords: String = "", open: (View) -> Unit) {
-        val hay = "$title $subtitle $extraKeywords".lowercase()
-        out += SettingsActivity.SearchEntry(title, subtitle, title.lowercase(), hay, open)
-    }
-    val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
-    for (c in listOf(iconPack) + LOOKS) {
-        if (c.group !in GROUP_TITLES || !shows(c)) continue
-        val title = getString(c.title)
-        val group = getString(GROUP_TITLES.getValue(c.group))
-        val info = if (c.info != 0) getString(c.info) else ""
-        addEntry(title, group, info) { showPage(c.group, focus = c.key) }
+        if (!named.add(title to subtitle)) return
+        val hay = searchForm("$title $subtitle $extraKeywords")
+        out += SettingsActivity.SearchEntry(title, subtitle, searchForm(title), hay, open)
     }
     val launcher = getString(R.string.panel_launcher)
-    val drawerTitle = getString(GROUP_TITLES.getValue(DRAWER))
-    val lookTitle = getString(GROUP_TITLES.getValue(LOOK))
+    fun groupTitle(group: String) = getString(GROUP_TITLES.getValue(group))
+    val drawerTitle = groupTitle(DRAWER)
+    val lookTitle = groupTitle(LOOK)
+    // The pages.
+    for ((group, about) in CATEGORY_INFO) {
+        val under = getString(if (group in SCREEN_GROUPS) R.string.panel_screens else R.string.panel_controls)
+        addEntry(groupTitle(group), under, getString(about.second)) { showPage(group) }
+    }
+
+    /** The rows of a [page] that aren't settings of [LOOKS], each by its name and what is said under it. */
+    fun rows(page: String, title: Int, vararg rows: Pair<Int, Int>) {
+        for ((name, info) in rows)
+            addEntry(getString(name), getString(title), if (info != 0) getString(info) else "") {
+                showPage(page, focus = getString(name))
+            }
+    }
+    // Rows that hold several settings, by the name on the row.
+    val glass = chosenGlass() != null
+    val rowOf = HashMap<String, String>() // setting to its row's name
+    val fixedRows = HashSet<String>()
+    for ((group, token) in NAMED_ROWS) {
+        if (!offered(token) || token in HIDDEN_SETTINGS) continue
+        val members = token.split('+').mapNotNull { LOOKS_BY_KEY[it] }.filter(::shows)
+        if (members.isEmpty() && "iconPack" !in token) continue
+        val name = if (glass && "drawerStyle" in token) R.string.set_drawerStyle else ROW_TITLES.getValue(token)
+        val title = getString(name)
+        if ('+' in token) token.split('+').forEach { rowOf[it] = title } else fixedRows += token
+        val own = if ("glassTheme" in token) getString(R.string.glass_own_title) else ""
+        addEntry(title, groupTitle(group), own) { showPage(group, focus = token) }
+    }
+    // The settings themselves, also those inside such a row.
+    val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
+    val newsShown = home.newsAvailable() && looks.str("nowPage") == "news"
+    for (c in listOf(iconPack) + LOOKS) {
+        if (c.group !in GROUP_TITLES || !shows(c) || c.key in fixedRows) continue
+        if (c.key == "foldLayout" && !foldable(this)) continue
+        // Hidden on the page: the glass theme sets both, and the news page has no cards.
+        if (glass && c.key in listOf("drawerAlpha", "drawerTheme")) continue
+        if (newsShown && c.key in NOW_CARD_KEYS || !newsShown && c.key in NEWS_SETTINGS) continue
+        val title = getString(c.title)
+        val row = rowOf[c.key]
+        if (row == title) continue
+        val info = if (c.info != 0) getString(c.info) else ""
+        addEntry(title, listOfNotNull(groupTitle(c.group), row).joinToString(" · "), info) {
+            showPage(c.group, focus = c.key)
+        }
+    }
+    addEntry(getString(R.string.smart_title), getString(R.string.panel_screens), getString(R.string.smart_info)) {
+        showPage(SMART_FOLDERS)
+    }
+    rows(
+        SMART_FOLDERS,
+        R.string.smart_title,
+        R.string.smart_protect to R.string.smart_protect_info,
+        R.string.smart_ask_new to R.string.smart_ask_new_info,
+        R.string.smart_keep to R.string.smart_keep_info,
+        R.string.smart_analyze to 0,
+        R.string.smart_offline to R.string.smart_offline_info,
+        R.string.smart_connection to R.string.smart_connection_info,
+        R.string.smart_traffic to 0,
+        R.string.smart_unmetered to R.string.smart_unmetered_info,
+        R.string.smart_clear_cache to R.string.smart_clear_cache_info,
+    )
+    if (weatherInstalled()) {
+        addEntry(
+            getString(R.string.weather_title),
+            getString(R.string.panel_screens),
+            getString(R.string.weather_info),
+        ) {
+            showPage(WEATHER_PAGE)
+        }
+        rows(
+            WEATHER_PAGE,
+            R.string.weather_title,
+            R.string.weather_on to R.string.weather_on_info,
+            R.string.weather_when to 0,
+            R.string.weather_mode to 0,
+            R.string.weather_swipe to R.string.weather_swipe_info,
+            R.string.weather_intensity to 0,
+            R.string.weather_time to 0,
+            R.string.weather_effects to 0,
+            R.string.weather_grade to R.string.weather_grade_info,
+            R.string.weather_light to R.string.weather_light_info,
+            R.string.weather_eco to R.string.weather_eco_info,
+            R.string.weather_picture to R.string.weather_draw,
+            R.string.weather_try to 0,
+        )
+    }
+    if (home.newsAvailable() && looks.str("nowPage") != "off")
+        rows(NOW, R.string.side_pages, R.string.now_content to R.string.now_content_info)
+    if (home.trafficPackage() != null) {
+        rows(NOW, R.string.side_pages, R.string.wifi_title to 0, R.string.wifi_place to R.string.wifi_place_info)
+        if (home.wifiPageOn)
+            rows(
+                NOW,
+                R.string.side_pages,
+                R.string.wifi_block_limit to R.string.wifi_title,
+                R.string.wifi_block_apps to R.string.wifi_title,
+                R.string.wifi_block_week to R.string.wifi_title,
+            )
+    }
     // Always index English "language" so a user who accidentally switched locales can find Language immediately.
     addEntry(getString(R.string.language), launcher, "language locale") { pickLanguage() }
     addEntry(
@@ -907,13 +1011,46 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
     ) {
         showPage(BACKUP)
     }
+    rows(BACKUP, R.string.backup_restore, R.string.backup_switch to 0)
+    if (store.autoBackupsOn) rows(BACKUP, R.string.backup_restore, R.string.backup_how_often to 0)
+    rows(
+        BACKUP,
+        R.string.backup_restore,
+        R.string.backup_now to 0,
+        R.string.backup_folder_mine to R.string.backup_folder_off_note,
+        R.string.backup_to_file to R.string.backup_save_summary,
+        R.string.restore_from_file to R.string.backup_restore_file_summary,
+        R.string.backup_style_links to 0,
+        R.string.import_launcher_backup to 0,
+        R.string.reset_defaults to R.string.backup_reset_summary,
+    )
     addEntry(getString(R.string.permissions), launcher, getString(R.string.permissions_info)) { showPage(PERMISSIONS) }
+    rows(
+        PERMISSIONS,
+        R.string.permissions,
+        R.string.perm_notifications to R.string.perm_notifications_info,
+        R.string.perm_accessibility to R.string.perm_accessibility_info,
+        R.string.perm_default to R.string.perm_default_info,
+    )
+    rows(
+        "",
+        R.string.panel_launcher,
+        R.string.default_home to R.string.default_home_info,
+        R.string.show_all_settings to R.string.show_all_settings_info,
+    )
     addEntry(getString(R.string.group_tabs), drawerTitle, getString(R.string.cat_drawer)) { showPage(TABS_GROUP) }
     addEntry(getString(R.string.group_drawer_folders), drawerTitle, getString(R.string.cat_drawer)) {
         showPage(DRAWER_FOLDERS)
     }
     addEntry(getString(R.string.hidden_apps), drawerTitle, getString(R.string.hidden_apps_info)) { hideAppsMenu() }
     addEntry(getString(R.string.custom_colors), lookTitle, getString(R.string.cat_look)) { showPage(COLORS) }
+    addEntry(
+        getString(R.string.wallpaper_saturation_title),
+        lookTitle,
+        getString(R.string.wallpaper_saturation_info),
+    ) {
+        chooseWallpaper()
+    }
     addEntry(getString(R.string.contributors), launcher, getString(R.string.contrib_info)) {
         showPage(CONTRIBUTORS_PAGE)
     }
