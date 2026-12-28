@@ -13,11 +13,14 @@ import android.os.UserHandle
 import android.os.UserManager
 import dev.vulcanlauncher.icons.AppCache
 import dev.vulcanlauncher.icons.HARDWARE_ICONS
+import dev.vulcanlauncher.icons.ICON_GREY_ALPHA
 import dev.vulcanlauncher.icons.IconImage
 import dev.vulcanlauncher.icons.Icons
 import dev.vulcanlauncher.icons.clearParsedPacks
 import dev.vulcanlauncher.icons.clearProfileCaches
 import dev.vulcanlauncher.icons.customIconTarget
+import dev.vulcanlauncher.icons.iconGreyFilter
+import dev.vulcanlauncher.icons.markGreyedFace
 import dev.vulcanlauncher.icons.olderIcon
 import dev.vulcanlauncher.icons.themeParkOverlayDigest
 import dev.vulcanlauncher.icons.today
@@ -134,9 +137,9 @@ class App(val info: LauncherActivityInfo, val serial: Long, labelOf: (App) -> St
     val key = appKey(pkg, cls, serial)
     /**
      * The app's own label. Cached: each LauncherActivityInfo.getLabel() loads the app's resources, and sorting asks
-     * often.
+     * often. Thread-safe so [AppRepo.warm] can warm labels off the UI thread before the first drawer open.
      */
-    val title: String by lazy(LazyThreadSafetyMode.NONE) { labelOf(this) }
+    val title: String by lazy(LazyThreadSafetyMode.PUBLICATION) { labelOf(this) }
 }
 
 /** Device RAM tier used to size in-memory caches and background retention without adding a user toggle. */
@@ -293,6 +296,7 @@ class AppRepo(
             iconCache.evictAll()
             shortcutFaces.clear()
         }
+        synchronized(greyedFaces) { greyedFaces.clear() }
         if (::appCache.isInitialized) appCache.clearIcons()
         clearParsedPacks()
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
@@ -352,12 +356,14 @@ class AppRepo(
     }
 
     /** Also ends a [warm] pass: memory pressure calls this, so nothing loads again until home next comes forward. */
-    fun evictAllIcons() =
+    fun evictAllIcons() {
         synchronized(this) {
             generation++
             iconCache.evictAll()
             plainIcons.evictAll()
         }
+        synchronized(greyedFaces) { greyedFaces.clear() }
+    }
 
     private fun invalidatePackages(packages: Set<String>) {
         // An app showing another app's icon ("app:") or a secondary icon pack's icon ("pack:") changes with it.
@@ -776,18 +782,28 @@ class AppRepo(
     fun unavailableFace(item: Item, custom: String): Pair<CharSequence, Drawable>? {
         val info = appInfo(item) ?: return null
         val d = icons.get(item.pkg, item.cls, custom) { packageManager.getApplicationIcon(info) }
-        // A custom icon is one drawable shared by every item that wears it: grey a copy.
-        return info.loadLabel(packageManager) to greyed(d.constantState?.newDrawable(resources) ?: d)
+        return info.loadLabel(packageManager) to greyed(d)
     }
 
     fun label(a: App): String = customs.optJSONObject(a.key)?.optString("label")?.takeIf { it.isNotEmpty() } ?: a.title
 
     private fun isGreyed(a: App): Boolean =
-        spaces.state(a.info.user) == SpaceState.OFF ||
-            (a.info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED != 0)
+        iconGreyed(
+            spaces.state(a.info.user),
+            a.info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED != 0,
+        )
 
-    private fun maybeGreyed(a: App, d: Drawable): Drawable =
-        if (!isGreyed(a)) d else greyed(d.constantState?.newDrawable(resources) ?: d)
+    /**
+     * Each drawable's greyed copy, by the drawable it was made from (weak keys). A copy minted per read had a new
+     * identity on every bind and missed [IconImage]'s shadow and colour caches, so the drawer redrew itself over and
+     * over (#336). Not by app key: an app may wear one icon on home and another in the drawer.
+     */
+    private val greyedFaces = java.util.WeakHashMap<Drawable, Drawable>()
+
+    private fun maybeGreyed(a: App, d: Drawable): Drawable {
+        if (!isGreyed(a)) return d
+        return synchronized(greyedFaces) { greyedFaces[d] ?: greyed(d).also { greyedFaces[d] = it } }
+    }
 
     /** Paused work-profile apps (#73) and suspended apps (#205) show greyed out, as in Launcher3. */
     fun icon(a: App, custom: String = ""): Drawable =
@@ -831,11 +847,18 @@ class AppRepo(
         }
     }
 
-    private fun greyed(d: Drawable) =
-        d.mutate().apply {
-            colorFilter = greyFilter
-            alpha = 140
-        }
+    /**
+     * A greyed copy of [d]: desaturated and faded, and marked so the profile badge drawn over it greys with it (#337).
+     * Never [d] itself, which other items wear and which comes back in colour when the profile resumes.
+     */
+    private fun greyed(d: Drawable): Drawable {
+        val copy =
+            d.constantState?.newDrawable(resources)?.mutate()
+                ?: object : android.graphics.drawable.DrawableWrapper(d) {}
+        copy.colorFilter = iconGreyFilter
+        copy.alpha = ICON_GREY_ALPHA
+        return markGreyedFace(copy)
+    }
 
     /**
      * Each pinned shortcut's last real icon: a paused profile can't be asked for it, and just after it resumes it still
@@ -846,13 +869,15 @@ class AppRepo(
     fun shortcutFace(item: Item, s: ShortcutInfo?, custom: String = ""): Drawable? {
         val u = userOf(item.user)
         val grey =
-            spaces.state(u) == SpaceState.OFF ||
+            iconGreyed(
+                spaces.state(u),
                 apps.values.any {
                     it.pkg == item.pkg &&
                         it.info.user == u &&
                         it.info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED != 0
-                }
-        fun applyGrey(d: Drawable) = if (grey) greyed(d.constantState?.newDrawable(resources) ?: d) else d
+                },
+            )
+        fun applyGrey(d: Drawable) = if (grey) greyed(d) else d
         icons.custom(custom)?.let {
             return applyGrey(it)
         }
@@ -964,6 +989,7 @@ class AppRepo(
                     if (!active()) return@IconTask
                     while (remaining.hasNext()) {
                         val app = remaining.next()
+                        runCatching { app.title }
                         if (!isIconCached(app.key)) {
                             // One icon that can't be drawn doesn't end the pass.
                             runCatching { workerIcon(app, gen) }
@@ -975,7 +1001,23 @@ class AppRepo(
                 },
             )
         }
-        ui.postDelayed({ next() }, 250L)
+        ui.postDelayed(
+            {
+                if (active()) {
+                    // Warm every app's cached label in one fast background pass so the first drawer open never stalls
+                    // sorting 100+ apps before icon warming reaches them.
+                    maintenanceLoader.execute {
+                        if (!active()) return@execute
+                        for (app in list.values) {
+                            if (destroyed || apps !== list) break
+                            runCatching { app.title }
+                        }
+                    }
+                    next()
+                }
+            },
+            250L,
+        )
     }
 
     /**
@@ -1061,9 +1103,6 @@ class AppRepo(
     }
 
     companion object {
-        private val greyFilter =
-            android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
-
         private val taskSeq = java.util.concurrent.atomic.AtomicLong(0L)
         private val iconThreadCount = java.util.concurrent.atomic.AtomicInteger(0)
 

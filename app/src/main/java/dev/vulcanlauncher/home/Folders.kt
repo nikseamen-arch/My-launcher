@@ -35,6 +35,7 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.drawer.drawerPageIndicatorStyle
 import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
+import dev.vulcanlauncher.icons.ShapePlaceholderDrawable
 import dev.vulcanlauncher.icons.Symbol
 import dev.vulcanlauncher.icons.shapePath
 import dev.vulcanlauncher.model.Item
@@ -145,6 +146,83 @@ class FolderIcon(
     private var shapeReady = false
     /** "border": the icon shape's outline only, in the folder icon colour, with no fill. */
     private val border = bg.startsWith("border:")
+
+    /** True while any preview slot is still waiting for async icon decoding. */
+    internal val hasPlaceholders: Boolean
+        get() = icons.any { it is ShapePlaceholderDrawable }
+
+    /**
+     * Paints a [size]×[size] software representation off the UI thread for [dev.vulcanlauncher.icons.IconImage] shadow
+     * and badge-colour extraction, avoiding synchronous UI-thread `HardwareRenderer` snapshots per folder.
+     */
+    internal fun drawSoftware(canvas: Canvas, size: Int, silhouetteOnly: Boolean = true) {
+        val rect = Rect(0, 0, size, size)
+        val w = size.toFloat()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val clipPath =
+            if (bg != "none") {
+                val path = Path()
+                when (bg) {
+                    "circle",
+                    "disc" -> path.addCircle(w / 2f, w / 2f, w / 2f, Path.Direction.CW)
+                    "square" -> path.addRoundRect(RectF(rect), w / 5f, w / 5f, Path.Direction.CW)
+                    "platform" -> path.addOval(RectF(0f, w * 0.7f, w, w), Path.Direction.CW)
+                    else ->
+                        path.set(
+                            shapePath(
+                                bg.substringAfter(':'),
+                                if (border) Rect(rect).apply { (size / 48).let { inset(it, it) } } else rect,
+                            ),
+                        )
+                }
+                if (!border) {
+                    p.style = Paint.Style.FILL
+                    p.color = if (silhouetteOnly) color or 0xFF000000.toInt() else color
+                    canvas.drawPath(path, p)
+                    if (silhouetteOnly && bg != "platform") return
+                } else {
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = w / 24f
+                    p.color = color or 0xFF000000.toInt()
+                    canvas.drawPath(path, p)
+                }
+                if (clip && bg != "platform") path else null
+            } else null
+        val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        canvas.save()
+        if (clipPath != null) canvas.clipPath(clipPath)
+        for (i in slots.indices.reversed()) {
+            val s = slots[i]
+            val half = s.size * w / 2f
+            val cx = s.cx * w
+            val cy = s.cy * w
+            val dst = Rect((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+            val dr = icons.getOrNull(i) ?: continue
+            val bd = dr as? android.graphics.drawable.BitmapDrawable
+            val bmp = bd?.bitmap?.takeIf { !it.isRecycled }
+            if (bmp != null) {
+                val sw =
+                    if (bmp.config == android.graphics.Bitmap.Config.HARDWARE)
+                        bmp.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                    else bmp
+                if (sw != null) {
+                    canvas.save()
+                    if (s.rotation != 0f) canvas.rotate(s.rotation, cx, cy)
+                    canvas.drawBitmap(sw, null, dst, bmpPaint)
+                    canvas.restore()
+                    if (sw !== bmp) sw.recycle()
+                }
+            } else if (silhouetteOnly) {
+                canvas.save()
+                if (s.rotation != 0f) canvas.rotate(s.rotation, cx, cy)
+                p.style = Paint.Style.FILL
+                p.color = 0xFF000000.toInt()
+                canvas.drawOval(RectF(dst), p)
+                canvas.restore()
+            }
+        }
+        canvas.restore()
+    }
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
@@ -489,12 +567,18 @@ fun MainActivity.mergeIntoFolder(target: Item, child: Item, payload: Any?): Bool
                 label = "",
                 children = listOf(drag.asChild(target)!!, child),
             )
-    // Both still there, or nothing changes: the dragged icon then reappears where it was.
-    if (target !in items) return false
-    val rest = detached(items, payload)?.toMutableList() ?: return false
-    // still there: detached only touches the dragged icon or its own folder, never the target
-    rest[rest.indexOf(target).takeIf { it >= 0 } ?: return false] = merged
-    editLayout(redraw = false) { it.copy(items = rest) }
+    // Both still there, in what is stored now, or nothing changes: the dragged icon then reappears where it was.
+    var done = false
+    editLayout(redraw = false) { now ->
+        val rest = detached(now.items, payload)?.toMutableList() ?: return@editLayout now
+        // detached only touches the dragged icon or its own folder, never the target
+        val at = rest.indexOf(target)
+        if (at < 0) return@editLayout now
+        rest[at] = merged
+        done = true
+        now.copy(items = rest)
+    }
+    if (!done) return false
     root.confirm()
     folderFx.settleNext(merged, 1.3f)
     render()
@@ -502,12 +586,15 @@ fun MainActivity.mergeIntoFolder(target: Item, child: Item, payload: Any?): Bool
 }
 
 /**
- * Where [f] is in items. A folder window, menu or drag holds the folder as it was when it opened, and a rename or sort
+ * Where [f] is in [list]. A folder window, menu or drag holds the folder as it was when it opened, and a rename or sort
  * since has replaced that item: it's then found by its cell.
  */
-fun MainActivity.folderIndex(f: Item) =
-    items.indexOf(f).takeIf { it >= 0 }
-        ?: items.indexOfFirst { it.folder && it.page == f.page && it.x == f.x && it.y == f.y }
+fun folderIndexIn(list: List<Item>, f: Item): Int =
+    list.indexOf(f).takeIf { it >= 0 }
+        ?: list.indexOfFirst { it.folder && it.page == f.page && it.x == f.x && it.y == f.y }
+
+/** Where [f] is in [MainActivity.items] (see [folderIndexIn]). */
+fun MainActivity.folderIndex(f: Item) = folderIndexIn(items, f)
 
 /**
  * [list] with one item taken out of a folder, or null when it's gone; a folder left with one item turns back into that
@@ -697,25 +784,31 @@ fun MainActivity.openFolder(item: Item, still: Boolean = false) {
         if (locked) null
         else
             { name ->
-                val i = folderIndex(folder)
-                if (i >= 0 && name != items[i].label) {
-                    folder = items[i].copy(label = name)
-                    replace(i, folder)
-                } else if (reordered) {
-                    render()
+                var renamed = false
+                editItems { list ->
+                    val i = folderIndexIn(list, folder)
+                    if (i >= 0 && name != list[i].label) {
+                        folder = list[i].copy(label = name)
+                        list[i] = folder
+                        renamed = true
+                    }
                 }
+                if (!renamed && reordered) render()
             },
         reorder =
             if (locked) null
             else
                 { from, to ->
-                    val i = folderIndex(folder)
-                    if (i >= 0) {
-                        val cur = items[i]
-                        if (from in cur.children.indices && to in cur.children.indices) {
-                            if (from != to) reordered = true
-                            folder = cur.copy(children = cur.children.toMutableList().apply { add(to, removeAt(from)) })
-                            editItems(redraw = false) { it[i] = folder }
+                    editItems(redraw = false) { list ->
+                        val i = folderIndexIn(list, folder)
+                        if (i >= 0) {
+                            val cur = list[i]
+                            if (from in cur.children.indices && to in cur.children.indices) {
+                                if (from != to) reordered = true
+                                folder =
+                                    cur.copy(children = cur.children.toMutableList().apply { add(to, removeAt(from)) })
+                                list[i] = folder
+                            }
                         }
                     }
                     folder.children
@@ -797,24 +890,21 @@ private fun MainActivity.pickHomeFolderApps(f: Item, done: (List<String>) -> Uni
  * Makes [chosen] (app keys) the apps of home folder [f]: kept ones stay in place, new ones go at the end, moved from
  * where they are on home ([movedIntoFolder]); its shortcuts and actions stay.
  */
-private fun MainActivity.fillFolder(f: Item, chosen: List<String>) {
-    val at = folderIndex(f)
-    if (at < 0) return
+private fun MainActivity.fillFolder(f: Item, chosen: List<String>) = editItems { list ->
+    val at = folderIndexIn(list, f)
+    if (at < 0) return@editItems
     fun keyOf(i: Item) = if (i.isApp) drag.appOf(i)?.key else null
-    val children = items[at].children
+    val children = list[at].children
     val have = children.mapNotNull(::keyOf).toSet()
     val fresh = chosen.filter { it !in have }
     // The icon on home comes with the name and picture it was given.
     val added = fresh.mapNotNull { key ->
-        (items.firstOrNull { !isDock(it.page) && keyOf(it) == key } ?: repo.app(key))?.let(drag::asChild)
+        (list.firstOrNull { !isDock(it.page) && keyOf(it) == key } ?: repo.app(key))?.let(drag::asChild)
     }
     val moved = fresh.toSet()
-    editItems { list ->
-        val next =
-            movedIntoFolder(list, at, keptFolderChildren(children, chosen, ::keyOf) + added) { keyOf(it) in moved }
-        list.clear()
-        list.addAll(next)
-    }
+    val next = movedIntoFolder(list, at, keptFolderChildren(children, chosen, ::keyOf) + added) { keyOf(it) in moved }
+    list.clear()
+    list.addAll(next)
 }
 
 /** Folder [f] with [children]; with one left it is that item in the folder's place, with none nothing. */
@@ -847,12 +937,12 @@ fun keptFolderChildren(children: List<Item>, chosen: Collection<String>, keyOf: 
         !c.isApp || keyOf(c)?.let { it in chosen } ?: true
     }
 
-/** Replaces [f]'s children; with one left it turns back into that item, with none it goes. */
+/** Replaces [old]'s children; with one left it turns back into that item, with none it goes. */
 fun MainActivity.setFolderChildren(old: Item, children: List<Item>) {
-    val i = folderIndex(old)
-    if (i < 0) return
-    val f = items[i]
-    editItems { items -> folderWith(f, children)?.let { items[i] = it } ?: items.removeAt(i) }
+    editItems { list ->
+        val i = folderIndexIn(list, old)
+        if (i >= 0) folderWith(list[i], children)?.let { list[i] = it } ?: list.removeAt(i)
+    }
 }
 
 /** Start of a [size] span centred on [center], kept within [min]..[max] (or at [min] if it doesn't fit). */
@@ -1001,6 +1091,7 @@ fun MainActivity.openFolderWindow(
     var target = -1
     var shuffle: Runnable? = null
     var leave: Runnable? = null
+    var refill: Runnable? = null
     fun stopShuffle() {
         cancelLater(shuffle)
         shuffle = null
@@ -1008,6 +1099,10 @@ fun MainActivity.openFolderWindow(
     fun stay() {
         cancelLater(leave)
         leave = null
+    }
+    fun stopRefill() {
+        cancelLater(refill)
+        refill = null
     }
     /**
      * Puts [v] in slot [r]: on its page, moved to that page's grid if it was on another (L4-04). Returns its grid, or
@@ -1064,7 +1159,8 @@ fun MainActivity.openFolderWindow(
         hostCell.setOnDragListener { v, e ->
             drag.trackDrag(v, e, keepOverlay = true)
             when (e.action) {
-                DragEvent.ACTION_DRAG_STARTED ->
+                DragEvent.ACTION_DRAG_STARTED -> {
+                    stopRefill()
                     order
                         .indexOf(drag.dragSource)
                         .takeIf { it >= 0 && (pager == null || it / perPage == offset / perPage) }
@@ -1074,6 +1170,7 @@ fun MainActivity.openFolderWindow(
                             target = it
                             order[it]?.alpha = 0f
                         }
+                }
                 DragEvent.ACTION_DRAG_LOCATION ->
                     if (drag.dragMoved && gap >= 0) {
                         stay()
@@ -1110,7 +1207,12 @@ fun MainActivity.openFolderWindow(
                     order[gap]?.alpha = 1f
                     val list = reorder(from, gap)
                     // Rebuilt (for the new positions' click handlers) once the slide has settled.
-                    later(260) { if (hostCell.isAttachedToWindow) fill(list) }
+                    stopRefill()
+                    refill =
+                        later(260) {
+                            refill = null
+                            if (hostCell.isAttachedToWindow) fill(list)
+                        }
                     root.tick()
                 }
                 // Only the view that took the drop hears ENDED.
@@ -1124,7 +1226,11 @@ fun MainActivity.openFolderWindow(
                     // throws ConcurrentModificationException (L4-01).
                     if (!e.result && gap >= 0 && gap != from) {
                         val list = reorder(from, from)
-                        later { if (hostCell.isAttachedToWindow) fill(list) }
+                        stopRefill()
+                        refill = later {
+                            refill = null
+                            if (hostCell.isAttachedToWindow) fill(list)
+                        }
                     }
                     gap = -1
                     drag.dragEnded()
@@ -1178,6 +1284,7 @@ fun MainActivity.openFolderWindow(
             }
     }
     fill = { list: List<Item> ->
+        stopRefill()
         order = MutableList(list.size) { null }
         if (pager != null) {
             val saved = pager.current
@@ -1363,6 +1470,7 @@ fun MainActivity.openFolderWindow(
                                 }
                     }
                 } else if (e.action == DragEvent.ACTION_DROP || e.action == DragEvent.ACTION_DRAG_ENDED) {
+                    stay()
                     drag.cancelEdgeFlip()
                 }
                 e.action != DragEvent.ACTION_DROP
@@ -1456,6 +1564,7 @@ fun MainActivity.openFolderWindow(
         Overlay(OverlayKind.FOLDER, dim, exit, refresh, coversTop = full) {
             stay()
             stopShuffle()
+            stopRefill()
             if (!exiting) {
                 cancelOpenReveal?.invoke()
                 cancelOpenReveal = null

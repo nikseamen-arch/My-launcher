@@ -123,7 +123,11 @@ fun MainActivity.folderView(reopen: () -> Unit) {
                 }
                 .apply { readAsSwitch(toggle) },
         )
-        val sizes = listOf("grid" to getString(R.string.review_grid, 2, 2), "grid3" to getString(R.string.review_grid, 3, 3))
+        val sizes =
+            listOf(
+                "grid" to getString(R.string.review_grid, 2, 2),
+                "grid3" to getString(R.string.review_grid, 3, 3),
+            )
         val style = looks.str("folderPreview")
         val shown =
             sizes.firstOrNull { it.first == style }?.second
@@ -135,7 +139,8 @@ fun MainActivity.folderView(reopen: () -> Unit) {
                 getString(R.string.folder_view_icon_info),
                 trailing = pill(shown),
             ) {
-                choose(R.string.folder_view_icon, sizes.map { it.second }, sizes.indexOfFirst { it.first == style }) { i ->
+                val at3 = sizes.indexOfFirst { it.first == style }
+                choose(R.string.folder_view_icon, sizes.map { it.second }, at3) { i ->
                     looks["folderPreview"] = sizes[i].first
                     fill()
                 }
@@ -236,7 +241,10 @@ fun MainActivity.pickFolderApps(
             LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 background = face
-                addView(check, LinearLayout.LayoutParams((24 * dp).toInt(), (24 * dp).toInt()).apply { marginStart = pad })
+                addView(
+                    check,
+                    LinearLayout.LayoutParams((24 * dp).toInt(), (24 * dp).toInt()).apply { marginStart = pad },
+                )
                 addView(
                     ImageView(context).apply {
                         setImageDrawable(withProfileBadge(context, repo.icon(app), repo.badgeKey(app.pkg, app.serial)))
@@ -251,7 +259,10 @@ fun MainActivity.pickFolderApps(
                         orientation = LinearLayout.VERTICAL
                         addView(words, LinearLayout.LayoutParams(-1, -2))
                         if (!row.last)
-                            addView(View(context).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(-1, dp.toInt()))
+                            addView(
+                                View(context).apply { setBackgroundColor(line) },
+                                LinearLayout.LayoutParams(-1, dp.toInt()),
+                            )
                     },
                     LinearLayout.LayoutParams(0, -2, 1f),
                 )
@@ -349,7 +360,9 @@ fun MainActivity.pickFolderApps(
             addView(heading, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = (4 * dp).toInt() })
             addView(field, LinearLayout.LayoutParams(0, -2, 1f))
             addView(ready)
-            addView(iconButton("search", getString(R.string.search_apps), ink) { search(field.visibility != View.VISIBLE) })
+            addView(
+                iconButton("search", getString(R.string.search_apps), ink) { search(field.visibility != View.VISIBLE) },
+            )
         }
     val apps =
         ListView(this).apply {

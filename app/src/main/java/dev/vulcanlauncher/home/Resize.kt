@@ -84,12 +84,20 @@ fun MainActivity.showResize(cell: CellLayout, item: Item, v: View, minW: Int, mi
             },
         ) {
             val n = frame.result()
-            val i = items.indexOf(item)
-            if (n != item && i >= 0) {
+            if (n == item) frame.restore()
+            else {
                 val before = pageLayout
-                replace(i, n)
-                showChangeUndo(R.string.widget_resized, before)
-            } else frame.restore() // the live preview, undone
+                var saved = false
+                editItems { list ->
+                    val i = list.indexOf(item)
+                    if (i >= 0) {
+                        list[i] = n
+                        saved = true
+                    }
+                }
+                if (saved) showChangeUndo(R.string.widget_resized, before)
+                else frame.restore() // the live preview, undone
+            }
         },
     )
 }

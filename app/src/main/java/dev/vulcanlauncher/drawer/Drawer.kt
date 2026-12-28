@@ -1,6 +1,7 @@
 package dev.vulcanlauncher.drawer
 
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -852,7 +853,15 @@ class Drawer(private val a: MainActivity) {
                     val had = cells.rowHeight > 0
                     val area = MeasureSpec.getSize(heightSpec) - list.paddingTop - list.paddingBottom
                     val column = cells.columnWidth
-                    val changed = cells.measure(MeasureSpec.getSize(widthSpec), gridSide, area, keyboard, searching())
+                    // The frequent row is persistent chrome, not a transient inset like the keyboard: it must not
+                    // shrink the rows and the icons below their configured size (#335). Added back before the split;
+                    // what doesn't fit scrolls. PAGES keeps its explicit pager height, so it passes none.
+                    val chrome =
+                        if (style != DrawerStyle.PAGES && frequentRow.visibility == View.VISIBLE)
+                            frequentRow.measuredHeight
+                        else 0
+                    val changed =
+                        cells.measure(MeasureSpec.getSize(widthSpec), gridSide, area, keyboard, searching(), chrome)
                     if (cells.columnWidth != column) {
                         grid.lay()
                         peek.lay()
@@ -862,10 +871,21 @@ class Drawer(private val a: MainActivity) {
                         pager.layoutParams.height = rows * cells.rowHeight
                     // Rows on show are laid out again without being bound again, and would keep the old height.
                     if (changed && had && grid.isShown) a.afterLayout(this) { grid.invalidateViews() }
+                    updateIndexVisibility(area)
                 }
                 super.onMeasure(widthSpec, heightSpec)
             }
         }
+
+    /**
+     * Hides the A–Z index when every entry fits on one screen, accounting for [frequentRow] reducing visible rows
+     * (#335).
+     */
+    private fun updateIndexVisibility(contentArea: Int = content.height - grid.paddingTop - grid.paddingBottom) {
+        val visibleRows = if (cells.rowHeight > 0 && contentArea > 0) maxOf(1, contentArea / cells.rowHeight) else rows
+        val q = search.text.toString().trim()
+        index.visibility = if (q.isEmpty() && entries.size > cols * visibleRows) View.VISIBLE else View.GONE
+    }
 
     val root =
         object : LinearLayout(a) {
@@ -1514,6 +1534,8 @@ class Drawer(private val a: MainActivity) {
     internal fun closed(release: Boolean = true) {
         prefetchGen++
         flinging = false
+        // Nothing shows them, and each face holds its folder's preview icons: let them go with the drawer.
+        folderFaces.clear()
         found?.forget()
         lastAsyncHits = emptyList()
         lastAsyncPeople = emptyList()
@@ -1790,6 +1812,9 @@ class Drawer(private val a: MainActivity) {
 
     fun refresh() {
         viewGen++
+        // Faces are reused while this refresh lays its cells out again and again; the model moved, so nothing older
+        // is still its folder's face.
+        folderFaces.clear()
         val pGen = ++prefetchGen
         scrollDir = if (stackFromBottom) -1 else 1
         val base = baseInputs()
@@ -1899,7 +1924,7 @@ class Drawer(private val a: MainActivity) {
         // Glass and housing: search results sit just above the bottom search bar, under the thumb.
         grid.isStackFromBottom = stackFromBottom || bottomBar && q.isNotEmpty()
         // No index for a list that fits on one screen: the bar would have nothing to jump to.
-        index.visibility = if (q.isEmpty() && entries.size > cols * rows) View.VISIBLE else View.GONE
+        updateIndexVisibility()
         empty.text = a.getString(R.string.no_apps_match, q)
         empty.visibility = if (q.isNotEmpty() && entries.none { it !is Entry.WebE }) View.VISIBLE else View.GONE
         // The user's tabs with Work at its place among them, hidden tabs counted so hiding one doesn't move Work.
@@ -2412,7 +2437,30 @@ class Drawer(private val a: MainActivity) {
     private val previewLimit =
         folderPreview(a.looks.str("folderPreview"), MAX_FOLDER_PREVIEW, a.looks.on("folderFirstBig")).size
 
-    /** Bind only drawn slots, keeping every member for badges. Never open an APK or decode a bitmap during scroll. */
+    /**
+     * Each drawer folder's finished face, with the inputs it was drawn from. A folder's plate is a [FolderIcon] of its
+     * own, and an icon's shadow and colour are cached by that drawable: a face minted per bind missed both on every
+     * layout pass, so the plate drew bare and popped its shadow in a frame late, over and over (#336).
+     */
+    private val folderFaces = HashMap<String, Pair<String, Drawable>>()
+
+    /** What a folder's face is drawn from: its previews, the folder look, and the model they were read at. */
+    private fun folderStamp(apps: List<App>) =
+        listOf(
+                a.repo.version,
+                apps.map { it.key },
+                a.looks.str("folderPreview"),
+                a.looks.str("folderBg"),
+                a.looks.str("shape"),
+                a.looks.str("folderIconColor"),
+                a.looks.str("folderColor"),
+                a.looks.int("folderAlpha"),
+                a.looks.on("folderClip"),
+                a.looks.on("folderFirstBig"),
+                m3.surfaceHigh,
+            )
+            .joinToString("|")
+
     /** The folder tiles built, for an app dragged onto one. */
     private val folderTiles = java.util.WeakHashMap<IconView, Group>()
     private var hovered: IconView? = null
@@ -2480,15 +2528,19 @@ class Drawer(private val a: MainActivity) {
         }
     }
 
+    /** Bind only drawn slots, keeping every member for badges. Never open an APK or decode a bitmap during scroll. */
     private fun folderView(group: Group, prefetch: Boolean): IconView {
-        val apps = folderApps(group)
+        val apps = folderApps(group, cachedLists?.hidden)
         val keys = apps.map { a.repo.badgeKey(it.pkg, it.serial) }.distinct().joinToString("|")
+        val stamp = folderStamp(apps)
         val icons = MutableList(minOf(previewLimit, apps.size)) { a.repo.cachedIcon(apps[it]) ?: placeholder }
+        val done = icons.none { it === placeholder }
+        val kept = folderFaces[group.name]?.takeIf { done && it.first == stamp }?.second
         val view =
             IconView(
                     a,
                     group.name,
-                    a.folderFace(icons, m3.surfaceHigh),
+                    kept ?: a.folderFace(icons, m3.surfaceHigh),
                     iconStyle,
                     badgeStyle,
                     keys,
@@ -2502,7 +2554,10 @@ class Drawer(private val a: MainActivity) {
         if (showBadges) a.badges.show(view.image, keys)
         accessibleActions(view, { a.homeMenus.showPopup(view, group) })
         folderTiles[view] = group
-        if (icons.none { it === placeholder }) return view
+        if (done) {
+            folderFaces[group.name] = stamp to view.image.icon
+            return view
+        }
 
         // Folder views are never rebound. A tab change or a released view cancels outstanding work.
         val gen = viewGen
@@ -2514,9 +2569,13 @@ class Drawer(private val a: MainActivity) {
                 a.repo.iconLater(apps[i], stillNeeded = needed, prefetch = prefetch) { icon ->
                     val image = ref.get() ?: return@iconLater
                     icons[i] = icon
-                    // Refresh the drawable identity on completion so its cached shadow includes the actual icons.
-                    if (icons.none { it === placeholder }) image.icon = a.folderFace(icons, m3.surfaceHigh)
-                    else image.invalidate()
+                    // Refresh the drawable identity with an immutable snapshot so its off-thread shadow/colour reads
+                    // never race with UI-thread updates.
+                    if (icons.none { it === placeholder }) {
+                        val face = a.folderFace(icons.toList(), m3.surfaceHigh)
+                        image.icon = face
+                        folderFaces[group.name] = stamp to face
+                    } else image.invalidate()
                 }
             if (hit != null) icons[i] = hit
         }
@@ -2524,9 +2583,9 @@ class Drawer(private val a: MainActivity) {
     }
 
     /** Hidden apps and Private Space apps stay out of a drawer folder as they do out of a tab. */
-    private fun folderApps(g: Group) =
+    private fun folderApps(g: Group, cachedHidden: Set<String>? = null) =
         a.repo.spaces.let { s ->
-            val hidden = s.hidden
+            val hidden = cachedHidden ?: s.hidden
             g.apps
                 .mapNotNull { a.repo.app(it) }
                 .filter { !s.isPrivate(it) && s.shows(it, Surface.DRAWER, hidden, showHidden) }

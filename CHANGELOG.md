@@ -4,6 +4,18 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.9 (52)
+
+Seven fixes taken from Vulcan's code after 0.37.3 (its 0.37.4 and 0.37.5, not released yet). Not checked on a device.
+
+- Home pages no longer flicker when swiped with a transition effect (Vulcan #279).
+- The page on the left follows the finger when pulled again while it closes (#299).
+- Paused work profile: icons and app menu folders no longer flicker, and the profile's badge is grey too (#336, #337).
+- Icon pack list: small previews instead of whole packs in memory, and a broken pack no longer closes Settings (#291).
+- App menu: the "Frequently used" row no longer makes the icons smaller (#335).
+- App menu: opens and scrolls faster with many folders; their shadows are made off the main thread (#269).
+- A drop, a stack of widgets, a folder's apps and a widget's size are saved from the layout as stored now, so an icon added meanwhile is not lost or doubled.
+
 ## 0.37.3.8 (51)
 
 Not checked on a device.

@@ -1,5 +1,15 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
+### Что нового в 0.37.3.9
+
+- Страницы стола не мерцают при листании с эффектом.
+- Страница слева не дёргается, если потянуть её снова во время закрытия.
+- Значки рабочего профиля на паузе не мерцают.
+- Выбор набора значков больше не занимает лишнюю память.
+- Ряд «Часто используемые» не уменьшает значки в меню.
+- Меню приложений быстрее открывается, когда папок много.
+- Надёжнее перенос значков и виджетов.
+
 ### Что нового в 0.37.3.8
 
 - Открытая папка стала похожа на One UI: название сверху, справа «Вид» и «Плюс», страницы листаются вбок.
@@ -16,4 +26,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.8: folders in the style of One UI, with a full-screen app picker and a view of their own. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.9: seven fixes for flicker, memory and drag and drop. New in 0.37.3.8: folders in the style of One UI, with a full-screen app picker and a view of their own. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

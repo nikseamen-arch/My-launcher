@@ -1045,22 +1045,27 @@ class DragController(private val a: MainActivity) {
 
     /** [drop] of a widget that [isLoose]. */
     private fun dropLoose(cell: CellLayout, px: Float, py: Float, moving: Item): Boolean {
-        val rest = a.detached(a.items, moving) ?: return false
         val placed =
             spotOf(cell, px, py, moving)?.let {
                 moving.copy(page = cell.page).placed(cell.toFine(it), cell.cols, cell.rows)
             }
-        val cleared =
-            if (placed == null || a.looks.on("widgetOverlap")) rest
-            else clearedFor(placed, rest, cell.cols, cell.rows, a.sub)
-        if (placed == null || cleared == null) {
-            a.toast(R.string.no_room)
+        var full = placed == null
+        if (placed != null)
+            a.editLayout(redraw = false) { now ->
+                val rest = a.detached(now.items, moving) ?: return@editLayout now
+                val cleared =
+                    if (a.looks.on("widgetOverlap")) rest else clearedFor(placed, rest, cell.cols, cell.rows, a.sub)
+                if (cleared == null) {
+                    full = true
+                    return@editLayout now
+                }
+                val at = now.items.indexOf(moving) // its place in the drawing order
+                dropped = true
+                now.copy(items = cleared.toMutableList().apply { add(if (at in 0..size) at else size, placed) })
+            }
+        if (!dropped) {
+            if (full) a.toast(R.string.no_room)
             return false
-        }
-        dropped = true
-        val at = a.items.indexOf(moving) // its place in the drawing order
-        a.editLayout(redraw = false) {
-            it.copy(items = cleared.toMutableList().apply { add(if (at in 0..size) at else size, placed) })
         }
         a.root.tick()
         a.render()
@@ -1123,13 +1128,19 @@ class DragController(private val a: MainActivity) {
         }
         a.widgetFlow.stackTarget(cell, px, py, payload)?.let { onto ->
             val moving = payload as Item
-            if (onto !in a.items || moving !in a.items) return false
-            dropped = true
+            var stacked = false
             a.editItems(redraw = false) {
-                it.remove(moving)
-                it[it.indexOf(onto)] =
-                    onto.withWidgets(onto.widgetIds + moving.widgetIds, onto.children + moving.stacked)!!
+                val from = it.indexOf(moving)
+                val to = it.indexOf(onto)
+                if (from < 0 || to < 0 || from == to) return@editItems
+                it[to] =
+                    onto.withWidgets(onto.widgetIds + moving.widgetIds, onto.children + moving.stacked)
+                        ?: return@editItems
+                it.removeAt(from)
+                stacked = true
             }
+            if (!stacked) return false
+            dropped = true
             a.root.confirm()
             a.render()
             return true
@@ -1154,51 +1165,57 @@ class DragController(private val a: MainActivity) {
                 // Moved on home, a widget keeps its own size.
                 free = from.free.takeIf { !isDock(cell.page) && from.w == spot.width() && from.h == spot.height() },
             )
-        // Gone from where it came from (its app was removed, its folder changed) since the drag began: placing it would
-        // make a second one.
-        val rest =
-            a.detached(a.items, payload)?.map { i ->
-                val to = if (i.page == cell.page) dock?.moves?.get(i.x) else null
-                if (to != null) i.copy(x = to) else i
-            } ?: return false
         val overlap = a.looks.on("widgetOverlap") && placed.isBlock
-        val finalRest =
-            if (
-                // The dock has already said how its icons move aside.
-                dock == null &&
-                    !overlap &&
-                    !cell.isFree(
-                        spot.left,
-                        spot.top,
-                        spot.width(),
-                        spot.height(),
-                        ignore = asItem(payload)?.let { a.views[it] },
-                        free = placed.free,
-                    )
-            ) {
-                val step = if (isDock(cell.page)) 1 else a.sub
-                solveReorder(
-                    rest,
-                    cell.page,
-                    cell.cols,
-                    cell.rows,
+        val occupied =
+            // The dock has already said how its icons move aside.
+            dock == null &&
+                !overlap &&
+                !cell.isFree(
                     spot.left,
                     spot.top,
                     spot.width(),
                     spot.height(),
-                    step,
+                    ignore = asItem(payload)?.let { a.views[it] },
+                    free = placed.free,
                 )
-                    ?: run {
-                        a.toast(R.string.no_room)
-                        return false
-                    }
-            } else rest
-        dropped = true
-        // Where it was in the drawing order, so a widget sent to back stays behind what it overlaps; a new one goes on
-        // top.
-        val at = (payload as? Item)?.let(a.items::indexOf) ?: -1
-        a.editLayout(redraw = false) {
-            it.copy(items = finalRest.toMutableList().apply { add(if (at in 0..size) at else size, placed) })
+        var full = false
+        // Worked out from what is stored now, not from the copy held here: another screen may have written since.
+        a.editLayout(redraw = false) { now ->
+            // Gone from where it came from (its app was removed, its folder changed) since the drag began: placing it
+            // would make a second one.
+            val rest =
+                a.detached(now.items, payload)?.map { i ->
+                    val to = if (i.page == cell.page) dock?.moves?.get(i.x) else null
+                    if (to != null) i.copy(x = to) else i
+                } ?: return@editLayout now
+            val step = if (isDock(cell.page)) 1 else a.sub
+            val settled =
+                if (!occupied) rest
+                else
+                    solveReorder(
+                        rest,
+                        cell.page,
+                        cell.cols,
+                        cell.rows,
+                        spot.left,
+                        spot.top,
+                        spot.width(),
+                        spot.height(),
+                        step,
+                    )
+            if (settled == null) {
+                full = true
+                return@editLayout now
+            }
+            // Where it was in the drawing order, so a widget sent to back stays behind what it overlaps; a new one goes
+            // on top.
+            val at = (payload as? Item)?.let(now.items::indexOf) ?: -1
+            dropped = true
+            now.copy(items = settled.toMutableList().apply { add(if (at in 0..size) at else size, placed) })
+        }
+        if (!dropped) {
+            if (full) a.toast(R.string.no_room)
+            return false
         }
         a.root.tick()
         if (placed.isShortcut) a.syncPins(placed.pkg, placed.user)
