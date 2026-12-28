@@ -34,6 +34,7 @@ import dev.vulcanlauncher.model.normalizeUrlInput
 import dev.vulcanlauncher.model.shortcutCode
 import dev.vulcanlauncher.model.sunTimes
 import dev.vulcanlauncher.ui.Palette
+import dev.vulcanlauncher.ui.SheetFace
 import dev.vulcanlauncher.ui.chosenFill
 import dev.vulcanlauncher.ui.field
 import dev.vulcanlauncher.ui.followsWallpaper
