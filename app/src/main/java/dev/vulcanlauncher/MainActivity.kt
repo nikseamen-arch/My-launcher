@@ -1738,14 +1738,14 @@ class MainActivity : VulcanActivity() {
         // the drawer decodes nothing (#218); the Now page is built afresh on resume anyway. Eviction waits for
         // onTrimMemory(TRIM_MEMORY_BACKGROUND).
         nowAhead.clear()
-        // Daily automatic backup, kept privately on the device and offered in Backup & restore.
-        // Once a day (not on every stop) so a reset or bad change can't overwrite the last good copy straight away.
+        // Automatic backup, kept privately on the device and offered in Backup & restore.
+        // Once a day, a week or a month (not on every stop) so a reset or bad change can't overwrite the last good copy straight away.
         // Runs off the UI thread so disk reads, writes and fsync never stall onStop.
         val s = store
         autoBackupWorker.execute {
-            if (!s.dailyBackups) return@execute
+            if (!s.autoBackupsOn) return@execute
             // The age is checked under the lock the write takes, so a restore or reset meanwhile can't slip between.
-            runCatching { s.rotateAutoBackup(olderThan = 24 * 3600_000L) }
+            runCatching { s.rotateAutoBackup(ifDue = true) }
                 .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }
             s.copyAutoBackupsToFolder() // only when the folder's copies are the older ones
         }

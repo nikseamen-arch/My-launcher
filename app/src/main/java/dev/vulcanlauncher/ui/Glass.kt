@@ -18,6 +18,10 @@ fun MainActivity.glassFor(part: String): GlassStyle? {
         ?.copy(page = own["$part.glassAlpha"]?.let { 100 - it })
 }
 
+/** The folder window's corner (dp) set in the glass theme, which then stands in for Corner radius; null without one. */
+fun MainActivity.folderGlassRadius(): Int? =
+    if (glass() == null) null else glassParts(looks.str("glassParts"))["folder.glassRadius"]
+
 private fun argb(percent: Int, rgb: Int) = (percent.coerceIn(0, 100) * 255 / 100 shl 24) or (rgb and 0xFFFFFF)
 
 /** The glass fill's colour. Without real blur it is nearly opaque, so text stays readable over the wallpaper. */

@@ -437,6 +437,8 @@ class Drawer(private val a: MainActivity) {
     private val tabMark = a.drawerTabFill(m3.onSurface)
     private val style = a.looks.drawerStyle()
     private val screen = a.resources.displayMetrics
+    /** The glass theme paints the page, so the background opacity setting has no say in it. */
+    private val themed = ownBg == null && a.glassFor("drawer") != null
     // Columns and rows are set for portrait; landscape gets more columns and fewer rows of the same-size cells.
     private val gridCols = drawerGridCols(a.looks, screen)
     private val cols = if (style == DrawerStyle.LIST) 1 else gridCols
@@ -452,7 +454,7 @@ class Drawer(private val a: MainActivity) {
                 // Home's label shadow where the wallpaper shows through behind light labels, as in folders.
                 folderLabelShadow(
                     a.looks.on("labelShadow"),
-                    if (quiet) 0 else if (style == DrawerStyle.HOUSING) 100 else a.looks.int("drawerAlpha"),
+                    if (quiet) 0 else if (themed || style == DrawerStyle.HOUSING) 100 else a.looks.int("drawerAlpha"),
                     m3.onSurface,
                 ),
                 it.iconShadow,

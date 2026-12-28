@@ -50,7 +50,6 @@ import dev.vulcanlauncher.importer.readAtMost
 import dev.vulcanlauncher.model.ALL_SETTINGS
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
-import dev.vulcanlauncher.model.DEFAULT_PAGE_CHOICE
 import dev.vulcanlauncher.model.DOCK_GROUP
 import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
@@ -71,8 +70,6 @@ import dev.vulcanlauncher.model.NIGHT_MODES
 import dev.vulcanlauncher.model.NIGHT_MODE_NAMES
 import dev.vulcanlauncher.model.NOW
 import dev.vulcanlauncher.model.NotSavedException
-import dev.vulcanlauncher.model.PAGES_CHOICE
-import dev.vulcanlauncher.model.PAGE_CHOICES
 import dev.vulcanlauncher.model.PAGE_KEYS
 import dev.vulcanlauncher.model.Reload
 import dev.vulcanlauncher.model.SEARCH_GROUP
@@ -108,7 +105,9 @@ import dev.vulcanlauncher.settings.card
 import dev.vulcanlauncher.settings.chooseWallpaper
 import dev.vulcanlauncher.settings.colorsLink
 import dev.vulcanlauncher.settings.colorsPage
+import dev.vulcanlauncher.settings.CopyNow
 import dev.vulcanlauncher.settings.confirmRestoreFile
+import dev.vulcanlauncher.settings.folderPicked
 import dev.vulcanlauncher.settings.contributorsPage
 import dev.vulcanlauncher.settings.dockAfterLaunchRow
 import dev.vulcanlauncher.settings.dockBackgroundRow
@@ -132,14 +131,11 @@ import dev.vulcanlauncher.settings.glassRow
 import dev.vulcanlauncher.settings.glassWindow
 import dev.vulcanlauncher.settings.hideAppsMenu
 import dev.vulcanlauncher.settings.homeClockStyleRow
-import dev.vulcanlauncher.settings.homeDefaultPageRow
 import dev.vulcanlauncher.settings.homeFirstRow
 import dev.vulcanlauncher.settings.homeGridPaddingRow
 import dev.vulcanlauncher.settings.homeIconsLabelsRow
 import dev.vulcanlauncher.settings.homeIndicatorRow
 import dev.vulcanlauncher.settings.homeOrientationRow
-import dev.vulcanlauncher.settings.homePagesRow
-import dev.vulcanlauncher.settings.homeSearchBarRow
 import dev.vulcanlauncher.settings.homeStatusBarRow
 import dev.vulcanlauncher.settings.homeTransitionRow
 import dev.vulcanlauncher.settings.homeWallpaperScrollRow
@@ -261,6 +257,8 @@ class SettingsActivity : VulcanActivity() {
     private var leavingForChild = false
     private var userLeft = false
     internal var pendingBackup: Pair<String, String>? = null
+    /** The backup being made by hand, or how the last one went. */
+    internal val copyNow = CopyNow()
 
     /** Pre-built searchable index of settings choices and launcher subpages, computed once per SettingsActivity. */
     internal data class SearchEntry(
@@ -479,31 +477,7 @@ class SettingsActivity : VulcanActivity() {
                     .onSuccess { toast(R.string.backup_saved) }
                     .onFailure { toast(R.string.backup_failed, it.message) }
             REQ_RESTORE -> confirmRestoreFile(uri)
-            REQ_BACKUP_FOLDER ->
-                runCatching { store.setBackupFolder(uri) }
-                    .onFailure { toast(R.string.backup_folder_failed) }
-                    .onSuccess {
-                        refresh()
-                        if (!store.dailyBackups) return // it waits for the copies to be switched on
-                        // The copies go there now, so a folder that can't be written says so while the user is here.
-                        Thread {
-                            runCatching { if (!store.autoBackups[0].exists()) store.rotateAutoBackup() }
-                            val copied = store.copyAutoBackupsToFolder()
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                // "Saved" only for copies really written; none means there was no backup to copy.
-                                toast(
-                                    when {
-                                        copied == null -> R.string.backup_folder_failed
-                                        copied == 0 -> R.string.auto_backup_not_saved
-                                        else -> R.string.backup_folder_saved
-                                    },
-                                )
-                                refresh()
-                            }
-                        }
-                            .start()
-                    }
+            REQ_BACKUP_FOLDER -> folderPicked(uri)
             // The same review (and widget) steps as the first run, over home: settings closes onto them.
             REQ_DOC ->
                 h.readForReviewAsync(uri) { picked ->
@@ -882,9 +856,6 @@ private fun SettingsActivity.settingsHome(page: LinearLayout): (String) -> Unit 
                     }
                     .apply { readAsSwitch(toggle) }
             },
-            listItem(symbol("info", m3.onPrimaryContainer), getString(R.string.about), null, tonalIcon = true) {
-                showAboutDialog()
-            },
         ),
     )
     // Name and version close the page: the settings themselves come first.
@@ -916,7 +887,7 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
         out += SettingsActivity.SearchEntry(title, subtitle, title.lowercase(), hay, open)
     }
     val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
-    for (c in listOf(iconPack) + LOOKS + PAGE_CHOICES) {
+    for (c in listOf(iconPack) + LOOKS) {
         if (c.group !in GROUP_TITLES || !shows(c)) continue
         val title = getString(c.title)
         val group = getString(GROUP_TITLES.getValue(c.group))
@@ -1012,11 +983,26 @@ fun SettingsActivity.panel(list: LinearLayout, title: String?, rows: List<View>)
     )
 }
 
-/** The rating plate at the foot of settings: the name and version, printed on a raised face. */
-private fun SettingsActivity.nameplate() =
+/** The rating plate at the foot of settings: the name and version, printed on a raised face. A tap opens About. */
+private fun SettingsActivity.nameplate(): View {
+    val plate = nameplateRow()
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        card(this)
+        clipToOutline = true
+        addView(plate, LinearLayout.LayoutParams(-1, -2))
+        layoutParams =
+            LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins((16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
+            }
+    }
+}
+
+private fun SettingsActivity.nameplateRow() =
     LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        card(this)
+        background = pressable(null)
+        setOnClickListener { showAboutDialog() }
         setPadding((20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt())
         addView(
             LinearLayout(context).apply {
@@ -1029,7 +1015,11 @@ private fun SettingsActivity.nameplate() =
                     },
                 )
                 addView(
-                    legend(getString(R.string.version, versionName), 11f, m3.onSurfaceVariant).apply {
+                    legend(
+                            "${getString(R.string.version, versionName)} · ${getString(R.string.about)}",
+                            11f,
+                            m3.onSurfaceVariant,
+                        ).apply {
                         setPadding(0, (6 * dp).toInt(), 0, 0)
                     },
                 )
@@ -1045,10 +1035,6 @@ private fun SettingsActivity.nameplate() =
                 marginStart = (16 * dp).toInt()
             },
         )
-        layoutParams =
-            LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins((16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt(), (4 * dp).toInt())
-            }
     }
 
 /** Android 17 ignores `icon_blacklist`'s `clock` token, so Hide the status bar clock is hidden on API 37+. */
@@ -1125,9 +1111,6 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             // Consolidated Home screen rows (HomeSheets.kt)
             "cols+rows+subgrid+pageMargin" -> homeGridPaddingRow()
             "iconSize+labels+labelSize+labelColor+labelFont+labelLines+labelShadow" -> homeIconsLabelsRow()
-            "searchBar+searchStyle+searchIcons+searchColor" -> homeSearchBarRow()
-            "@pages" -> homePagesRow().apply { tag = "pages" }
-            "@defaultPage" -> homeDefaultPageRow().apply { tag = "defaultPage" }
             "indicator+indicatorColor" -> homeIndicatorRow()
             "scrollEffect" -> homeTransitionRow()
             "glanceStyle" -> homeClockStyleRow()
@@ -1302,13 +1285,8 @@ internal fun SettingsActivity.swatch(c: Choice): View? {
     }
 }
 
-/** [c]'s value now: the page settings are home's layout's, the rest are in [Looks]. */
-internal fun SettingsActivity.valueOf(c: Choice) =
-    when (c) {
-        PAGES_CHOICE -> home.pageLayout.pages.toString()
-        DEFAULT_PAGE_CHOICE -> home.pageLayout.defaultPage.toString()
-        else -> looks[c]
-    }
+/** [c]'s value now. */
+internal fun SettingsActivity.valueOf(c: Choice) = looks[c]
 
 internal fun SettingsActivity.valueName(c: Choice) =
     when {
@@ -1331,12 +1309,7 @@ internal fun SettingsActivity.applyChoice(c: Choice, value: String) {
         return
     }
     if (value == valueOf(c)) return
-    // Pages and the default page are part of home's layout, stored with it; home is built again when it shows.
-    when (c) {
-        PAGES_CHOICE -> h.editLayout(redraw = false) { it.withPages(value.toInt()) }
-        DEFAULT_PAGE_CHOICE -> h.editLayout(redraw = false) { it.withDefault(value.toInt()) }
-        else -> looks[c] = value
-    }
+    looks[c] = value
     if (c.reload == Reload.REBUILD) h.stale = true
     val perm =
         when {

@@ -88,14 +88,17 @@ fun MainActivity.launch(a: App, v: View?) {
         return
     }
     store.countLaunch(target.key)
-    if (drawerOrNull?.visible == true && looks.on("closeAfterLaunch")) drawerOrNull?.hide()
     leftForApp()
 }
 
 /**
- * An app or shortcut opened from home or the drawer: the dock follows dockAfterLaunch once home is gone (HomeChrome).
+ * An app or shortcut opened from home or the drawer: the drawer closes behind it, and the dock follows dockAfterLaunch
+ * once home is gone (HomeChrome).
  */
-private fun MainActivity.leftForApp() = chrome.launched()
+private fun MainActivity.leftForApp() {
+    if (drawerOrNull?.visible == true) drawerOrNull?.hide()
+    chrome.launched()
+}
 
 /**
  * ActivityOptions opting in to launching an activity from a PendingIntent / IntentSender while Vulcan is in the

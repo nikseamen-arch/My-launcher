@@ -4,6 +4,17 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.2 (45)
+
+Not checked on a device.
+
+- Backup & restore: automatic copies every day, week or month, with the date of the next one. "Make a copy now" saves to both places at once, also with the automatic copies off, and says how it went.
+- Backup & restore: a folder that holds copies of another install (picked again after a reinstall) is not written over: the launcher asks whether to restore from it, keep the current home screen (the two latest old copies stay behind the new one) or pick another folder.
+- Home screen: the search bar and its settings are gone, for old backups too; search stays in the app menu. "Pages" and "Default page" are gone from Settings: the Pages screen does both. Its hint is no longer cut off.
+- App menu: under a glass theme "Background opacity" and "Panel theme" are hidden, as the theme sets both; the opacity no longer changes the status bar icons and label shadow there. "Close after launch" is gone: the menu always closes, after a shortcut too. "Remember tab and scroll position" moved to the browsing section.
+- Folders: "Swipe to open" is gone, a tap always opens a folder; a single folder can still open on a swipe (Edit). The window's corner radius is hidden while the glass theme sets one for folders.
+- Settings: About opens from the name and version at the end of the page; its text now also names the search for an object on the wallpaper.
+
 ## 2026-12-28
 
 - Settings of apps that aren't installed are hidden. Without WiFi Traffic: the whole "Right: Wi-Fi monitor" block, the page itself and "Add Wi-Fi monitor" in the home menus. Without Premium News: the News / Cards choice, the two news settings (also in Settings search) and the News card of the home overview; the left page shows the cards. The choices are kept and work again once the app is installed. Not checked on a device.

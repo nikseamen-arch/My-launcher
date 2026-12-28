@@ -9,9 +9,11 @@ import dev.vulcanlauncher.home.WELCOME
 import dev.vulcanlauncher.home.WELCOME_IMPORT
 import dev.vulcanlauncher.home.scaleItems
 import dev.vulcanlauncher.icons.customCorners
+import dev.vulcanlauncher.importer.MAX_BACKUP_BYTES
 import dev.vulcanlauncher.importer.REPIN_SHORTCUTS
 import dev.vulcanlauncher.importer.RESTORING_WIDGETS
 import dev.vulcanlauncher.importer.SKIPPED_WIDGETS
+import dev.vulcanlauncher.importer.readAtMost
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -791,7 +793,7 @@ class Store(private val context: Context) {
     val isNew
         get() = !prefs.contains("items")
 
-    /** Daily automatic backups, newest first. Three generations, so a bad day can't overwrite the last good copy. */
+    /** Automatic backups, newest first. Three generations, so a bad day can't overwrite the last good copy. */
     val autoBackups
         get() =
             listOf("auto-backup.json", "auto-backup-2.json", "auto-backup-3.json").map { File(context.filesDir, it) }
@@ -876,18 +878,18 @@ class Store(private val context: Context) {
         }
 
     /**
-     * Writes today's automatic backup, keeping the two before it, unless the newest is younger than [olderThan] ms. A
+     * Writes an automatic backup, keeping the two before it; with [ifDue], only once [backupEvery] has passed. A
      * setup already kept moves to the front instead of taking a second slot, so restoring back and forth between
      * backups can't push out the last different one. Under the lock every edit holds ([editSaved]), so it never holds
-     * half of one. False when nothing was written: a stand-in layout, or a backup young enough.
+     * half of one. False when nothing was written: a stand-in layout, or no backup due yet.
      */
-    fun rotateAutoBackup(olderThan: Long = 0): Boolean =
+    fun rotateAutoBackup(ifDue: Boolean = false): Boolean =
         synchronized(SAVED_LOCK) {
             val newestFile = autoBackups[0]
             if (
-                olderThan > 0 &&
+                ifDue &&
                     newestFile.exists() &&
-                    System.currentTimeMillis() - newestFile.lastModified() <= olderThan
+                    System.currentTimeMillis() < backupEvery.after(newestFile.lastModified())
             )
                 return false
             val moves = stageAutoBackup() ?: return false
@@ -924,13 +926,19 @@ class Store(private val context: Context) {
         val texts =
             if (newest != null && backupIdentity(newest) == backupIdentity(now)) listOf(now)
             else rotatedBackups(now, old.keys.toList(), autoBackups.size)
+        // The first is what is saved now, so it is dated now, even when an older backup of the same setup moved up.
+        return stageBackups(texts) { text -> old[text].takeIf { text != now } }
+    }
+
+    /** Writes [texts] (newest first) into temp files for the backup slots, each dated [dateOf] it, or now. */
+    private fun stageBackups(texts: List<String>, dateOf: (String) -> Long?): List<Pair<File, File>> {
         // All written whole and synced before any replaces a file: a write cut short (a full disk) must not stand as a
         // backup or lose one. A kept backup keeps its date: the list in Settings tells them apart by it.
         val moves = autoBackups.take(texts.size).map { File(it.path + ".tmp") to it }
         try {
             texts.zip(moves).forEach { (text, m) ->
                 m.first.writeSynced(text)
-                old[text]?.let(m.first::setLastModified)
+                dateOf(text)?.let(m.first::setLastModified)
             }
         } catch (e: Exception) {
             moves.forEach { it.first.delete() }
@@ -984,12 +992,82 @@ class Store(private val context: Context) {
     fun putObj(key: String, o: JSONObject) = edit { data.putString(key, o.toString()) }
 
     /**
-     * Whether a backup is made every day, inside the launcher and in [backupFolder]. Off, the kept ones stay to restore
-     * from, and [replace] still saves what a restore or a reset is about to replace: nothing else could undo those.
+     * Whether backups are made by themselves, inside the launcher and in [backupFolder], every [backupEvery]. Off, the
+     * kept ones stay to restore from, [backupNow] still makes one by hand, and [replace] still saves what a restore or a
+     * reset is about to replace: nothing else could undo those.
      */
-    var dailyBackups: Boolean
+    var autoBackupsOn: Boolean
         get() = data.getString(DAILY_BACKUPS_OFF, null) == null
         set(on) = edit { data.putData(DAILY_BACKUPS_OFF, if (on) null else "1") }
+
+    /** How often [autoBackupsOn] makes one. */
+    var backupEvery: BackupEvery
+        get() = BackupEvery.of(data.getString(BACKUP_EVERY, null))
+        set(every) = edit { data.putData(BACKUP_EVERY, every.key.takeIf { every != BackupEvery.DAY }) }
+
+    /** A backup by hand, whatever the schedule: inside the launcher, then in [backupFolder] when there is one. */
+    fun backupNow(): BackupMade {
+        val inside =
+            runCatching { rotateAutoBackup() }
+                .onFailure { android.util.Log.w("Vulcan", "backup by hand failed", it) }
+                .getOrDefault(false)
+        return when {
+            !inside -> BackupMade.FAILED
+            backupFolder == null -> BackupMade.INSIDE
+            copyAutoBackupsToFolder(byHand = true) == null -> BackupMade.NOT_IN_FOLDER
+            else -> BackupMade.BOTH
+        }
+    }
+
+    /**
+     * The backups in [tree] that hold a setup this launcher has no copy of, newest first: left by an install before
+     * this one, or by another phone. [copyAutoBackupsToFolder] would write over them. Throws when it can't be read.
+     */
+    fun foreignBackupsIn(tree: android.net.Uri): List<FolderBackup> {
+        val cr = context.contentResolver
+        val there = HashMap<String, Pair<String, Long>>() // name to document ID and date
+        val columns =
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            )
+        val children =
+            DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val listing = cr.query(children, columns, null, null, null) ?: throw java.io.IOException("Could not list folder")
+        listing.use { c ->
+            while (c.moveToNext()) there[c.getString(0)] = c.getString(1) to (if (c.isNull(2)) 0L else c.getLong(2))
+        }
+        val found =
+            autoBackups.mapNotNull { there[it.name] }.map { (id, at) ->
+                val doc = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                val stream = cr.openInputStream(doc) ?: throw java.io.IOException("Could not open backup")
+                val text = stream.use { it.readAtMost(MAX_BACKUP_BYTES, context.getString(R.string.backup_too_large)) }
+                FolderBackup(text.decodeToString(), at)
+            }
+        val inside =
+            synchronized(SAVED_LOCK) { autoBackups.mapNotNull { f -> runCatching { f.readText() }.getOrNull() } }
+        return foreignBackups(found, inside)
+    }
+
+    /** Keeps [found] (newest first) behind the newest backup, in place of the older ones here. */
+    fun adoptBackups(found: List<FolderBackup>) =
+        synchronized(SAVED_LOCK) {
+            val first = autoBackups[0]
+            // fallback: without a newest backup, the found ones take every slot
+            val front = runCatching { first.readText() to first.lastModified() }.getOrNull()
+            val dates = found.filter { it.at > 0 }.associate { it.text to it.at } + listOfNotNull(front)
+            val texts = found.map { it.text }
+            val kept =
+                front?.let { rotatedBackups(it.first, texts, autoBackups.size) } ?: texts.take(autoBackups.size)
+            val moves = stageBackups(kept, dates::get)
+            try {
+                placeAutoBackup(moves)
+            } finally {
+                moves.forEach { it.first.delete() }
+            }
+            autoBackups.drop(kept.size).forEach { it.delete() }
+        }
 
     /** Deletes the automatic backups inside the launcher; the files in [backupFolder] are the user's and stay. */
     fun deleteAutoBackups() = synchronized(SAVED_LOCK) { autoBackups.forEach { it.delete() } }
@@ -1041,16 +1119,17 @@ class Store(private val context: Context) {
     /**
      * Writes the automatic backups into [backupFolder] too, under their own names, when its copies are the older: the
      * phone's file backup or a sync app then takes them off the device, where a reset or a lost phone can't reach.
-     * Gives how many it wrote (0: no folder, nothing newer, no backup yet, or [dailyBackups] off), or null when the folder couldn't be
-     * written (it is gone, or its access was taken back); the next call tries again. The backups are read under the
-     * saved-state lock and written to the folder outside it, so its I/O never holds up an edit.
+     * Gives how many it wrote (0: no folder, nothing newer, no backup yet, or [autoBackupsOn] off and not [byHand]), or
+     * null when the folder couldn't be written (it is gone, or its access was taken back); the next call tries again.
+     * The backups are read under the saved-state lock and written to the folder outside it, so its I/O never holds up an
+     * edit.
      */
-    fun copyAutoBackupsToFolder(): Int? =
+    fun copyAutoBackupsToFolder(byHand: Boolean = false): Int? =
         synchronized(FOLDER_LOCK) {
             val started = System.currentTimeMillis()
             val (folder, copies) =
                 synchronized(SAVED_LOCK) {
-                    val folder = backupFolder?.takeIf { dailyBackups } ?: return 0
+                    val folder = backupFolder?.takeIf { copiesToFolder(byHand, autoBackupsOn) } ?: return 0
                     val files = autoBackups.filter { it.exists() }
                     if (files.isEmpty() || backupFolderSaved >= files[0].lastModified()) return 0
                     folder to files.map { it.name to it.readBytes() }
@@ -1415,8 +1494,11 @@ const val BACKUP_FOLDER_NAME = "backupFolderName"
 const val BACKUP_FOLDER_SAVED = "backupFolderSaved"
 const val BACKUP_FOLDER_LAST = "backupFolderLast"
 
-/** data key: no backup is made by itself every day ([Store.dailyBackups]). A choice for this phone, not for a backup. */
+/** data key: no backup is made by itself ([Store.autoBackupsOn]). A choice for this phone, not for a backup. */
 const val DAILY_BACKUPS_OFF = "dailyBackupsOff"
+
+/** data key: how often one is ([Store.backupEvery]); absent for every day. This phone's choice too. */
+const val BACKUP_EVERY = "backupEvery"
 
 /** data keys of the folder the automatic backups also go to: access this phone was given, so never in a backup. */
 val BACKUP_FOLDER_KEYS = setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED, BACKUP_FOLDER_LAST)
@@ -1463,7 +1545,7 @@ val PASSING_STATE =
         SKIPPED_WIDGETS,
         REPIN_SHORTCUTS,
         dev.vulcanlauncher.L10n.PREF_LANGUAGE,
-    ) + BACKUP_FOLDER_KEYS + DAILY_BACKUPS_OFF
+    ) + BACKUP_FOLDER_KEYS + DAILY_BACKUPS_OFF + BACKUP_EVERY
 
 /** Legacy v0.35 Vulcan Card keys ignored on export and restore now that Cards live in a separate app. */
 private val LEGACY_CARD_DATA_KEYS = setOf("cards", "cardParams", "cardState")
@@ -1535,13 +1617,16 @@ val KEPT_ON_RESET = mapOf("looks" to setOf("clockHiddenByUs"), "data" to setOf(d
 
 /**
  * What a full restore leaves as it was: [KEPT_ON_RESET], the widget replacing the search bar, bound here, and the
- * folder the automatic backups also go to, or that none are made. Any prior [dev.vulcanlauncher.home.HAND_OFF] targeted the replaced layout
- * and is cleared along with other [PASSING_STATE].
+ * folder the automatic backups also go to, and whether and how often they are made. Any prior
+ * [dev.vulcanlauncher.home.HAND_OFF] targeted the replaced layout and is cleared along with other [PASSING_STATE].
  */
 val KEPT_ON_RESTORE =
     mapOf(
         "looks" to setOf("clockHiddenByUs"),
-        "data" to setOf(dev.vulcanlauncher.L10n.PREF_LANGUAGE, "searchWidgetId") + BACKUP_FOLDER_KEYS + DAILY_BACKUPS_OFF,
+        "data" to setOf(dev.vulcanlauncher.L10n.PREF_LANGUAGE, "searchWidgetId") +
+                BACKUP_FOLDER_KEYS +
+                DAILY_BACKUPS_OFF +
+                BACKUP_EVERY,
     )
 
 /**

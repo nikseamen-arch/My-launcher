@@ -24,6 +24,7 @@ import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.offered
+import dev.vulcanlauncher.ui.folderGlassRadius
 import dev.vulcanlauncher.ui.housingFace
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.onColor
@@ -577,6 +578,9 @@ fun SettingsActivity.folderWindowRow(): View {
     val curColor = looks[colorChoice]
     val curAlpha = looks.int("folderAlpha")
     val curRadius = looks.int("folderRadius")
+    // The glass theme's own corner for folders stands in for this one; a colour of the window's own keeps this one.
+    val glassRadius = home.folderGlassRadius()
+    fun shownRadius(color: String, radius: Int) = glassRadius?.takeIf { color == "system" } ?: radius
     val curNames = looks.str("folderNames") != "off"
     val curCols = looks.str("folderCols")
     val curRows = looks.str("folderRows")
@@ -585,7 +589,7 @@ fun SettingsActivity.folderWindowRow(): View {
     val parts = mutableListOf<String>()
     parts += choiceLabel(winChoice, curWin)
     if (curScroll == "horizontal") parts += getString(R.string.folderScroll_horizontal_short)
-    if (curWin != "fullscreen") parts += getString(R.string.folder_radius_summary, curRadius)
+    if (curWin != "fullscreen") parts += getString(R.string.folder_radius_summary, shownRadius(curColor, curRadius))
     parts += "$curAlpha%"
 
     val thumb =
@@ -594,7 +598,7 @@ fun SettingsActivity.folderWindowRow(): View {
             curScroll == "horizontal",
             curColor,
             curAlpha,
-            curRadius,
+            shownRadius(curColor, curRadius),
             curNames,
             curCols,
             curRows,
@@ -634,7 +638,7 @@ fun SettingsActivity.folderWindowRow(): View {
                     isHoriz,
                     color,
                     alpha,
-                    radius,
+                    shownRadius(color, radius),
                     curNames,
                     curCols,
                     curRows,
@@ -646,7 +650,7 @@ fun SettingsActivity.folderWindowRow(): View {
             val modeParts = buildList {
                 add(choiceLabel(winChoice, winMode))
                 if (isHoriz) add(getString(R.string.folderScroll_horizontal_short))
-                if (winMode != "fullscreen") add("$radius dp")
+                if (winMode != "fullscreen") add("${shownRadius(color, radius)} dp")
                 add("$alpha%")
             }
             previewHint.text = modeParts.joinToString(" · ")
@@ -797,7 +801,7 @@ fun SettingsActivity.folderWindowRow(): View {
                     )
                     addView(
                         sheetPanel(
-                            listOf(
+                            listOfNotNull(
                                 sheetSlider(
                                     getString(alphaChoice.title),
                                     "$alpha%",
@@ -819,7 +823,8 @@ fun SettingsActivity.folderWindowRow(): View {
                                     radius = radiusChoice.values[i].toInt()
                                     valView.text = choiceName(radiusChoice, i)
                                     updatePreview()
-                                },
+                                }
+                                    .takeIf { glassRadius == null || color != "system" },
                                 colorLinkRow(colorChoice, color) { picked ->
                                     color = picked
                                     updatePreview()

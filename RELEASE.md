@@ -1,25 +1,19 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-Это первый выпуск, возможны ошибки.
+### Что нового в 0.37.3.2
 
-### Что добавлено к Vulcan
-
-- Стеклянные темы для дока, меню приложений, папок, значков и настроек.
-- Свой стол, сетка и док для внутреннего экрана Fold.
-- Своё фото обоев для каждого экрана, его можно двигать и приближать.
-- Виджеты любого размера, без привязки к сетке.
-- Умные папки: сортировка приложений по назначению прямо на телефоне.
-- Точки страниц нажимаются.
-
-Новости, Wi-Fi и погода на обоях работают только с программами Premium News, WiFi Traffic и «Часы и погода» того же автора. Без них их настройки скрыты, и лаунчер работает как обычный.
+- Автокопии раз в день, неделю или месяц и кнопка «Сделать копию сейчас».
+- После переустановки лаунчер найдёт в папке старые копии и спросит, что с ними делать, а не запишет поверх.
+- Настройки стали короче: убраны пункты, которые ничего не меняли или повторялись.
+- На рабочем столе больше нет строки поиска, поиск остался в меню приложений.
+- «О программе» открывается нажатием на название внизу настроек.
 
 ### Установка
 
-1. Скачайте APK ниже, в разделе Assets, и откройте его. Android может попросить разрешить установку из этого источника.
-2. Нажмите «Домой» и выберите My Launcher.
+Скачайте APK ниже, в разделе Assets, и откройте его: он встанет поверх прежней версии, рабочий стол сохранится. Нужен Android 8 или новее. Рекламы и аналитики нет.
 
-Нужен Android 8 или новее. Рекламы и аналитики нет.
+Новости, Wi-Fi и погода на обоях работают только с программами Premium News, WiFi Traffic и «Часы и погода» того же автора. Без них их настройки скрыты.
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold: glass themes, a separate layout for the inner screen, freely sized widgets, a photo for each screen and smart folders. First release, expect bugs. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.2: automatic copies every day, week or month, a "Make a copy now" button, old copies in a folder are never overwritten without asking, shorter settings, no search bar on the home screen. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

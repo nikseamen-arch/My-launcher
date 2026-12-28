@@ -127,7 +127,8 @@ class Depth(private val a: MainActivity) {
                     else a.m3.dark
                 a.overlay?.kind == null -> {
                     val d = a.drawerOrNull
-                    if (d != null && !d.housing && !d.glass && a.looks.int("drawerAlpha") < 50) !lightWallpaper
+                    if (d != null && !d.housing && !d.glass && d.pageGlass == null && a.looks.int("drawerAlpha") < 50)
+                        !lightWallpaper
                     else d?.m3?.dark
                 }
                 a.overlay?.kind == OverlayKind.NOW -> (a.overlay?.view as? NowPanel)?.m3?.dark

@@ -35,8 +35,13 @@ import dev.vulcanlauncher.home.REQ_BACKUP
 import dev.vulcanlauncher.home.REQ_BACKUP_FOLDER
 import dev.vulcanlauncher.home.REQ_DOC
 import dev.vulcanlauncher.home.REQ_RESTORE
+import dev.vulcanlauncher.home.backupIoWorker
 import dev.vulcanlauncher.home.launch
 import dev.vulcanlauncher.importer.importLaunchers
+import dev.vulcanlauncher.model.BackupEvery
+import dev.vulcanlauncher.model.BackupMade
+import dev.vulcanlauncher.model.FolderBackup
+import dev.vulcanlauncher.model.Store
 import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.panel
@@ -62,7 +67,7 @@ import kotlin.math.roundToInt
  * & feel visual language).
  *
  * - 4 sections · 8 scannable [thumbRow] entries with live [android.graphics.Canvas] thumbnails:
- *     1. Automatic backups, a switch and two cards: inside the launcher (3-slot ring sheet), own folder
+ *     1. Automatic backups, a switch with how often and a copy by hand, and two cards: inside the launcher (3-slot ring sheet), own folder
  *     2. Manual backup: Save a backup (setup snapshot + 2-up File / Send cards) + Restore from a file (confirmed)
  *     3. Style & migration: Style links (2-tab fixed-height [sheetTabDeck] for Share / Import) + Import from another
  *        launcher (1-tap to picker -> existing Import review)
@@ -159,9 +164,9 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
     val changedStyleCount = shareableStyleCount { looks[it] }
 
     // Two places side by side, so it is clear there are two copies and which one outlives the launcher.
-    val daily = store.dailyBackups
-    panel(list, getString(R.string.backup_panel_auto), listOf(dailySwitch(daily)))
-    if (daily || autos.isNotEmpty()) panel(list, null, listOf(insideCard(autos, daily)))
+    val auto = store.autoBackupsOn
+    panel(list, getString(R.string.backup_panel_auto), copiesRows(auto, autos.firstOrNull()?.lastModified()))
+    if (auto || autos.isNotEmpty()) panel(list, null, listOf(insideCard(autos, auto)))
     panel(list, null, listOf(folderCard()))
 
     panel(
@@ -214,35 +219,273 @@ internal fun SettingsActivity.backupPage(list: LinearLayout) {
     )
 }
 
-/** Copies by themselves, on or off, for both places. Turning them off asks first; on, one is made if it is due. */
-private fun SettingsActivity.dailySwitch(daily: Boolean): View =
-    sheetToggle(
-        getString(R.string.backup_switch),
-        getString(if (daily) R.string.backup_switch_on else R.string.backup_switch_off),
-        daily,
-    ) { on ->
-        if (on) {
-            store.dailyBackups = true
-            refresh()
-            Thread {
-                    runCatching { store.rotateAutoBackup(olderThan = 24 * 3600_000L) }
-                        .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }
-                    store.copyAutoBackupsToFolder()
-                    runOnUiThread { if (!isFinishing && !isDestroyed) refresh() }
-                }
-                .start()
-        } else
-            dialog()
-                .setTitle(R.string.backup_off_title)
-                .setMessage(R.string.backup_off_message)
-                .setNegativeButton(R.string.backup_off_yes) { _, _ ->
-                    store.dailyBackups = false
-                    refresh()
-                }
-                .setPositiveButton(R.string.backup_off_keep) { _, _ -> refresh() }
-                .setOnCancelListener { refresh() }
-                .show()
+/** A backup being made by hand ([busy]), and how the last one went, shown until something about the copies changes. */
+internal class CopyNow {
+    var busy = false
+    var result: BackupMade? = null
+}
+
+private val EVERY_NAMES = listOf(R.string.backup_every_day, R.string.backup_every_week, R.string.backup_every_month)
+private val EVERY_POLICY = listOf(R.string.backup_on_day, R.string.backup_on_week, R.string.backup_on_month)
+
+/** Copies by themselves for both places: on or off, how often, and one made right now, which works with them off too. */
+private fun SettingsActivity.copiesRows(auto: Boolean, last: Long?): List<View> {
+    val every = store.backupEvery
+    val switch =
+        sheetToggle(
+            getString(R.string.backup_switch),
+            getString(if (auto) EVERY_POLICY[every.ordinal] else R.string.backup_switch_off),
+            auto,
+        ) { on ->
+            if (on) {
+                store.autoBackupsOn = true
+                copyIfDue()
+            } else confirmCopiesOff()
+        }
+    fun column(vararg views: View) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            views.forEach { addView(it, LinearLayout.LayoutParams(-1, -2)) }
+        }
+    if (!auto) return listOf(column(switch, copyNowBlock()))
+    val often =
+        segmentedRow(
+            getString(R.string.backup_how_often),
+            EVERY_NAMES.map { getString(it) },
+            every.ordinal,
+            summary = nextCopy(every, last),
+        ) { i ->
+            store.backupEvery = BackupEvery.entries[i]
+            copyIfDue()
+        }
+    return listOf(switch, column(often, copyNowBlock()))
+}
+
+/** When the next copy is due, and what a month between copies costs. */
+private fun SettingsActivity.nextCopy(every: BackupEvery, last: Long?): String {
+    val next = last?.let(every::after)?.takeIf { it > System.currentTimeMillis() }
+    val time = if (every == BackupEvery.DAY) DateUtils.FORMAT_SHOW_TIME else 0
+    val line =
+        if (next == null) getString(R.string.backup_next_soon)
+        else {
+            val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or time
+            getString(R.string.backup_next, DateUtils.formatDateTime(this, next, flags))
+        }
+    return if (every == BackupEvery.MONTH) line + "\n" + getString(R.string.backup_month_note) else line
+}
+
+/** After the copies are switched on or made more often: one now, if by the new schedule it is due. */
+private fun SettingsActivity.copyIfDue() {
+    copyNow.result = null
+    refresh()
+    val s = store
+    backupIoWorker.execute {
+        runCatching { s.rotateAutoBackup(ifDue = true) }
+            .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }
+        s.copyAutoBackupsToFolder()
+        runOnUiThread { if (!isFinishing && !isDestroyed) refresh() }
     }
+}
+
+private fun SettingsActivity.confirmCopiesOff() {
+    dialog()
+        .setTitle(R.string.backup_off_title)
+        .setMessage(R.string.backup_off_message)
+        .setNegativeButton(R.string.backup_off_yes) { _, _ ->
+            store.autoBackupsOn = false
+            copyNow.result = null
+            refresh()
+        }
+        .setPositiveButton(R.string.backup_off_keep) { _, _ -> refresh() }
+        .setOnCancelListener { refresh() }
+        .show()
+}
+
+/** The button that makes a copy in both places at once, and how the last press went. */
+private fun SettingsActivity.copyNowBlock(): View =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), (12 * dp).toInt())
+        copyNow.result?.let { made ->
+            val good = made == BackupMade.BOTH || made == BackupMade.INSIDE
+            val words =
+                getString(
+                    when (made) {
+                        BackupMade.BOTH -> R.string.backup_made_both
+                        BackupMade.INSIDE -> R.string.backup_made_inside
+                        BackupMade.NOT_IN_FOLDER -> R.string.backup_made_no_folder
+                        BackupMade.FAILED -> R.string.auto_backup_not_saved
+                    },
+                )
+            addView(
+                text(if (good) "✓ $words" else words, 14f, if (good) m3.on else m3.error).apply {
+                    setPadding(0, 0, 0, (10 * dp).toInt())
+                },
+            )
+        }
+        val busy = copyNow.busy
+        val label = getString(if (busy) R.string.backup_now_busy else R.string.backup_now)
+        addView(
+            cardButton(CardButton(label) { makeCopyNow() }, false, null, m3).apply {
+                isEnabled = !busy
+                if (busy) alpha = 0.55f
+            },
+            LinearLayout.LayoutParams(-1, -2),
+        )
+    }
+
+private fun SettingsActivity.makeCopyNow() {
+    val state = copyNow
+    if (state.busy) return
+    state.busy = true
+    state.result = null
+    refresh()
+    val s = store
+    backupIoWorker.execute {
+        val made = runCatching { s.backupNow() }.getOrDefault(BackupMade.FAILED)
+        runOnUiThread {
+            state.busy = false
+            state.result = made
+            if (!isFinishing && !isDestroyed) refresh()
+        }
+    }
+}
+
+// ---- The folder picked for the copies ----
+
+/**
+ * Takes the folder just picked, unless it holds copies this launcher doesn't have (from before it was installed again,
+ * or another phone's): writing there would replace them, so it asks first and changes nothing until then.
+ */
+internal fun SettingsActivity.folderPicked(uri: Uri) {
+    val s = store
+    backupIoWorker.execute {
+        val found = runCatching { s.foreignBackupsIn(uri) }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            found
+                .onSuccess { if (it.isEmpty()) useFolder(uri) else askAboutFolder(uri, it) }
+                .onFailure {
+                    android.util.Log.w("Vulcan", "backup folder: not read", it)
+                    toast(R.string.backup_folder_failed)
+                }
+        }
+    }
+}
+
+private fun SettingsActivity.useFolder(uri: Uri) {
+    copyNow.result = null
+    runCatching { store.setBackupFolder(uri) }.onFailure { return toast(R.string.backup_folder_failed) }
+    refresh()
+    if (!store.autoBackupsOn) return // it waits for a copy by hand
+    val s = store
+    // The copies go there now, so a folder that can't be written says so while the user is here.
+    backupIoWorker.execute {
+        runCatching { if (!s.autoBackups[0].exists()) s.rotateAutoBackup() }
+        val copied = s.copyAutoBackupsToFolder()
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            // "Saved" only for copies really written; none means there was no backup to copy.
+            toast(
+                when (copied) {
+                    null -> R.string.backup_folder_failed
+                    0 -> R.string.auto_backup_not_saved
+                    else -> R.string.backup_folder_saved
+                },
+            )
+            refresh()
+        }
+    }
+}
+
+private fun SettingsActivity.askAboutFolder(uri: Uri, found: List<FolderBackup>) {
+    var dlg: AlertDialog? = null
+    fun button(label: Int, chosen: Boolean = false, run: () -> Unit) =
+        cardButton(
+            CardButton(getString(label)) {
+                dlg?.dismiss()
+                run()
+            },
+            chosen,
+            null,
+            m3,
+        )
+    val gap = LinearLayout.LayoutParams(-1, -2).apply { topMargin = (8 * dp).toInt() }
+    val body =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((24 * dp).toInt(), (8 * dp).toInt(), (24 * dp).toInt(), (20 * dp).toInt())
+            addView(
+                button(R.string.backup_found_restore, chosen = true) { restoreFromFolder(uri, found) },
+                LinearLayout.LayoutParams(gap),
+            )
+            addView(
+                button(R.string.backup_found_keep) { keepWithFolder(uri, found) },
+                LinearLayout.LayoutParams(gap),
+            )
+            addView(
+                text(getString(R.string.backup_found_keep_info), 13f, m3.onSurfaceVariant).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+                },
+            )
+            addView(button(R.string.backup_found_other) { pickFolder() }, LinearLayout.LayoutParams(gap))
+        }
+    val at = found[0].at
+    val message =
+        if (at > 0) getString(R.string.backup_found_message, whenSaved(at))
+        else getString(R.string.backup_found_message_undated)
+    dlg =
+        dialog()
+            .setTitle(R.string.backup_found_title)
+            .setMessage(message)
+            .setView(android.widget.ScrollView(this).apply { addView(body) })
+            .show()
+}
+
+/** Makes [uri] the copies' folder with [found] kept behind the newest copy. False when it couldn't be written. */
+private fun takeFolder(s: Store, uri: Uri, found: List<FolderBackup>): Boolean =
+    runCatching {
+            s.adoptBackups(found) // first: from here on the folder may be written over
+            s.setBackupFolder(uri)
+            s.copyAutoBackupsToFolder(byHand = true) != null
+        }
+        .onFailure { android.util.Log.w("Vulcan", "backup folder: not taken", it) }
+        .getOrDefault(false)
+
+private fun SettingsActivity.keepWithFolder(uri: Uri, found: List<FolderBackup>) {
+    copyNow.result = null
+    val s = store
+    backupIoWorker.execute {
+        // The setup as it is now goes first; without it saved, nothing is touched.
+        val ok = runCatching { s.rotateAutoBackup() }.isSuccess && takeFolder(s, uri, found)
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            toast(if (ok) R.string.backup_folder_saved else R.string.backup_folder_failed)
+            refresh()
+        }
+    }
+}
+
+private fun SettingsActivity.restoreFromFolder(uri: Uri, found: List<FolderBackup>) {
+    val h = MainActivity.running?.get()?.takeUnless { it.isDestroyed } ?: return finish()
+    val s = store
+    backupIoWorker.execute {
+        // The restore itself saves the setup it replaces as the newest copy; the folder's go behind it.
+        val res = runCatching { s.import(found[0].text, h.repo::mainActivity) }
+        val taken = res.isSuccess && takeFolder(s, uri, found)
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            res.onSuccess {
+                    toastRestored(it)
+                    if (!taken) toast(R.string.backup_folder_failed)
+                    h.repinShortcuts()
+                    restartHome()
+                }
+                .onFailure { toast(getString(R.string.restore_failed, it.message)) }
+        }
+    }
+}
 
 private fun SettingsActivity.confirmDeleteCopies() {
     dialog()
@@ -251,24 +494,16 @@ private fun SettingsActivity.confirmDeleteCopies() {
         .setNegativeButton(R.string.cancel, null)
         .setPositiveButton(R.string.delete) { _, _ ->
             store.deleteAutoBackups()
+            copyNow.result = null
             refresh()
         }
         .show()
 }
 
-/** The copies inside the launcher, there to show and restore; with [daily] off the old ones can also be deleted. */
-private fun SettingsActivity.insideCard(autos: List<File>, daily: Boolean): View {
+/** The copies inside the launcher, there to show and restore; with [auto] off they can also be deleted. */
+private fun SettingsActivity.insideCard(autos: List<File>, auto: Boolean): View {
     val show = CardButton(getString(R.string.backup_inside_show)) { showDailyBackupsSheet() } to false
-    if (!daily)
-        return placeCard(
-            getString(R.string.backup_inside_title),
-            getString(R.string.backup_inside_old, whenSaved(autos[0].lastModified())),
-            m3.onSurfaceVariant,
-            getString(R.string.backup_inside_old_note),
-            dailyThumbDrawable(autos.size),
-            CardButton(getString(R.string.backup_inside_delete)) { confirmDeleteCopies() } to false,
-            show,
-        )
+    val delete = CardButton(getString(R.string.backup_inside_delete)) { confirmDeleteCopies() } to false
     return placeCard(
         getString(R.string.backup_inside_title),
         if (autos.isEmpty()) getString(R.string.backup_inside_none)
@@ -276,7 +511,7 @@ private fun SettingsActivity.insideCard(autos: List<File>, daily: Boolean): View
         m3.on,
         getString(R.string.backup_inside_note),
         dailyThumbDrawable(autos.size),
-        show,
+        *(if (auto) arrayOf(show) else arrayOf(delete, show)),
     )
 }
 
@@ -285,26 +520,24 @@ private fun SettingsActivity.folderCard(): View {
     val (state, name, saved) = folderState()
     val folder = folderPath() ?: name.orEmpty()
     val last = store.backupFolderLast
-    val paused = state != FolderState.OFF && !store.dailyBackups
     val status =
-        if (paused) getString(R.string.backup_folder_paused, folder)
-        else when (state) {
+        when (state) {
             FolderState.OFF -> getString(R.string.backup_folder_none)
             FolderState.PENDING -> folder
             FolderState.SYNCED -> getString(R.string.backup_folder_on_summary, folder, whenSaved(saved))
             FolderState.ERROR -> getString(R.string.backup_folder_err_summary, folder)
         }
+    val stays = getString(R.string.backup_folder_on_note)
     val note =
         when {
-            paused -> getString(R.string.backup_folder_paused_note)
             state == FolderState.OFF -> getString(R.string.backup_folder_off_note)
-            state != FolderState.ERROR -> getString(R.string.backup_folder_on_note)
+            state != FolderState.ERROR ->
+                if (store.autoBackupsOn) stays else getString(R.string.backup_folder_by_hand) + " " + stays
             last > 0 -> getString(R.string.backup_folder_err_note_last, whenSaved(last))
             else -> getString(R.string.backup_folder_err_note)
         }
     val color =
-        if (paused) m3.onSurfaceVariant
-        else when (state) {
+        when (state) {
             FolderState.SYNCED -> m3.on
             FolderState.ERROR -> m3.error
             else -> m3.onSurfaceVariant
@@ -312,6 +545,7 @@ private fun SettingsActivity.folderCard(): View {
     val off =
         CardButton(getString(R.string.backup_folder_turn_off)) {
             store.setBackupFolder(null)
+            copyNow.result = null
             toast(R.string.backup_folder_stop_info, folder)
             refresh()
         }
@@ -501,10 +735,9 @@ private fun SettingsActivity.showDailyBackupsSheet() {
             }
         }
 
-    val daily = store.dailyBackups
+    val policy = if (store.autoBackupsOn) EVERY_POLICY[store.backupEvery.ordinal] else R.string.backup_switch_off
     val folderNote =
-        if (!daily) ""
-        else when (fState) {
+        when (fState) {
             FolderState.SYNCED,
             FolderState.PENDING -> getString(R.string.backup_daily_mirrored, fName)
             FolderState.ERROR -> getString(R.string.backup_daily_folder_err)
@@ -518,7 +751,7 @@ private fun SettingsActivity.showDailyBackupsSheet() {
                 LinearLayout(context).apply {
                     setPadding(0, (8 * dp).roundToInt(), 0, 0)
                     addView(
-                        text(getString(if (daily) R.string.backup_daily_stage_policy else R.string.backup_switch_off), 11f, m3.onSurfaceVariant),
+                        text(getString(policy), 11f, m3.onSurfaceVariant),
                         LinearLayout.LayoutParams(0, -2, 1f),
                     )
                     addView(
@@ -572,7 +805,7 @@ private fun SettingsActivity.showDailyBackupsSheet() {
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = (10 * dp).roundToInt() },
             )
         }
-    sheetDlg = compositeSheet(R.string.backup_daily_title, root, staged = false)
+    sheetDlg = compositeSheet(R.string.backup_panel_auto, root, staged = false)
 }
 
 private fun SettingsActivity.confirmRestoreAuto(file: File, saved: String, onRestored: () -> Unit) {
@@ -586,7 +819,7 @@ private fun SettingsActivity.confirmRestoreAuto(file: File, saved: String, onRes
                 return@setPositiveButton
             }
             val s = store
-            dev.vulcanlauncher.home.backupIoWorker.execute {
+            backupIoWorker.execute {
                 val res = runCatching { s.import(file.readText(), h.repo::mainActivity) }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread

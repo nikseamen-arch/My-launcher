@@ -341,7 +341,7 @@ val GROUP_TITLES =
 
 /**
  * Pages and Default page: rows in Settings, but stored with the layout (Store, layout version 3) so they change in the
- * same write as the items. Not in [LOOKS]; [SECTIONS] lists them as "@pages" and "@defaultPage".
+ * same write as the items. Not in [LOOKS] nor on a settings page: the page overview changes them.
  */
 val PAGES_CHOICE = Choice(HOME, "pages", R.string.set_pages, "1", range(1, MAX_PAGES))
 val DEFAULT_PAGE_CHOICE =
@@ -1054,9 +1054,18 @@ const val ALL_SETTINGS = "allSettings"
 const val FOLLOWS_PHONE = "followsPhone"
 
 /**
+ * Dropped settings and the one value each now has, whatever is stored or comes with an old backup: home has no search
+ * bar, the drawer closes behind what it opened, and a tap opens a folder.
+ */
+val FIXED_SETTINGS = mapOf("searchBar" to "off", "closeAfterLaunch" to "on", "folderSwipe" to "off")
+
+/**
  * Kept, stored and restored, but not offered on screen: the owner's trim of rarely meaningful settings.
  */
-val HIDDEN_SETTINGS = setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite", "launchAnim")
+val HIDDEN_SETTINGS =
+    setOf("legacyIcons", "reshape", "longMenu", "subgrid", "dockInfinite", "launchAnim") +
+        FIXED_SETTINGS.keys +
+        setOf("searchStyle", "searchIcons", "searchColor", "searchBar+searchStyle+searchIcons+searchColor")
 
 /** O(1) lookup of [LOOKS] by setting key, avoiding a linear scan on every setting read. */
 internal val LOOKS_BY_KEY: Map<String, Choice> = LOOKS.associateBy { it.key }
@@ -1078,8 +1087,6 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     ),
                 R.string.sec_pages_scrolling to
                     listOf(
-                        "@pages",
-                        "@defaultPage",
                         "indicator+indicatorColor",
                         "scrollEffect",
                         "wallpaperScroll",
@@ -1116,9 +1123,9 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "drawerAnim",
                     ),
                 R.string.sec_drawer_browsing to
-                    listOf("drawerSort", "frequent", "fastScroll"),
+                    listOf("drawerSort", "frequent", "fastScroll", "rememberPosition"),
                 R.string.sec_drawer_groups to listOf("@tabs", "@folders", "@hidden"),
-                R.string.sec_advanced to listOf("fillFromBottom", "drawerInfinite", "closeAfterLaunch", "rememberPosition"),
+                R.string.sec_advanced to listOf("fillFromBottom", "drawerInfinite", "closeAfterLaunch"),
             ),
         // Laid out by hand around the tabs and folders themselves; listed so search and the tests know where they live.
         TABS_GROUP to listOf(R.string.group_tabs to listOf("tabBar", "keepInAll", "isolateTabs", "privateSpace")),
@@ -1283,7 +1290,7 @@ class Looks(context: Context) {
 
     private fun at(key: String) = screenKey(inner, key)
 
-    private fun stored(key: String) = prefs.getString(at(key), null)
+    private fun stored(key: String) = FIXED_SETTINGS[key] ?: prefs.getString(at(key), null)
 
     operator fun get(c: Choice): String = stored(c.key) ?: c.default
 

@@ -79,6 +79,7 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
     val hint =
         text(if (locked) "" else pagesHint(), 14f, 0xB3FFFFFF.toInt()).apply {
             gravity = Gravity.CENTER
+            setPadding((20 * dp).toInt(), 0, (20 * dp).toInt(), 0)
         }
     val remove =
         text(getString(R.string.page_remove), 14f, medium = true).apply {
@@ -354,10 +355,12 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
                     // The hint and the Remove target share one slot: Remove shows only while a page is held.
                     addView(
                         FrameLayout(context).apply {
-                            addView(hint, FrameLayout.LayoutParams(-1, -1))
-                            addView(remove, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
+                            // As tall as the hint, whose lines depend on the language, and never less than the button.
+                            minimumHeight = (48 * dp).toInt()
+                            addView(hint, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+                            addView(remove, FrameLayout.LayoutParams(-2, (48 * dp).toInt(), Gravity.CENTER))
                         },
-                        LinearLayout.LayoutParams(-1, (48 * dp).toInt()).apply {
+                        LinearLayout.LayoutParams(-1, -2).apply {
                             setMargins(0, (16 * dp).toInt(), 0, (8 * dp).toInt())
                         },
                     )
