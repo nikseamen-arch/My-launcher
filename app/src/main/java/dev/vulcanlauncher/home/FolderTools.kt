@@ -20,9 +20,11 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.PopupWindow
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.icons.withProfileBadge
@@ -31,16 +33,18 @@ import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.matchScore
 import dev.vulcanlauncher.ui.Toggle
 import dev.vulcanlauncher.ui.glassFor
+import dev.vulcanlauncher.ui.glassPaneOver
+import dev.vulcanlauncher.ui.glassSheet
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.ink
 import dev.vulcanlauncher.ui.inkAccent
 import dev.vulcanlauncher.ui.inkQuiet
-import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.readAsSwitch
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.styleFullscreenDialog
+import dev.vulcanlauncher.ui.symbol
 import dev.vulcanlauncher.ui.text
 
 // What an open folder's two buttons do: pick its apps, and set how folders look.
@@ -59,47 +63,127 @@ fun fitFolderIcon(size: Int, avail: Int, cols: Int, gap: Int, least: Int): Int =
 fun folderGrids(wide: Boolean): List<Pair<Int, Int>> =
     listOf(3 to 3, 4 to 3, 4 to 4, 5 to 4, 5 to 5) + if (wide) listOf(6 to 4, 6 to 5) else emptyList()
 
-/** How folders look, over the open one: each change shows on it at once. For all folders. */
+/**
+ * How folders look, over the open one: each change shows on it at once. For all folders. A low sheet in the menus'
+ * glass, as One UI's; what each row means is behind the "i". A tap outside closes it.
+ */
 fun MainActivity.folderView(reopen: () -> Unit) {
     val preview = looks.str("folderPreview")
-    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    fun pill(label: String) =
-        text(label + "  ▾", 15f, m3.onSurface).apply {
-            gravity = Gravity.CENTER
-            minHeight = (40 * dp).toInt()
-            minWidth = (92 * dp).toInt()
-            setPadding((16 * dp).toInt(), 0, (14 * dp).toInt(), 0)
-            background = rounded(0, 20 * dp, m3.outline, dp)
+    val glass = glassFor("menu")
+    val ink = glass?.ink ?: m3.onSurface
+    val quiet = glass?.inkQuiet ?: m3.onSurfaceVariant
+    val line = ink and 0xFFFFFF or 0x1F000000
+    val side = (20 * dp).toInt()
+    val twoScreens = looks.on("foldLayout") && dev.vulcanlauncher.model.foldable(this)
+    val body =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, (4 * dp).toInt())
         }
-    fun choose(title: Int, names: List<String>, at: Int, picked: (Int) -> Unit) {
-        sheet()
-            .setTitle(title)
-            .setSingleChoiceItems(names.toTypedArray(), at) { d, i ->
-                d.dismiss()
-                picked(i)
-            }
-            .show()
-    }
+    var told = false // the "i" is open
+
+    fun row(title: String, trailing: View, click: (View) -> Unit) =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * dp).toInt()
+            setPadding(side, 0, side, 0)
+            background = pressable(null, 0f, ink)
+            addView(text(title, 16f, ink), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = side / 2 })
+            addView(trailing)
+            setOnClickListener { click(trailing) }
+        }
+    fun pill(label: String) =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            minimumHeight = (34 * dp).toInt()
+            minimumWidth = (96 * dp).toInt()
+            setPadding((16 * dp).toInt(), 0, (10 * dp).toInt(), 0)
+            background = rounded(0, 17 * dp, ink and 0xFFFFFF or 0x80000000.toInt(), dp)
+            addView(text(label, 15f, ink))
+            addView(
+                ImageView(context).apply { setImageDrawable(symbol("chevronDown", ink, 18f)) },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = (6 * dp).toInt() },
+            )
+        }
+    fun divider() =
+        View(this).apply {
+            setBackgroundColor(line)
+            layoutParams =
+                LinearLayout.LayoutParams(-1, maxOf(1, dp.toInt() / 2)).apply {
+                    marginStart = side
+                    marginEnd = side
+                }
+        }
     fun fill() {
         body.removeAllViews()
+        body.addView(
+            FrameLayout(this).apply {
+                addView(
+                    text(getString(R.string.folder_view), 18f, ink, medium = true).apply {
+                        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+                    },
+                    FrameLayout.LayoutParams(-2, -2, Gravity.CENTER),
+                )
+                addView(
+                    iconButton("info", getString(R.string.folder_view_about), if (told) ink else quiet) {
+                            told = !told
+                            fill()
+                        }
+                        .apply {
+                            val face = if (told) rounded(ink and 0xFFFFFF or 0x26000000, 20 * dp) else null
+                            background =
+                                android.graphics.drawable.InsetDrawable(
+                                    pressable(face, 20 * dp, ink),
+                                    (4 * dp).toInt(),
+                                )
+                        },
+                    FrameLayout.LayoutParams(
+                            (48 * dp).toInt(),
+                            (48 * dp).toInt(),
+                            Gravity.END or Gravity.CENTER_VERTICAL,
+                        )
+                        .apply { marginEnd = side - (12 * dp).toInt() },
+                )
+            },
+            LinearLayout.LayoutParams(-1, -2),
+        )
+        if (told) {
+            val about = android.text.SpannableStringBuilder()
+            fun tell(title: Int, info: Int) {
+                val from = about.length
+                about.append(getString(title))
+                about.setSpan(android.text.style.ForegroundColorSpan(ink), from, about.length, 0)
+                about.append("\n").append(getString(info)).append("\n")
+            }
+            if (twoScreens) tell(R.string.folder_view_grid, R.string.folder_view_screens_info)
+            tell(R.string.folder_view_over, R.string.folder_view_over_info)
+            tell(R.string.folder_view_icon, R.string.folder_view_icon_info)
+            about.append(getString(R.string.folder_view_note))
+            body.addView(
+                text(about, 13.5f, quiet).apply {
+                    setLineSpacing(2 * dp, 1f)
+                    setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
+                    background = rounded(ink and 0xFFFFFF or 0x12000000, 16 * dp)
+                },
+                LinearLayout.LayoutParams(-1, -2).apply { setMargins(side, (4 * dp).toInt(), side, (6 * dp).toInt()) },
+            )
+        }
         val wide = store.inner
         val grids = folderGrids(wide)
         val auto = getString(R.string.folderGrid_auto)
         val names = listOf(auto) + grids.map { (c, r) -> getString(R.string.review_grid, c, r) }
         val cols = looks.str("folderCols").toIntOrNull()
         val rows = looks.str("folderRows").toIntOrNull()
-        val at = if (cols == null && rows == null) 0 else grids.indexOf(cols to rows) + 1
         // One set number by number in Settings has no entry here: it shows as it is.
-        val now =
-            if (cols == null && rows == null) auto
-            else "${cols ?: auto} × ${rows ?: auto}"
-        val screen =
-            if (!looks.on("foldLayout") || !dev.vulcanlauncher.model.foldable(this)) R.string.folder_view_grid_info
+        val own = cols != null || rows != null
+        val at = if (own) (grids.indexOf(cols to rows) + 1).takeIf { it > 0 } ?: -1 else 0
+        val title =
+            if (!twoScreens) R.string.folder_view_grid
             else if (wide) R.string.folder_view_inner
             else R.string.folder_view_cover
         body.addView(
-            listItem(null, getString(R.string.folder_view_grid), getString(screen), trailing = pill(now)) {
-                choose(R.string.folder_view_grid, names, if (at == 0 && cols != null) -1 else at) { i ->
+            row(getString(title), pill(if (own) "${cols ?: auto} × ${rows ?: auto}" else auto)) { v ->
+                dropDown(v, names, at) { i ->
                     val grid = grids.getOrNull(i - 1)
                     looks["folderCols"] = grid?.first?.toString() ?: "auto"
                     looks["folderRows"] = grid?.second?.toString() ?: "auto"
@@ -108,21 +192,17 @@ fun MainActivity.folderView(reopen: () -> Unit) {
                 }
             },
         )
-        val over = looks.str("folderWindow") != "fullscreen"
-        val toggle = Toggle(this, over)
+        body.addView(divider())
+        val toggle = Toggle(this, looks.str("folderWindow") != "fullscreen")
         body.addView(
-            listItem(
-                    null,
-                    getString(R.string.folder_view_over),
-                    getString(R.string.folder_view_over_info),
-                    trailing = toggle,
-                ) {
+            row(getString(R.string.folder_view_over), toggle) {
                     toggle.checked = !toggle.checked
                     looks["folderWindow"] = if (toggle.checked) "popup" else "fullscreen"
                     reopen()
                 }
                 .apply { readAsSwitch(toggle) },
         )
+        body.addView(divider())
         val sizes =
             listOf(
                 "grid" to getString(R.string.review_grid, 2, 2),
@@ -133,33 +213,72 @@ fun MainActivity.folderView(reopen: () -> Unit) {
             sizes.firstOrNull { it.first == style }?.second
                 ?: getString(PREVIEW_NAMES[PREVIEWS.indexOf(style).coerceAtLeast(0)])
         body.addView(
-            listItem(
-                null,
-                getString(R.string.folder_view_icon),
-                getString(R.string.folder_view_icon_info),
-                trailing = pill(shown),
-            ) {
-                val at3 = sizes.indexOfFirst { it.first == style }
-                choose(R.string.folder_view_icon, sizes.map { it.second }, at3) { i ->
+            row(getString(R.string.folder_view_icon), pill(shown)) { v ->
+                dropDown(v, sizes.map { it.second }, sizes.indexOfFirst { it.first == style }) { i ->
                     looks["folderPreview"] = sizes[i].first
                     fill()
                 }
             },
         )
-        body.addView(
-            text(getString(R.string.folder_view_note), 13f, m3.onSurfaceVariant).apply {
-                setPaddingRelative((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
-            },
-        )
     }
     fill()
-    sheet()
-        .setTitle(R.string.folder_view)
+    sheet(glassSheet())
         .setView(body)
-        .setPositiveButton(R.string.done, null)
         // Folder icons are drawn anew only once: it closes the folder, and the icons are what is to be seen.
         .setOnDismissListener { if (!isDestroyed && looks.str("folderPreview") != preview) rebuild() }
         .show()
+}
+
+/** A list of [names] by [anchor], in the menus' glass, the one [at] marked; a tap picks one, a tap outside none. */
+private fun MainActivity.dropDown(anchor: View, names: List<String>, at: Int, picked: (Int) -> Unit) {
+    val glass = glassFor("menu")
+    val ink = glass?.ink ?: m3.onSurface
+    val radius = 20 * dp
+    lateinit var window: PopupWindow
+    val list =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
+            names.forEachIndexed { i, name ->
+                addView(
+                    text(name, 15f, ink, medium = i == at).apply {
+                        gravity = Gravity.CENTER
+                        minHeight = (44 * dp).toInt()
+                        setPadding((14 * dp).toInt(), 0, (14 * dp).toInt(), 0)
+                        isSelected = i == at
+                        val face = if (i == at) rounded(ink and 0xFFFFFF or 0x26000000, 14 * dp) else null
+                        background = pressable(face, 14 * dp, ink)
+                        setOnClickListener {
+                            window.dismiss()
+                            picked(i)
+                        }
+                    },
+                    LinearLayout.LayoutParams(-1, -2),
+                )
+            }
+        }
+    val any = View.MeasureSpec.UNSPECIFIED
+    list.measure(any, any)
+    val w = maxOf(list.measuredWidth, anchor.width)
+    val h = minOf(list.measuredHeight, (root.height * 0.6f).toInt())
+    window =
+        PopupWindow(
+                android.widget.ScrollView(this).apply {
+                    isVerticalScrollBarEnabled = false
+                    addView(list)
+                },
+                w,
+                h,
+                true,
+            )
+            .apply {
+                setBackgroundDrawable(
+                    if (glass == null) rounded(m3.surfaceHighest, radius)
+                    else glassPaneOver(glass.copy(opacity = 97), radius),
+                )
+                elevation = 8 * dp
+            }
+    window.showAsDropDown(anchor, 0, (4 * dp).toInt(), Gravity.END)
 }
 
 /**

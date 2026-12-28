@@ -1776,9 +1776,8 @@
     <string name="glass_back">‹ Back to the common glass</string>
     <string name="folder_view">Folder view</string>
     <string name="folder_view_grid">Folder grid</string>
-    <string name="folder_view_grid_info">Columns and rows on a page</string>
-    <string name="folder_view_cover">On the cover screen</string>
-    <string name="folder_view_inner">On the inner screen</string>
+    <string name="folder_view_cover">Grid on the cover screen</string>
+    <string name="folder_view_inner">Grid on the inner screen</string>
     <string name="folder_view_over">Over the screen</string>
     <string name="folder_view_over_info">Off: a folder takes the whole screen</string>
     <string name="folder_view_icon">Grid on the icon</string>
@@ -1787,4 +1786,6 @@
     <string name="folder_picker">Choose apps</string>
     <string name="folder_picker_in">In “%1$s”</string>
     <string name="folder_picker_now">now in “%1$s”</string>
+    <string name="folder_view_screens_info">The cover and inner screens each have their own</string>
+    <string name="folder_view_about">What this means</string>
 </resources>

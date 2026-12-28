@@ -242,9 +242,9 @@ abstract class VulcanActivity : Activity() {
 
     // Light or dark text by the dialog's own background (styleDialog), which custom colours can flip from the scheme's.
     /** A picker or form: [dialog] as a bottom sheet (see styleDialog). */
-    fun sheet() = dialog(sheet = true)
+    fun sheet(face: SheetFace? = null) = dialog(sheet = true, face)
 
-    fun dialog(sheet: Boolean = false): AlertDialog.Builder =
+    fun dialog(sheet: Boolean = false, face: SheetFace? = null): AlertDialog.Builder =
         object :
             AlertDialog.Builder(
                 this,
@@ -259,7 +259,7 @@ abstract class VulcanActivity : Activity() {
             override fun create(): AlertDialog =
                 super.create().also { d ->
                     d.create()
-                    styleDialog(d, sheet)
+                    styleDialog(d, sheet, face)
                     // The dim is this window's, not each dialog's: a dialog opened from another (a menu item, a
                     // picker's next
                     // step) then takes its place over a steady dim. With their own, the dim faded out and back in

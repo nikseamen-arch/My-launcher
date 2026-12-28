@@ -1442,9 +1442,8 @@
     <string name="glass_back">‹ Al cristal común</string>
     <string name="folder_view">Vista de carpeta</string>
     <string name="folder_view_grid">Cuadrícula de la carpeta</string>
-    <string name="folder_view_grid_info">Columnas y filas por página</string>
-    <string name="folder_view_cover">En la pantalla exterior</string>
-    <string name="folder_view_inner">En la pantalla interior</string>
+    <string name="folder_view_cover">Cuadrícula en la pantalla exterior</string>
+    <string name="folder_view_inner">Cuadrícula en la pantalla interior</string>
     <string name="folder_view_over">Sobre la pantalla</string>
     <string name="folder_view_over_info">Desactivado: carpeta a pantalla completa</string>
     <string name="folder_view_icon">Cuadrícula del icono</string>
@@ -1453,4 +1452,6 @@
     <string name="folder_picker">Elegir aplicaciones</string>
     <string name="folder_picker_in">En «%1$s»</string>
     <string name="folder_picker_now">ahora en «%1$s»</string>
+    <string name="folder_view_screens_info">Cada pantalla, exterior e interior, tiene la suya</string>
+    <string name="folder_view_about">Explicaciones</string>
 </resources>

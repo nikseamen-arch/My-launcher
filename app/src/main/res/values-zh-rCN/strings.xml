@@ -1392,9 +1392,8 @@
     <string name="glass_back">‹ 返回通用玻璃</string>
     <string name="folder_view">文件夹视图</string>
     <string name="folder_view_grid">文件夹网格</string>
-    <string name="folder_view_grid_info">每页的列数和行数</string>
-    <string name="folder_view_cover">在外屏上</string>
-    <string name="folder_view_inner">在内屏上</string>
+    <string name="folder_view_cover">外屏网格</string>
+    <string name="folder_view_inner">内屏网格</string>
     <string name="folder_view_over">悬浮显示</string>
     <string name="folder_view_over_info">关闭：文件夹全屏显示</string>
     <string name="folder_view_icon">图标网格</string>
@@ -1403,4 +1402,6 @@
     <string name="folder_picker">选择应用</string>
     <string name="folder_picker_in">在“%1$s”中</string>
     <string name="folder_picker_now">目前在“%1$s”中</string>
+    <string name="folder_view_screens_info">外屏和内屏各有自己的网格</string>
+    <string name="folder_view_about">说明</string>
 </resources>

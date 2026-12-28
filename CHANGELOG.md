@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.12 (55)
+
+Not checked on a device.
+
+- Folder view: a lower sheet in the glass of the launcher's theme, as the menus wear it: close rows with hairlines between, no notes and no Done (a tap outside or a swipe down closes it). What each row does is behind an "i" at the top right. The first row says which screen's grid it is; the choices open as a list by their button.
+
 ## 0.37.3.11 (54)
 
 More fixes from Vulcan's code after 0.37.3. Not checked on a device.

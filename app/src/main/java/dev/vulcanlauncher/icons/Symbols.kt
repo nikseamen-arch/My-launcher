@@ -234,6 +234,7 @@ class Symbol(private val name: String, var color: Int, private val size: Int) : 
                 line(10f, 11f, 10f, 16f)
                 line(14f, 11f, 14f, 16f)
             }
+            "chevronDown" -> poly(6f, 9.5f, 12f, 15f, 18f, 9.5f)
             "info" -> {
                 circle(12f, 12f, 9f)
                 line(12f, 11f, 12f, 16.5f)

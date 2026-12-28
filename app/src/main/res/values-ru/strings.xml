@@ -1833,9 +1833,8 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="glass_back">‹ К общим настройкам</string>
     <string name="folder_view">Вид папки</string>
     <string name="folder_view_grid">Сетка папки</string>
-    <string name="folder_view_grid_info">Столбцы и строки на странице</string>
-    <string name="folder_view_cover">На внешнем экране</string>
-    <string name="folder_view_inner">На внутреннем экране</string>
+    <string name="folder_view_cover">Сетка на внешнем экране</string>
+    <string name="folder_view_inner">Сетка на внутреннем экране</string>
     <string name="folder_view_over">Поверх экрана</string>
     <string name="folder_view_over_info">Выключено: папка на весь экран</string>
     <string name="folder_view_icon">Сетка на значке</string>
@@ -1844,4 +1843,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="folder_picker">Выбор приложений</string>
     <string name="folder_picker_in">В папке «%1$s»</string>
     <string name="folder_picker_now">сейчас в папке «%1$s»</string>
+    <string name="folder_view_screens_info">У внешнего и внутреннего экрана своя</string>
+    <string name="folder_view_about">Пояснения</string>
 </resources>

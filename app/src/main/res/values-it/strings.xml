@@ -1434,9 +1434,8 @@
     <string name="glass_back">‹ Al vetro comune</string>
     <string name="folder_view">Vista cartella</string>
     <string name="folder_view_grid">Griglia della cartella</string>
-    <string name="folder_view_grid_info">Colonne e righe per pagina</string>
-    <string name="folder_view_cover">Sullo schermo esterno</string>
-    <string name="folder_view_inner">Sullo schermo interno</string>
+    <string name="folder_view_cover">Griglia sullo schermo esterno</string>
+    <string name="folder_view_inner">Griglia sullo schermo interno</string>
     <string name="folder_view_over">Sopra lo schermo</string>
     <string name="folder_view_over_info">Disattivato: cartella a schermo intero</string>
     <string name="folder_view_icon">Griglia sull’icona</string>
@@ -1445,4 +1444,6 @@
     <string name="folder_picker">Scegli app</string>
     <string name="folder_picker_in">In «%1$s»</string>
     <string name="folder_picker_now">ora in «%1$s»</string>
+    <string name="folder_view_screens_info">Lo schermo esterno e quello interno hanno ognuno la propria</string>
+    <string name="folder_view_about">Spiegazioni</string>
 </resources>

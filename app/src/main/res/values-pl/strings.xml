@@ -1519,9 +1519,8 @@
     <string name="glass_back">‹ Do wspólnego szkła</string>
     <string name="folder_view">Widok folderu</string>
     <string name="folder_view_grid">Siatka folderu</string>
-    <string name="folder_view_grid_info">Kolumny i wiersze na stronie</string>
-    <string name="folder_view_cover">Na ekranie zewnętrznym</string>
-    <string name="folder_view_inner">Na ekranie wewnętrznym</string>
+    <string name="folder_view_cover">Siatka na ekranie zewnętrznym</string>
+    <string name="folder_view_inner">Siatka na ekranie wewnętrznym</string>
     <string name="folder_view_over">Nad ekranem</string>
     <string name="folder_view_over_info">Wyłączone: folder na całym ekranie</string>
     <string name="folder_view_icon">Siatka na ikonie</string>
@@ -1530,4 +1529,6 @@
     <string name="folder_picker">Wybierz aplikacje</string>
     <string name="folder_picker_in">W folderze „%1$s”</string>
     <string name="folder_picker_now">teraz w folderze „%1$s”</string>
+    <string name="folder_view_screens_info">Ekran zewnętrzny i wewnętrzny mają osobne siatki</string>
+    <string name="folder_view_about">Objaśnienia</string>
 </resources>

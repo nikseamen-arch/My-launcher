@@ -1433,9 +1433,8 @@
     <string name="glass_back">‹ Naar het gemeenschappelijke glas</string>
     <string name="folder_view">Mapweergave</string>
     <string name="folder_view_grid">Maprooster</string>
-    <string name="folder_view_grid_info">Kolommen en rijen per pagina</string>
-    <string name="folder_view_cover">Op het buitenscherm</string>
-    <string name="folder_view_inner">Op het binnenscherm</string>
+    <string name="folder_view_cover">Rooster op het buitenscherm</string>
+    <string name="folder_view_inner">Rooster op het binnenscherm</string>
     <string name="folder_view_over">Over het scherm</string>
     <string name="folder_view_over_info">Uit: map op het volledige scherm</string>
     <string name="folder_view_icon">Rooster op het pictogram</string>
@@ -1444,4 +1443,6 @@
     <string name="folder_picker">Apps kiezen</string>
     <string name="folder_picker_in">In ‘%1$s’</string>
     <string name="folder_picker_now">nu in ‘%1$s’</string>
+    <string name="folder_view_screens_info">Het buiten- en binnenscherm hebben elk een eigen rooster</string>
+    <string name="folder_view_about">Uitleg</string>
 </resources>

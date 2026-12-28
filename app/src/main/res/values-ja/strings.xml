@@ -1433,9 +1433,8 @@
     <string name="glass_back">‹ 共通のガラスに戻る</string>
     <string name="folder_view">フォルダの表示</string>
     <string name="folder_view_grid">フォルダのグリッド</string>
-    <string name="folder_view_grid_info">1ページの列数と行数</string>
-    <string name="folder_view_cover">カバー画面</string>
-    <string name="folder_view_inner">メイン画面</string>
+    <string name="folder_view_cover">カバー画面のグリッド</string>
+    <string name="folder_view_inner">メイン画面のグリッド</string>
     <string name="folder_view_over">画面に重ねて表示</string>
     <string name="folder_view_over_info">オフ: フォルダを全画面で表示</string>
     <string name="folder_view_icon">アイコンのグリッド</string>
@@ -1444,4 +1443,6 @@
     <string name="folder_picker">アプリを選択</string>
     <string name="folder_picker_in">「%1$s」内</string>
     <string name="folder_picker_now">現在「%1$s」内</string>
+    <string name="folder_view_screens_info">カバー画面とメイン画面で別々に設定できます</string>
+    <string name="folder_view_about">説明</string>
 </resources>

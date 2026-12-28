@@ -1427,9 +1427,8 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="glass_back">‹ Zum gemeinsamen Glas</string>
     <string name="folder_view">Ordneransicht</string>
     <string name="folder_view_grid">Ordnerraster</string>
-    <string name="folder_view_grid_info">Spalten und Zeilen pro Seite</string>
-    <string name="folder_view_cover">Auf dem Außenbildschirm</string>
-    <string name="folder_view_inner">Auf dem Innenbildschirm</string>
+    <string name="folder_view_cover">Raster am Außenbildschirm</string>
+    <string name="folder_view_inner">Raster am Innenbildschirm</string>
     <string name="folder_view_over">Über dem Bildschirm</string>
     <string name="folder_view_over_info">Aus: Ordner im Vollbild</string>
     <string name="folder_view_icon">Raster auf dem Symbol</string>
@@ -1438,4 +1437,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="folder_picker">Apps auswählen</string>
     <string name="folder_picker_in">In „%1$s“</string>
     <string name="folder_picker_now">jetzt in „%1$s“</string>
+    <string name="folder_view_screens_info">Außen- und Innenbildschirm haben je ein eigenes</string>
+    <string name="folder_view_about">Erklärungen</string>
 </resources>

@@ -1427,9 +1427,8 @@
     <string name="glass_back">‹ Retour au verre commun</string>
     <string name="folder_view">Affichage du dossier</string>
     <string name="folder_view_grid">Grille du dossier</string>
-    <string name="folder_view_grid_info">Colonnes et lignes par page</string>
-    <string name="folder_view_cover">Sur l’écran externe</string>
-    <string name="folder_view_inner">Sur l’écran interne</string>
+    <string name="folder_view_cover">Grille sur l’écran externe</string>
+    <string name="folder_view_inner">Grille sur l’écran interne</string>
     <string name="folder_view_over">Par-dessus l’écran</string>
     <string name="folder_view_over_info">Désactivé : dossier en plein écran</string>
     <string name="folder_view_icon">Grille sur l’icône</string>
@@ -1438,4 +1437,6 @@
     <string name="folder_picker">Choisir des applis</string>
     <string name="folder_picker_in">Dans « %1$s »</string>
     <string name="folder_picker_now">actuellement dans « %1$s »</string>
+    <string name="folder_view_screens_info">Chaque écran, externe et interne, a la sienne</string>
+    <string name="folder_view_about">Explications</string>
 </resources>

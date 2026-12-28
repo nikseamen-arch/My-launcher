@@ -1435,9 +1435,8 @@
     <string name="glass_back">‹ Voltar ao vidro comum</string>
     <string name="folder_view">Visual da pasta</string>
     <string name="folder_view_grid">Grade da pasta</string>
-    <string name="folder_view_grid_info">Colunas e linhas por página</string>
-    <string name="folder_view_cover">Na tela externa</string>
-    <string name="folder_view_inner">Na tela interna</string>
+    <string name="folder_view_cover">Grade na tela externa</string>
+    <string name="folder_view_inner">Grade na tela interna</string>
     <string name="folder_view_over">Sobre a tela</string>
     <string name="folder_view_over_info">Desligado: pasta em tela cheia</string>
     <string name="folder_view_icon">Grade no ícone</string>
@@ -1446,4 +1445,6 @@
     <string name="folder_picker">Escolher apps</string>
     <string name="folder_picker_in">Em “%1$s”</string>
     <string name="folder_picker_now">agora em “%1$s”</string>
+    <string name="folder_view_screens_info">As telas externa e interna têm cada uma a sua</string>
+    <string name="folder_view_about">Explicações</string>
 </resources>

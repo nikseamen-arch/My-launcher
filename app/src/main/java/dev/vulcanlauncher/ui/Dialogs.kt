@@ -15,12 +15,16 @@ import android.view.WindowManager
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.VulcanActivity
 
+/** A sheet's own look: its background, with 28 dp or so of round top corners, and whether that is [dark]. */
+class SheetFace(val pane: android.graphics.drawable.Drawable, val dark: Boolean)
+
 /**
  * Dialogs: M3 surface, 28 dp corners and primary-coloured buttons. The scrim is the activity's (see
  * VulcanActivity.dialog). A [sheet] (pickers, forms) slides up from the bottom edge, in thumb reach; confirmations and
  * warnings stay centred (#46).
  */
-fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false) {
+fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false, face: SheetFace? = null) {
+    val dark = face?.dark ?: (onColor(m3.surfaceHigh) == Color.WHITE)
     d.window?.apply {
         if (sheet) {
             // As Launcher3's sheets: 28 dp top corners, a 32×4 dp handle, the surface running on under the navigation
@@ -28,17 +32,19 @@ fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false) {
             val r = 28 * dp
             val handle =
                 GradientDrawable().apply {
-                    setColor(m3.onSurface and 0x00FFFFFF or 0x66000000)
+                    val ink = if (face == null) m3.onSurface else if (dark) Color.WHITE else Color.BLACK
+                    setColor(ink and 0x00FFFFFF or 0x66000000)
                     cornerRadius = 2 * dp
                 }
             setBackgroundDrawable(
                 android.graphics.drawable
                     .LayerDrawable(
                         arrayOf(
-                            GradientDrawable().apply {
-                                setColor(m3.surfaceHigh)
-                                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                            },
+                            face?.pane
+                                ?: GradientDrawable().apply {
+                                    setColor(m3.surfaceHigh)
+                                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                                },
                             handle,
                         ),
                     )
@@ -66,7 +72,7 @@ fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
                 navigationBarColor = Color.TRANSPARENT
                 isNavigationBarContrastEnforced = false
-                if (onColor(m3.surfaceHigh) != Color.WHITE)
+                if (!dark)
                     insetsController?.setSystemBarsAppearance(
                         android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                         android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,

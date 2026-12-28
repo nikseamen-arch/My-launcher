@@ -123,7 +123,7 @@
 
 ## Папка как у One UI (0.37.3.8, 2026-12-28)
 
-По макету «Папка как у Samsung макет.png». `openFolderWindow`: шапка с названием и кнопками `FolderTools` (home/FolderTools.kt): `folderView` (лист «Вид папки») и `pickFolderApps` (выбор на весь экран). Папку после изменения открывают заново без анимации (`still`). Стол: `movedIntoFolder`, меню приложений: `filledFolder`. `folderNames` и `folderScroll` закреплены в `FIXED_SETTINGS`; `folderCols` и `folderRows` свои для каждого экрана (`PER_SCREEN`). Один раз при обновлении программы папок убраны из общего списка (`FOLDERS_ALONE`). На телефоне ещё не проверено.
+По макету «Папка как у Samsung макет.png». `openFolderWindow`: шапка с названием и кнопками `FolderTools` (home/FolderTools.kt): `folderView` (лист «Вид папки» в стекле меню, `glassSheet`, пояснения по «i») и `pickFolderApps` (выбор на весь экран). Папку после изменения открывают заново без анимации (`still`). Стол: `movedIntoFolder`, меню приложений: `filledFolder`. `folderNames` и `folderScroll` закреплены в `FIXED_SETTINGS`; `folderCols` и `folderRows` свои для каждого экрана (`PER_SCREEN`). Один раз при обновлении программы папок убраны из общего списка (`FOLDERS_ALONE`). На телефоне ещё не проверено.
 
 ## Погода гаснет от касания (0.37.3.7, 2026-12-28)
 

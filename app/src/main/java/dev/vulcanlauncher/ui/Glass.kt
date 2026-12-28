@@ -38,6 +38,16 @@ fun MainActivity.glassPane(style: GlassStyle, radius: Float, tint: Int, alphaPer
 fun MainActivity.glassPaneOver(style: GlassStyle, radius: Float): LayerDrawable =
     style.copy(opacity = maxOf(style.opacity, 88)).let { glassPane(it, radius, it.tint(false)) }
 
+/** The menus' glass as a bottom sheet wears it: only its top corners round. Null with Glass off, for the plain sheet. */
+fun MainActivity.glassSheet(): SheetFace? {
+    val style = glassFor("menu") ?: return null
+    val radius = (glassParts(looks.str("glassParts"))["menu.glassRadius"] ?: 28) * dp
+    val pane = glassPaneOver(style, radius)
+    // Its round bottom runs on past the screen's edge.
+    for (i in 0 until pane.numberOfLayers) pane.setLayerInsetBottom(i, -(radius.toInt() + 1))
+    return SheetFace(pane, style.dark)
+}
+
 private fun MainActivity.glassGloss(style: GlassStyle, radius: Float, alphaPercent: Int) =
     GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
