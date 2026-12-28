@@ -409,6 +409,10 @@ class Symbol(private val name: String, var color: Int, private val size: Int) : 
                 circle(12f, 8f, 4f)
                 arc(4.5f, 14f, 19.5f, 28f, 180f, 180f)
             }
+            "wifi" -> {
+                for (r in listOf(13f, 8.5f, 4f)) arc(12f - r, 19f - r, 12f + r, 19f + r, 225f, 90f)
+                dot(12f, 19f, 1.3f)
+            }
             "globe" -> {
                 circle(12f, 12f, 9f)
                 c.drawOval(RectF(8f, 3f, 16f, 21f), paint.apply { style = Paint.Style.STROKE })

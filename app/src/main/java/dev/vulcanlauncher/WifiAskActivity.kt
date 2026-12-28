@@ -6,9 +6,9 @@ import dev.vulcanlauncher.home.TRAFFIC
 import dev.vulcanlauncher.home.wifiPlace
 import dev.vulcanlauncher.ui.CardButton
 import dev.vulcanlauncher.ui.CardFrame
+import dev.vulcanlauncher.ui.WifiChoice
 import dev.vulcanlauncher.ui.blurBehind
 import dev.vulcanlauncher.ui.wifiCard
-import dev.vulcanlauncher.ui.wifiCheck
 
 /**
  * The question WiFi Traffic asks before it connects Starlink, shown in the theme of home: which of the applications
@@ -37,7 +37,11 @@ class WifiAskActivity : VulcanActivity() {
         fun word(name: String) = intent.getStringExtra(name).orEmpty()
         val values = strings("values")
         val pkgs = strings("pkgs")
-        val checks = strings("names").mapIndexed { i, name -> wifiCheck(name, values.getOrNull(i).orEmpty()) }
+        val checks =
+            strings("names").mapIndexed { i, name ->
+                WifiChoice(this, name, values.getOrNull(i).orEmpty(), pkgs.getOrNull(i).orEmpty())
+            }
+        val note = word("note").lines()
 
         fun done(block: List<String>?) {
             if (block == null) setResult(RESULT_CANCELED)
@@ -48,10 +52,11 @@ class WifiAskActivity : VulcanActivity() {
         val card =
             wifiCard(
                 word("title"),
-                word("note").lines(),
                 rows = checks,
+                above = note.take(1),
+                below = note.drop(1),
                 other = CardButton(word("cancel")) { done(null) },
-                main = CardButton(word("primary")) { done(pkgs.filterIndexed { i, _ -> checks.getOrNull(i)?.isChecked == true }) },
+                main = CardButton(word("primary")) { done(pkgs.filterIndexed { i, _ -> checks.getOrNull(i)?.chosen == true }) },
                 quiet = CardButton(word("skip")) { done(emptyList()) },
                 asks = true,
             )

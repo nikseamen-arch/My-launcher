@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.3 (46)
+
+Not checked on a device.
+
+- Wi-Fi windows: the question before connecting and the warnings look like the cards of Settings, in every glass theme: the blurred glass with its gloss, the icon of the application the warning is about (or a Wi-Fi sign), the details in a panel with the amounts brighter, and the launcher's own buttons. In the question each application has its icon, speed and tick, and the whole line can be tapped. The words come from WiFi Traffic as before; it needs no update.
+
 ## 0.37.3.2 (45)
 
 Accepted by the owner, 2026-12-28.

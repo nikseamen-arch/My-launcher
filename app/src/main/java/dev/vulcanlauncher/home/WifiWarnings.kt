@@ -10,6 +10,7 @@ import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.ui.CardButton
 import dev.vulcanlauncher.ui.CardFrame
 import dev.vulcanlauncher.ui.wifiCard
+import dev.vulcanlauncher.ui.wifiFact
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -98,7 +99,8 @@ class WifiWarnings(private val a: MainActivity) {
         val card =
             a.wifiCard(
                 event.title,
-                event.lines,
+                rows = event.lines.map(a::wifiFact),
+                pkg = event.pkg,
                 other = CardButton(event.secondary) { answer(p, event.id, false) },
                 main = event.primary.takeIf { it.isNotEmpty() }?.let { CardButton(it) { answer(p, event.id, true) } },
             )
@@ -110,6 +112,8 @@ class WifiWarnings(private val a: MainActivity) {
 private class Warning(json: JSONObject) {
     val id: String = json.getString("id")
     val title: String = json.getString("title")
+    /** The application a warning about background use names; null for one about the session. */
+    val pkg: String? = json.optString("target").takeIf { json.optString("type") == "heavy" }
     val lines = json.getJSONArray("lines").let { l -> (0 until l.length()).map { l.getString(it) } }
     val primary: String = json.optString("primary")
     val secondary: String = json.optString("secondary")

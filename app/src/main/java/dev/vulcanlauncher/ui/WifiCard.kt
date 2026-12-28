@@ -1,36 +1,58 @@
 package dev.vulcanlauncher.ui
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.CheckBox
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.VulcanActivity
+import dev.vulcanlauncher.home.WifiCache
+import dev.vulcanlauncher.home.wifiIo
 import dev.vulcanlauncher.model.GlassStyle
 
 /** A button of the card: its words and what it does. */
 class CardButton(val label: String, val run: () -> Unit)
 
+/** WiFi Traffic's name, over the title of each of its cards. */
+private const val WIFI_TRAFFIC = "WiFi Traffic"
+
+/** How much of the dark glass's fill a card keeps over the blur, in %: the settings cards' look. */
+private const val CARD_FILL = 75
+
 /**
- * The card of a warning or a question from WiFi Traffic, in the theme of home's menus. The words come from WiFi
- * Traffic. [main] is on the right, under the thumb, the brighter one when it is a question's ([asks]); a warning's stay
- * alike, so neither is pressed in haste. [quiet] is a line of text under the two.
+ * The card of a warning or a question from WiFi Traffic, looking like a card of Settings. The words come from WiFi
+ * Traffic: [above] and [below] are plain lines around the panel that holds [rows]. The icon is [pkg]'s, the application
+ * the card is about, or a Wi-Fi tile. [main] is on the right, under the thumb, the brighter one when it is a question's
+ * ([asks]); a warning's stay alike, so neither is pressed in haste. [quiet] is a line of text under the two.
  */
 fun VulcanActivity.wifiCard(
     title: String,
-    lines: List<String>,
-    rows: List<View> = emptyList(),
+    rows: List<View>,
     other: CardButton,
     main: CardButton?,
+    pkg: String? = null,
+    above: List<String> = emptyList(),
+    below: List<String> = emptyList(),
     quiet: CardButton? = null,
     asks: Boolean = false,
 ): LinearLayout {
@@ -38,43 +60,139 @@ fun VulcanActivity.wifiCard(
     val paint = surfacePalette("now")
     val ink = glass?.ink ?: paint.onSurface
     val soft = glass?.inkQuiet ?: paint.onSurfaceVariant
+    val accent = glass?.inkAccent ?: paint.primary
     val radius = (glass?.radius ?: 22) * dp
-    val pad = (18 * dp).toInt()
+    val pad = (16 * dp).toInt()
+    fun below(gap: Float) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = (gap * dp).toInt() }
     return LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         if (glass != null) dress(this, glass, radius) else background = rounded(paint.surfaceContainer, radius)
         setPadding(pad, pad, pad, pad)
         isClickable = true
-        addView(text(title, 18f, ink, medium = true))
-        for (line in lines) addView(text(line, 14f, soft), LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 4 })
-        for (row in rows) addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 4 })
+        addView(
+            LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(appIcon(pkg.orEmpty(), wifiTile(paint)), (44 * dp).toInt(), (44 * dp).toInt())
+                addView(
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(text(WIFI_TRAFFIC, 12f, accent))
+                        addView(text(title, 17f, ink, medium = true))
+                    },
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = (12 * dp).toInt() },
+                )
+            },
+            LinearLayout.LayoutParams(-1, -2),
+        )
+        for (line in above) addView(text(line, 14f, soft), below(10f))
+        if (rows.isNotEmpty()) addView(inset(rows, glass, paint), below(14f))
+        for (line in below) addView(text(line, 13f, soft), below(10f))
         addView(
             LinearLayout(context).apply {
                 // By their first lines, a button with two lines slid down and was cut off.
                 isBaselineAligned = false
-                addView(cardButton(other, false, glass, paint), LinearLayout.LayoutParams(0, -1, 1f))
+                addView(cardButton(other, false, null, paint), LinearLayout.LayoutParams(0, -1, 1f))
                 main?.let {
                     addView(
-                        cardButton(it, asks, glass, paint),
+                        cardButton(it, asks, null, paint),
                         LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = pad / 2 },
                     )
                 }
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad },
+            below(14f),
         )
         quiet?.let {
             addView(
-                text(it.label, 14f, glass?.inkAccent ?: paint.primary, medium = true).apply {
+                text(it.label, 14f, accent, medium = true).apply {
                     gravity = Gravity.CENTER
                     minHeight = (44 * dp).toInt()
                     background = pressable(null, 20 * dp, ink)
                     setOnClickListener { _ -> it.run() }
                 },
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 },
+                below(6f),
             )
         }
     }
 }
+
+/** The panel sunk into a card, its [rows] divided by hairlines. */
+private fun VulcanActivity.inset(rows: List<View>, glass: GlassStyle?, paint: Palette): View {
+    val line =
+        when {
+            glass == null -> paint.outlineVariant
+            glass.dark -> 0x1FFFFFFF
+            else -> 0x1F000000
+        }
+    val fill =
+        when {
+            glass == null -> paint.surfaceHigh
+            glass.dark -> 0x2E000000
+            else -> 0x59FFFFFF
+        }
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(fill, 16 * dp, line)
+        clipToOutline = true
+        rows.forEachIndexed { i, row ->
+            if (i > 0)
+                addView(
+                    View(context).apply { setBackgroundColor(line) },
+                    LinearLayout.LayoutParams(-1, maxOf(1, (dp / 2).toInt())).apply {
+                        marginStart = (14 * dp).toInt()
+                        marginEnd = (14 * dp).toInt()
+                    },
+                )
+            addView(row, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+}
+
+/** A warning's line in the panel, with its amounts of data brighter than the words. */
+fun VulcanActivity.wifiFact(line: String): View {
+    val glass = cardGlass()
+    val paint = surfacePalette("now")
+    val words =
+        SpannableString(line).apply {
+            for (at in amounts(line)) {
+                val ink = ForegroundColorSpan(glass?.ink ?: paint.onSurface)
+                setSpan(ink, at.first, at.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(StyleSpan(Typeface.BOLD), at.first, at.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    return text(words, 14f, glass?.inkQuiet ?: paint.onSurfaceVariant).apply {
+        setPadding((14 * dp).toInt(), (11 * dp).toInt(), (14 * dp).toInt(), (11 * dp).toInt())
+    }
+}
+
+private val AMOUNT = Regex("""\d+(?:[.,]\d+)?[\s\u00A0\u202F]?(?:[КМГТ]?Б|[KMGT]?B)(?:/[сs])?(?!\p{L})""")
+
+/** Where [line] names an amount of data or a speed ("48 МБ", "2.4 MB/s"). */
+fun amounts(line: String): List<IntRange> = AMOUNT.findAll(line).map { it.range }.toList()
+
+/** The Wi-Fi sign on a tile of the theme, for a card about the connection itself. */
+private fun VulcanActivity.wifiTile(paint: Palette): Drawable =
+    glassTile(symbol("wifi", size = 25f), 44)
+        ?: LayerDrawable(arrayOf(rounded(paint.secondaryContainer, 12 * dp), symbol("wifi", paint.onSecondaryContainer, 25f)))
+            .apply {
+                setLayerGravity(1, Gravity.CENTER)
+                setLayerSize(1, (25 * dp).toInt(), (25 * dp).toInt())
+            }
+
+/** [pkg]'s icon, read off the main thread; [otherwise] until then, and for an application Android doesn't show us. */
+private fun VulcanActivity.appIcon(pkg: String, otherwise: Drawable): ImageView =
+    ImageView(this).apply {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        val kept = WifiCache.icons[pkg]
+        setImageDrawable(kept ?: otherwise)
+        if (kept == null && pkg.isNotEmpty())
+            wifiIo.execute {
+                val icon = runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull() ?: return@execute
+                runOnUiThread {
+                    WifiCache.icons.put(pkg, icon)
+                    setImageDrawable(icon)
+                }
+            }
+    }
 
 /**
  * A button of the card in the theme's own fills, the brighter one when [chosen]. Long words take two lines, and the row
@@ -115,12 +233,16 @@ fun VulcanActivity.blurBehind(window: Window) {
     window.attributes = window.attributes.apply { blurBehindRadius = radius }
 }
 
-/** Dresses [card] as the launcher's menus. Without a blur it is all but solid, so nothing shows through the words. */
+/**
+ * Dresses [card] as a card of Settings: the menus' glass, a dark one lighter over the blur. Without a blur it is all but
+ * solid, so nothing shows through the words.
+ */
 private fun VulcanActivity.dress(card: View, glass: GlassStyle, radius: Float) {
+    val clear = if (glass.dark) glass.copy(opacity = glass.opacity * CARD_FILL / 100) else glass
     val solid = glass.copy(opacity = maxOf(glass.opacity, 97))
-    if (this is MainActivity) return home.glassSurface(card, if (home.viewBlur && glass.blur > 0) glass else solid, radius)
+    if (this is MainActivity) return home.glassSurface(card, if (home.viewBlur && glass.blur > 0) clear else solid, radius)
     val blurred = windowBlur() > 0
-    val worn = if (blurred) glass else solid
+    val worn = if (blurred) clear else solid
     card.background = home.glassPane(worn, radius, worn.tint(blurred))
 }
 
@@ -175,8 +297,8 @@ fun VulcanActivity.showSampleCard(place: CardPlace) {
     val card =
         wifiCard(
             getString(R.string.wifi_sample_title),
-            listOf(getString(R.string.wifi_sample_info)),
-            rows = listOf(120, 45).mapIndexed { i, n -> wifiCheck(getString(R.string.wifi_sample_app, i + 1), "$n $mb") },
+            rows = listOf(120, 45).mapIndexed { i, n -> WifiChoice(this, getString(R.string.wifi_sample_app, i + 1), "$n $mb") },
+            above = listOf(getString(R.string.wifi_sample_info)),
             other = CardButton(getString(R.string.cancel), close),
             main = CardButton(getString(R.string.wifi_sample_connect), close),
             asks = true,
@@ -194,17 +316,59 @@ fun VulcanActivity.showSampleCard(place: CardPlace) {
     dialog.show()
 }
 
-/** A ticked line of the question: an application and what it spends. */
-fun VulcanActivity.wifiCheck(name: String, value: String): CheckBox {
-    val glass = cardGlass()
-    val paint = surfacePalette("now")
-    return CheckBox(this).apply {
-        text = "$name · $value"
-        textSize = 15f
-        setTextColor(glass?.ink ?: paint.onSurface)
-        buttonTintList = ColorStateList.valueOf(glass?.inkAccent ?: paint.primary)
-        isChecked = true
-        minHeight = (44 * dp).toInt()
+/** A ticked line of the question: an application and what it spends. A tap anywhere on it turns the tick. */
+@SuppressLint("ViewConstructor")
+class WifiChoice(a: VulcanActivity, name: String, value: String, pkg: String = "") : LinearLayout(a) {
+    private val box = CheckBox(a)
+    val chosen
+        get() = box.isChecked
+
+    init {
+        val glass = a.cardGlass()
+        val paint = a.surfacePalette("now")
+        val ink = glass?.ink ?: paint.onSurface
+        val soft = glass?.inkQuiet ?: paint.onSurfaceVariant
+        val dp = a.dp
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = (48 * dp).toInt()
+        setPaddingRelative((14 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
+        background = a.pressable(null, 0f, ink)
+        val blank = a.rounded(soft and 0xFFFFFF or 0x33000000, 9 * dp)
+        addView(a.appIcon(pkg, blank), (32 * dp).toInt(), (32 * dp).toInt())
+        addView(
+            a.text(name, 15f, ink).apply {
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+            },
+            LayoutParams(0, -2, 1f).apply {
+                marginStart = (11 * dp).toInt()
+                marginEnd = (8 * dp).toInt()
+            },
+        )
+        addView(a.text(value, 13f, soft))
+        box.apply {
+            isChecked = true
+            isClickable = false
+            isFocusable = false
+            background = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            buttonTintList =
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(glass?.inkAccent ?: paint.primary, soft),
+                )
+        }
+        addView(box)
+        setOnClickListener { box.toggle() }
+        contentDescription = "$name, $value"
+    }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = CheckBox::class.java.name
+        info.isCheckable = true
+        @Suppress("DEPRECATION")
+        info.isChecked = box.isChecked
     }
 }
 

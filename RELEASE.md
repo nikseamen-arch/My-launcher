@@ -1,12 +1,10 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.2
+### Что нового в 0.37.3.3
 
-- Автокопии раз в день, неделю или месяц и кнопка «Сделать копию сейчас».
-- После переустановки лаунчер найдёт в папке старые копии и спросит, что с ними делать, а не запишет поверх.
-- Настройки стали короче: убраны пункты, которые ничего не меняли или повторялись.
-- На рабочем столе больше нет строки поиска, поиск остался в меню приложений.
-- «О программе» открывается нажатием на название внизу настроек.
+- Окна WiFi Traffic, предупреждения и вопрос перед подключением, оформлены в теме лаунчера: стекло, значки программ, кнопки как в настройках.
+
+В 0.37.3.2 появились автокопии раз в день, неделю или месяц, кнопка «Сделать копию сейчас» и более короткие настройки.
 
 ### Установка
 
@@ -16,4 +14,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.2: automatic copies every day, week or month, a "Make a copy now" button, old copies in a folder are never overwritten without asking, shorter settings, no search bar on the home screen. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.3: the WiFi Traffic windows wear the launcher's theme. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
