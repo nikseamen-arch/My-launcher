@@ -6,7 +6,7 @@
 
 ## 0.37.3.15 (58)
 
-Not checked on a device. After Vulcan 0.38.
+Tried on the owner's Fold: the settings search was seen working, nothing else reported wrong. After Vulcan 0.38.
 
 - App menu: a shortcut's long-press menu no longer covers its name.
 - A search bar at the bottom of the screen stays above the navigation bar when the dock runs under it.
@@ -16,7 +16,7 @@ Not checked on a device. After Vulcan 0.38.
 
 ## 0.37.3.14 (57)
 
-Not checked on a device. From Vulcan's code (30ecc5ba, 5278d2e9).
+Released as part of 0.37.3.15. From Vulcan's code (30ecc5ba, 5278d2e9).
 
 - Pages: a page's name is no longer cut off at a large font, and is 48 dp tall to tap.
 - First run: every step scrolls, and on a low screen the sun, titles and gaps shrink so the buttons fit.
@@ -25,7 +25,7 @@ Not checked on a device. From Vulcan's code (30ecc5ba, 5278d2e9).
 
 ## 0.37.3.13 (56)
 
-Not checked on a device.
+Released as part of 0.37.3.15.
 
 - Page dots: at the left, in the middle or at the right, and "Hide after swiping", which shows them only while the pages move. As before until changed. A tap where they stand still turns pages.
 - A widget being moved shows dashed lines where its edge meets a neighbour's (yellow) and where it is in the middle of the page (blue). They only show; the light catching at edges is as it was.
