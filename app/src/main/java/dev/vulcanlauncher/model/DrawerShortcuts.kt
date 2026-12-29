@@ -8,7 +8,7 @@ package dev.vulcanlauncher.model
 const val DRAWER_SHORTCUTS = "drawerShortcuts"
 
 /**
- * Whether [i] can live in the app drawer: a pinned shortcut, a website, a legacy shortcut or a custom Intent URI — the
+ * Whether [i] can live in the app drawer: a pinned shortcut, a website or a legacy shortcut — the
  * things Android only offers to pin to the home screen.
  */
 fun isDrawerShortcut(i: Item) =
@@ -16,7 +16,7 @@ fun isDrawerShortcut(i: Item) =
         !i.isWidget &&
         !i.isWidgetSlot &&
         !i.isClock &&
-        (i.isShortcut || i.action.startsWith("url:") || i.action.startsWith(URI_ACTION) || legacyIntentCode(i.action))
+        (i.isShortcut || i.action.startsWith("url:") || legacyIntentCode(i.action))
 
 /**
  * A drawer shortcut's key: its shortcut code, or its action code for a link. The drawer counts its launches under it
