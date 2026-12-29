@@ -4,6 +4,16 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.15 (58)
+
+Not checked on a device. After Vulcan 0.38.
+
+- App menu: a shortcut's long-press menu no longer covers its name.
+- A search bar at the bottom of the screen stays above the navigation bar when the dock runs under it.
+- Folders with a border: in the dark theme the border can be seen.
+- App menu with folders first: the folders follow the chosen sort, as the apps do. Arranged by hand, they keep the order of the Folders page.
+- Settings search also finds a setting by the names of its options.
+
 ## 0.37.3.14 (57)
 
 Not checked on a device. From Vulcan's code (30ecc5ba, 5278d2e9).

@@ -73,7 +73,13 @@ fun MainActivity.openDrawerShortcut(item: Item, v: View?) {
 
 /** The long-press menu of a drawer shortcut: Edit, Add to home, Remove (#243). */
 fun MainActivity.drawerShortcutMenu(anchor: View, item: Item) {
-    val at = homeMenus.screenRect((anchor as? IconView)?.image ?: anchor)
+    // Over the icon, clear of its name, as on home.
+    val at =
+        homeMenus.screenRect(anchor).apply {
+            val icon = homeMenus.screenRect((anchor as? IconView)?.image ?: anchor)
+            left = icon.left
+            right = icon.right
+        }
     homeMenus.showMenu(at, narrow = true) {
         with(homeMenus) {
             val actions = buildList {

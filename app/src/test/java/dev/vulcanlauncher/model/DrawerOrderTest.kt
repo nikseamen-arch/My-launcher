@@ -63,7 +63,11 @@ class DrawerOrderTest {
         DrawerSort.entries.forEach { sort ->
             assertEquals("$sort with apps", expected.getValue(sort), order(sort, FolderPlace.WITH_APPS))
             val apps = expected.getValue(sort).filter { it != "Office" && it != "Games" }
-            assertEquals("$sort first", listOf("Office", "Games") + apps, order(sort, FolderPlace.FIRST))
+            // Arranged by hand, the folders stand as on their own page; else they sort as the apps do.
+            val folders =
+                if (sort == DrawerSort.MANUAL) listOf("Office", "Games")
+                else expected.getValue(sort).filter { it == "Office" || it == "Games" }
+            assertEquals("$sort first", folders + apps, order(sort, FolderPlace.FIRST))
         }
     }
 
@@ -140,7 +144,14 @@ class DrawerOrderTest {
                 val sorted =
                     when (place) {
                         FolderPlace.FIRST -> {
-                            assertEquals(case, folders.map { it.first }, out.take(folders.size))
+                            val first = out.take(folders.size)
+                            if (sort == DrawerSort.MANUAL) assertEquals(case, folders.map { it.first }, first)
+                            else {
+                                assertEquals(case, folders.map { it.first }.toSet(), first.toSet())
+                                first.zipWithNext().forEach { (x, y) ->
+                                    assertTrue(case, cmp.compare(keyOf.getValue(x), keyOf.getValue(y)) <= 0)
+                                }
+                            }
                             out.drop(folders.size)
                         }
                         FolderPlace.WITH_APPS -> out

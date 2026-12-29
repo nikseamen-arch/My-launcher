@@ -1588,7 +1588,14 @@ class MainActivity : VulcanActivity() {
             addView(drag.dropBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
             setOnApplyWindowInsetsListener { r, ins ->
                 val s = r.systemInsets(ins, statusHidden = barHidden)
-                val behind = looks.on("dockBehindNav") && looks.dockOn && !floatingDock && !landscape && solid.isEmpty()
+                // A search bar at the very bottom stays clear of the navigation bar.
+                val behind =
+                    looks.on("dockBehindNav") &&
+                        looks.dockOn &&
+                        looks.str("searchBar") != "bottom" &&
+                        !floatingDock &&
+                        !landscape &&
+                        solid.isEmpty()
                 // The keyboard (renaming a folder) mustn't squash home: only the drawer and the folder card move for
                 // it.
                 content.setPadding(s.left, s.top, s.right, if (behind) 0 else s.bars)

@@ -917,6 +917,10 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
                 showPage(page, focus = getString(name))
             }
     }
+    /** What [c] can be set to, by name; "on" and "off" would find every switch. */
+    fun options(c: Choice) =
+        if (c.values.size == 2 && "on" in c.values && "off" in c.values) ""
+        else c.names.filter { it != 0 }.joinToString(" ") { getString(it) }
     // Rows that hold several settings, by the name on the row.
     val glass = chosenGlass() != null
     val rowOf = HashMap<String, String>() // setting to its row's name
@@ -929,7 +933,10 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
         val title = getString(name)
         if ('+' in token) token.split('+').forEach { rowOf[it] = title } else fixedRows += token
         val own = if ("glassTheme" in token) getString(R.string.glass_own_title) else ""
-        addEntry(title, groupTitle(group), own) { showPage(group, focus = token) }
+        // A setting with no entry of its own below, as the row bears its name, is found by its options here.
+        val choices =
+            members.filter { '+' !in token || getString(it.title) == title }.joinToString(" ") { options(it) }
+        addEntry(title, groupTitle(group), "$own $choices") { showPage(group, focus = token) }
     }
     // The settings themselves, also those inside such a row.
     val iconPack = Choice(LOOK, "iconPack", R.string.set_iconPack, "", listOf(""))
@@ -944,7 +951,7 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
         val row = rowOf[c.key]
         if (row == title) continue
         val info = if (c.info != 0) getString(c.info) else ""
-        addEntry(title, listOfNotNull(groupTitle(c.group), row).joinToString(" · "), info) {
+        addEntry(title, listOfNotNull(groupTitle(c.group), row).joinToString(" · "), "$info ${options(c)}") {
             showPage(c.group, focus = c.key)
         }
     }
