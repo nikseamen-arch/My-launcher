@@ -1050,9 +1050,12 @@ fun SettingsActivity.homeIndicatorRow(): View {
                     // Indicator strip
                     if (selectedStyle != "none") {
                         val own = ownColor()
+                        // Roughly as wide as the widest style draws it.
+                        val span = (24 * pageCount) * dp
+                        val shift = dev.vulcanlauncher.home.indicatorShift(w, span, looks.str("indicatorAlign"), dp)
                         drawIndicatorStrip(
                             canvas,
-                            w / 2f,
+                            w / 2f + shift,
                             48 * dp,
                             selectedStyle,
                             pos,
@@ -1157,9 +1160,39 @@ fun SettingsActivity.homeIndicatorRow(): View {
             )
         }
         colorRow()
+        val alignChoice = choiceOf("indicatorAlign")!!
+        // Left to right, as they stand on the screen.
+        val places = listOf("left", "center", "right")
+        val alignHolder = FrameLayout(this)
+        fun alignRow() {
+            alignHolder.removeAllViews()
+            alignHolder.addView(
+                segmentedRow(
+                    getString(alignChoice.title),
+                    places.map { choiceName(alignChoice, alignChoice.values.indexOf(it)) },
+                    places.indexOf(looks[alignChoice]).coerceAtLeast(0),
+                ) { i ->
+                    applyChoice(alignChoice, places[i])
+                    stageCanvas.invalidate()
+                    alignRow()
+                    changed()
+                },
+            )
+        }
+        alignRow()
+        val hideChoice = choiceOf("indicatorAutoHide")!!
+        val hideRow =
+            sheetToggle(
+                getString(hideChoice.title),
+                getString(R.string.set_indicatorAutoHide_info),
+                looks.on("indicatorAutoHide"),
+            ) {
+                applyChoice(hideChoice, if (it) "on" else "off")
+                changed()
+            }
         compositeSheet(
             R.string.set_indicator,
-            sheetBody(stage, radioHolder, sheetPanel(listOf(colorHolder))),
+            sheetBody(stage, radioHolder, sheetPanel(listOf(colorHolder, alignHolder, hideRow))),
             staged = false,
         )
     }

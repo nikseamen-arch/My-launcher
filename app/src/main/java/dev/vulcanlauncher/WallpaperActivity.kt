@@ -17,6 +17,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import dev.vulcanlauncher.home.HandOff
@@ -34,6 +35,7 @@ import dev.vulcanlauncher.settings.MAX_SATURATION
 import dev.vulcanlauncher.settings.WallpaperSpot
 import dev.vulcanlauncher.settings.cropOf
 import dev.vulcanlauncher.settings.dockShot
+import dev.vulcanlauncher.settings.homePicture
 import dev.vulcanlauncher.settings.homeShot
 import dev.vulcanlauncher.settings.keepPicked
 import dev.vulcanlauncher.settings.keepShot
@@ -65,6 +67,9 @@ import kotlin.math.roundToInt
 
 private const val STEP = 5
 private const val ZOOM_STEPS = 100
+
+/** How tall the two screens' small pictures are, in dp. */
+private const val THUMB_DP = 84
 
 /**
  * A photo placed as the wallpaper of the screen that is open now: dragged, zoomed, set on home, the lock screen or both.
@@ -264,10 +269,12 @@ class WallpaperActivity : VulcanActivity() {
                 .apply { setMargins(pad, s.top + (8 * dp).toInt(), pad, 0) },
         )
         fillPanel()
+        readSmall()
     }
 
     private fun fillPanel() {
         panel.removeAllViews()
+        thumbs.clear()
         panel.visibility = if (panelOn || ready) View.VISIBLE else View.GONE
         panel.addView(if (ready) readyCard() else controls())
         marks.lock = onLock && !onHome
@@ -341,16 +348,26 @@ class WallpaperActivity : VulcanActivity() {
 
     private fun controls(): View =
         card().apply {
-            val screen = if (inner) R.string.wallpaper_inner else R.string.wallpaper_cover
             addView(
                 LinearLayout(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    val name = getString(if (foldable(this@WallpaperActivity)) screen else R.string.wallpaper)
-                    addView(text(name, 15f, quiet), LinearLayout.LayoutParams(0, -2, 1f))
+                    if (foldable(this@WallpaperActivity)) {
+                        addView(thumb(false))
+                        addView(
+                            thumb(true),
+                            LinearLayout.LayoutParams(-2, -2).apply { marginStart = (14 * dp).toInt() },
+                        )
+                        addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+                    } else {
+                        val name = text(getString(R.string.wallpaper), 15f, quiet)
+                        addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+                    }
                     addView(
                         text(getString(R.string.wallpaper_other), 14f, accent, medium = true).apply {
                             gravity = Gravity.CENTER
                             minHeight = (44 * dp).toInt()
+                            // On two lines beside the pictures, for a narrow cover screen.
+                            if (foldable(this@WallpaperActivity)) maxWidth = (110 * dp).toInt()
                             setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
                             background = pressable(null, 20 * dp, ink)
                             setOnClickListener { pick() }
@@ -382,6 +399,72 @@ class WallpaperActivity : VulcanActivity() {
                 below(8),
             )
         }
+
+    /** What each screen's home shows, small; null: not known. Read once per [build]. */
+    private val small = HashMap<Boolean, Bitmap?>()
+
+    /** Reads [small] off the main thread and shows it where the panel already stands. */
+    private fun readSmall() {
+        if (!foldable(this)) return
+        Thread {
+                val read =
+                    listOf(false, true).associateWith { screen ->
+                        runCatching {
+                                homePicture(screen)?.path?.let { path ->
+                                    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                    BitmapFactory.decodeFile(path, size)
+                                    val sample = maxOf(1, (size.outHeight / (THUMB_DP * dp)).toInt())
+                                    BitmapFactory.decodeFile(
+                                        path,
+                                        BitmapFactory.Options().apply { inSampleSize = sample },
+                                    )
+                                }
+                            }
+                            .getOrNull()
+                    }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    small.putAll(read)
+                    for ((screen, view) in thumbs) view.setImageBitmap(small[screen])
+                }
+            }
+            .start()
+    }
+
+    private val thumbs = HashMap<Boolean, ImageView>()
+
+    /**
+     * The wallpaper of the cover or the [screen] = inner one, only to look at: Android sets one on the open screen
+     * alone, so a tap on the other's says to open it. The open screen's is outlined.
+     */
+    private fun thumb(screen: Boolean): View {
+        val here = screen == inner
+        val round = 10 * dp
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            val image =
+                ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = rounded(ink and 0xFFFFFF or 0x14000000, round)
+                    clipToOutline = true
+                    foreground =
+                        if (here) rounded(0, round, accent, 2.5f * dp)
+                        else rounded(0, round, ink and 0xFFFFFF or 0x40000000, dp)
+                    setImageBitmap(small[screen])
+                }
+            thumbs[screen] = image
+            val w = if (screen) THUMB_DP * 0.93f else THUMB_DP * 0.45f
+            addView(image, LinearLayout.LayoutParams((w * dp).toInt(), (THUMB_DP * dp).toInt()))
+            val name = if (screen) R.string.wallpaper_inner_short else R.string.wallpaper_cover_short
+            addView(text(getString(name), 12.5f, if (here) ink else quiet), below(6).apply { width = -2 })
+            contentDescription = getString(if (screen) R.string.wallpaper_inner else R.string.wallpaper_cover)
+            isSelected = here
+            setOnClickListener {
+                if (!here) toast(if (screen) R.string.wallpaper_open_inner else R.string.wallpaper_open_cover)
+            }
+        }
+    }
 
     private fun button(label: Int, chosen: Boolean, run: () -> Unit) =
         cardButton(CardButton(getString(label), run), chosen, glass, m3)

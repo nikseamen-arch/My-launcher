@@ -503,6 +503,8 @@
     <string name="shortcut_requires_home">请将 My Launcher 设为默认主屏幕应用，以添加应用快捷方式。</string>
     <string name="activity">应用界面（Activity）</string>
     <string name="add_to_home">添加到主屏幕</string>
+    <string name="move_to_drawer">移到应用菜单</string>
+    <string name="moved_to_drawer">已移到应用菜单</string>
     <string name="work_app">%1$s（工作）</string>
     <string name="jump_to_page_item">跳转至页面…</string>
     <string name="open_app_item">打开应用…</string>
@@ -1404,4 +1406,15 @@
     <string name="folder_picker_now">目前在“%1$s”中</string>
     <string name="folder_view_screens_info">外屏和内屏各有自己的网格</string>
     <string name="folder_view_about">说明</string>
+    <string name="set_indicatorAlign">对齐</string>
+    <string name="indicatorAlign_center">居中</string>
+    <string name="indicatorAlign_left">居左</string>
+    <string name="indicatorAlign_right">居右</string>
+    <string name="set_indicatorAutoHide">自动隐藏</string>
+    <string name="set_indicatorAutoHide_info">仅在页面切换时显示指示器</string>
+    <string name="move_to_home">移到主屏幕</string>
+    <string name="wallpaper_cover_short">外屏</string>
+    <string name="wallpaper_inner_short">内屏</string>
+    <string name="wallpaper_open_inner">展开手机以设置内屏壁纸</string>
+    <string name="wallpaper_open_cover">合上手机以设置外屏壁纸</string>
 </resources>

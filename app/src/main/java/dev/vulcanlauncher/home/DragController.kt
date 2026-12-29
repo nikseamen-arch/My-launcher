@@ -31,6 +31,7 @@ import dev.vulcanlauncher.model.PageLayout
 import dev.vulcanlauncher.model.MAX_PAGES
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.PageBox
+import dev.vulcanlauncher.model.alignGuides
 import dev.vulcanlauncher.model.clearedFor
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.looseSpot
@@ -66,6 +67,9 @@ fun edgeFlipDirection(x: Float, width: Int, current: Int, count: Int, infinite: 
 
 /** A page held in the overview, being dragged: onto another page they swap places, onto Remove it goes. */
 class PageMove(val index: Int)
+
+/** How near a line counts as met, in dp: the eye sees no gap. */
+private const val GUIDE_DP = 1.5f
 
 /** How long (ms) a hold waits for the finger to move before its menu opens. */
 private const val MENU_WAIT = 200L
@@ -432,8 +436,17 @@ class DragController(private val a: MainActivity) {
                     if (stack == null && merge == null && dragMoved && isLoose(cell, e.localState))
                         spotOf(cell, e.x, e.y, e.localState as Item)
                     else null
-                if (loose != null) cell.land(loose)
-                else
+                if (loose != null) {
+                    cell.land(loose)
+                    cell.guides =
+                        alignGuides(
+                            PageBox(loose.left, loose.top, loose.right, loose.bottom),
+                            (cell.cols * cell.cellW).toFloat(),
+                            (cell.rows * cell.cellH).toFloat(),
+                            others(cell, e.localState as Item),
+                            GUIDE_DP * a.dp,
+                        )
+                } else
                     cell.landing =
                         when {
                             stack != null -> Rect(stack.x, stack.y, stack.x + stack.w, stack.y + stack.h)
@@ -1047,12 +1060,16 @@ class DragController(private val a: MainActivity) {
                 (cell.cols * cell.cellW).toFloat(),
                 (cell.rows * cell.cellH).toFloat(),
                 // Icons make room for it; other widgets don't.
-                cell.widgets(ignore = a.views[moving]).map { PageBox(it.left, it.top, it.right, it.bottom) },
+                others(cell, moving),
                 PULL_DP * a.dp,
                 a.looks.on("widgetOverlap"),
             ) ?: return null
         return RectF(spot.l, spot.t, spot.r, spot.b)
     }
+
+    /** The widgets of [cell] other than [moving], as drawn. */
+    private fun others(cell: CellLayout, moving: Item) =
+        cell.widgets(ignore = a.views[moving]).map { PageBox(it.left, it.top, it.right, it.bottom) }
 
     /** [drop] of a widget that [isLoose]. */
     private fun dropLoose(cell: CellLayout, px: Float, py: Float, moving: Item): Boolean {

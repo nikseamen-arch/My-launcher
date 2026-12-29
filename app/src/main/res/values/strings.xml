@@ -609,6 +609,8 @@
     <string name="shortcut_requires_home">Set My Launcher as your default home app to add app shortcuts.</string>
     <string name="activity">Activity</string>
     <string name="add_to_home">Add to home screen</string>
+    <string name="move_to_drawer">To the app menu</string>
+    <string name="moved_to_drawer">Now in the app menu</string>
     <string name="add_apps">Apps</string>
     <plurals name="apps_added">
         <item quantity="one">Added %d app</item>
@@ -1788,4 +1790,15 @@
     <string name="folder_picker_now">now in “%1$s”</string>
     <string name="folder_view_screens_info">The cover and inner screens each have their own</string>
     <string name="folder_view_about">What this means</string>
+    <string name="set_indicatorAlign">Place</string>
+    <string name="indicatorAlign_center">Center</string>
+    <string name="indicatorAlign_left">Left</string>
+    <string name="indicatorAlign_right">Right</string>
+    <string name="set_indicatorAutoHide">Hide after swiping</string>
+    <string name="set_indicatorAutoHide_info">The dots show only while the pages move</string>
+    <string name="move_to_home">To the home screen</string>
+    <string name="wallpaper_cover_short">Cover</string>
+    <string name="wallpaper_inner_short">Inner</string>
+    <string name="wallpaper_open_inner">Unfold the phone to set up the inner screen’s wallpaper</string>
+    <string name="wallpaper_open_cover">Fold the phone to set up the cover screen’s wallpaper</string>
 </resources>

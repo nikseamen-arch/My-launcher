@@ -585,6 +585,8 @@
     <string name="shortcut_requires_home">Stel My Launcher in als uw standaard startscherm-app om app-snelkoppelingen toe te voegen.</string>
     <string name="activity">Activiteit</string>
     <string name="add_to_home">Toevoegen aan startscherm</string>
+    <string name="move_to_drawer">Naar het appmenu</string>
+    <string name="moved_to_drawer">Nu in het appmenu</string>
     <string name="add_apps">Apps</string>
     <plurals name="apps_added">
         <item quantity="one">%d app toegevoegd</item>
@@ -1445,4 +1447,15 @@
     <string name="folder_picker_now">nu in ‘%1$s’</string>
     <string name="folder_view_screens_info">Het buiten- en binnenscherm hebben elk een eigen rooster</string>
     <string name="folder_view_about">Uitleg</string>
+    <string name="set_indicatorAlign">Uitlijning</string>
+    <string name="indicatorAlign_center">Midden</string>
+    <string name="indicatorAlign_left">Links</string>
+    <string name="indicatorAlign_right">Rechts</string>
+    <string name="set_indicatorAutoHide">Automatisch verbergen</string>
+    <string name="set_indicatorAutoHide_info">Toon de indicator alleen tijdens het wisselen van pagina</string>
+    <string name="move_to_home">Naar het startscherm</string>
+    <string name="wallpaper_cover_short">Buiten</string>
+    <string name="wallpaper_inner_short">Binnen</string>
+    <string name="wallpaper_open_inner">Klap de telefoon open om de achtergrond van het binnenscherm in te stellen</string>
+    <string name="wallpaper_open_cover">Klap de telefoon dicht om de achtergrond van het buitenscherm in te stellen</string>
 </resources>

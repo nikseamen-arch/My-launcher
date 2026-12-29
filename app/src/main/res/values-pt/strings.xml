@@ -586,6 +586,8 @@
     <string name="shortcut_requires_home">Defina o My Launcher como aplicativo de início padrão para adicionar atalhos.</string>
     <string name="activity">Atividade</string>
     <string name="add_to_home">Adicionar à tela inicial</string>
+    <string name="move_to_drawer">Para o menu de apps</string>
+    <string name="moved_to_drawer">Agora no menu de apps</string>
 	<string name="add_apps">Aplicativos</string>
     <plurals name="apps_added">
         <item quantity="one">%d aplicativo adicionado</item>
@@ -1447,4 +1449,15 @@
     <string name="folder_picker_now">agora em “%1$s”</string>
     <string name="folder_view_screens_info">As telas externa e interna têm cada uma a sua</string>
     <string name="folder_view_about">Explicações</string>
+    <string name="set_indicatorAlign">Alinhamento</string>
+    <string name="indicatorAlign_center">Centro</string>
+    <string name="indicatorAlign_left">Esquerda</string>
+    <string name="indicatorAlign_right">Direita</string>
+    <string name="set_indicatorAutoHide">Ocultar automaticamente</string>
+    <string name="set_indicatorAutoHide_info">Mostrar o indicador apenas ao mudar de página</string>
+    <string name="move_to_home">Para a tela inicial</string>
+    <string name="wallpaper_cover_short">Externa</string>
+    <string name="wallpaper_inner_short">Interna</string>
+    <string name="wallpaper_open_inner">Abra o telefone para ajustar o papel de parede da tela interna</string>
+    <string name="wallpaper_open_cover">Feche o telefone para ajustar o papel de parede da tela externa</string>
 </resources>

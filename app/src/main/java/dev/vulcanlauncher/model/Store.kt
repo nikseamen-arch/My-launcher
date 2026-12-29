@@ -1046,6 +1046,15 @@ class Store(private val context: Context) {
 
     fun putObj(key: String, o: JSONObject) = edit { data.putString(key, o.toString()) }
 
+    /** The shortcuts kept in the app drawer rather than on home (#243), in the order they were added. */
+    fun drawerShortcuts(): List<Item> = drawerShortcutsFromJson(data.getString(DRAWER_SHORTCUTS, null))
+
+    fun saveDrawerShortcuts(items: List<Item>) = edit {
+        // The key goes when the last one does, so a backup of a setup without any carries nothing.
+        if (items.isEmpty()) data.remove(DRAWER_SHORTCUTS)
+        else data.putString(DRAWER_SHORTCUTS, drawerShortcutsToJson(items))
+    }
+
     /**
      * Whether backups are made by themselves, inside the launcher and in [backupFolder], every [backupEvery]. Off, the
      * kept ones stay to restore from, [backupNow] still makes one by hand, and [replace] still saves what a restore or a
@@ -1563,7 +1572,7 @@ val BACKUP_HOW_TO =
         "A folder: {\"page\":0,\"x\":0,\"y\":0,\"folder\":true,\"label\":\"Social\",\"children\":[apps, each with page, x and y set to 0]}. An action icon: {\"page\":0,\"x\":2,\"y\":0,\"action\":\"<action code>\",\"label\":\"Lock\"}.",
         "Action codes (gestures, swipe, action icons): see reference.actions, plus page:N (jump to page N, 0-based), app:<pkg>/<cls>/<user> (open an app) and url:https://... (open a website in your browser).",
         "icon (on apps, folders, action icons and in data.custom): empty for the app's own icon, \"pack:<icon pack package>:<drawable name>\" for an installed icon pack, or \"uri:<uri>\" for a photo (\"uriraw:<uri>\" draws it without the icon shape).",
-        "data.hidden: app keys (<pkg>/<cls>/<user>) left out of the drawer. data.groups: drawer tabs and folders, [{\"name\":\"Social\",\"type\":\"tab\" or \"folder\",\"apps\":[app keys],\"color\":\"#RRGGBB\" (optional, a tab's own colour),\"order\":[a tab's app keys and \"folder:<name>\" keys, as arranged by hand] (optional),\"keepInDrawer\":false (optional, show a folder's apps only inside the folder, not in the drawer list too),\"tab\":\"Games\" (optional, for a folder: which drawer tab holds it)}]. data.custom: an app's name and icon everywhere it has no home-screen override, {\"<app key>\":{\"label\":\"Mail\",\"icon\":\"\"}}. data.launches: launch counts, for sorting by most used. data.drawerOrder: app keys, and \"folder:<name>\" for the drawer's folders, in the order arranged by hand (the manual sort; a tab keeps its own in its order). data.favourites: app keys pinned above the drawer's tabs, in order. data.allTabName and data.allTabColor: the All apps tab's own name and \"#RRGGBB\" colour.",
+        "data.hidden: app keys (<pkg>/<cls>/<user>) left out of the drawer. data.groups: drawer tabs and folders, [{\"name\":\"Social\",\"type\":\"tab\" or \"folder\",\"apps\":[app keys],\"color\":\"#RRGGBB\" (optional, a tab's own colour),\"order\":[a tab's app keys and \"folder:<name>\" keys, as arranged by hand] (optional),\"keepInDrawer\":false (optional, show a folder's apps only inside the folder, not in the drawer list too),\"tab\":\"Games\" (optional, for a folder: which drawer tab holds it)}]. data.custom: an app's name and icon everywhere it has no home-screen override, {\"<app key>\":{\"label\":\"Mail\",\"icon\":\"\"}}. data.launches: launch counts, for sorting by most used. data.drawerOrder: app keys, and \"folder:<name>\" for the drawer's folders, in the order arranged by hand (the manual sort; a tab keeps its own in its order). data.drawerShortcuts: shortcuts kept in the app drawer rather than on home, as items without page, x and y: {\"shortcutId\":\"<id>\",\"pkg\":\"<package>\"} for a pinned shortcut, or {\"action\":\"url:https://...\"} for a website. data.favourites: app keys pinned above the drawer's tabs, in order. data.allTabName and data.allTabColor: the All apps tab's own name and \"#RRGGBB\" colour.",
         "Widgets can't be made from this file; add them on the phone.",
     )
 
@@ -1630,7 +1639,17 @@ private val LEGACY_CARD_DATA_KEYS = setOf("cards", "cardParams", "cardState")
 
 /** data keys whose stored string value is JSON (not plain user text like allTabName). */
 private val JSON_DATA_KEYS =
-    setOf("hidden", "favourites", "groups", "custom", "launches", "unsuggested", "drawerOrder", "nowCustom")
+    setOf(
+        "hidden",
+        "favourites",
+        "groups",
+        "custom",
+        "launches",
+        "unsuggested",
+        "drawerOrder",
+        DRAWER_SHORTCUTS,
+        "nowCustom",
+    )
 
 /** data keys read with getBoolean, which throws on text: on every start, for a hand-edited "hideWorkTab": "on". */
 val DATA_FLAGS =

@@ -428,6 +428,16 @@ val LOOKS =
             listOf("system") + COLOR_VALUES,
             listOf(R.string.indicatorColor_labels) + COLOR_NAMES,
         ),
+        Choice(
+            HOME,
+            "indicatorAlign",
+            R.string.set_indicatorAlign,
+            "center",
+            listOf("center", "left", "right"),
+            listOf(R.string.indicatorAlign_center, R.string.indicatorAlign_left, R.string.indicatorAlign_right),
+        ),
+        // On, the dots show while the pages move and fade once they stand still.
+        onOff(HOME, "indicatorAutoHide", R.string.set_indicatorAutoHide, false, R.string.set_indicatorAutoHide_info),
         onOff(HOME, "infiniteScroll", R.string.set_infiniteScroll, false),
         Choice(
             HOME,
@@ -1099,7 +1109,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     ),
                 R.string.sec_pages_scrolling to
                     listOf(
-                        "indicator+indicatorColor",
+                        "indicator+indicatorColor+indicatorAlign+indicatorAutoHide",
                         "scrollEffect",
                         "wallpaperScroll",
                         "infiniteScroll",
@@ -1225,7 +1235,7 @@ val ROW_TITLES: Map<String, Int> =
     mapOf(
         "cols+rows+subgrid+pageMargin" to R.string.sheet_grid_padding,
         "iconSize+labels+labelSize+labelColor+labelFont+labelLines+labelShadow" to R.string.sheet_icons_labels,
-        "indicator+indicatorColor" to R.string.set_indicator,
+        "indicator+indicatorColor+indicatorAlign+indicatorAutoHide" to R.string.set_indicator,
         "widgetRadius+widgetPadding+widgetOverlap" to R.string.sheet_widget_frame,
         "statusBar+darkStatusIcons+hideClock" to R.string.sec_status,
         "dockCols+dockPages+dockIconSize+dockLabels+dockPadding" to R.string.sheet_dock_icons,

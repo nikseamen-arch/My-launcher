@@ -31,6 +31,8 @@
     <string name="activity">Aktivität</string>
     <string name="add_to_group">Zur Gruppe hinzufügen</string>
     <string name="add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="move_to_drawer">Ins App-Menü</string>
+    <string name="moved_to_drawer">Jetzt im App-Menü</string>
     <string name="added_to_home">Zum Startbildschirm hinzugefügt</string>
     <string name="app_info">App-Info</string>
     <string name="app_not_installed">"App ist nicht installiert"</string>
@@ -1439,4 +1441,15 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="folder_picker_now">jetzt in „%1$s“</string>
     <string name="folder_view_screens_info">Außen- und Innenbildschirm haben je ein eigenes</string>
     <string name="folder_view_about">Erklärungen</string>
+    <string name="set_indicatorAlign">Ausrichtung</string>
+    <string name="indicatorAlign_center">Mitte</string>
+    <string name="indicatorAlign_left">Links</string>
+    <string name="indicatorAlign_right">Rechts</string>
+    <string name="set_indicatorAutoHide">Automatisch ausblenden</string>
+    <string name="set_indicatorAutoHide_info">Die Seitenanzeige nur beim Wischen zwischen Seiten zeigen</string>
+    <string name="move_to_home">Auf den Startbildschirm</string>
+    <string name="wallpaper_cover_short">Außen</string>
+    <string name="wallpaper_inner_short">Innen</string>
+    <string name="wallpaper_open_inner">Klappe das Telefon auf, um das Hintergrundbild des Innenbildschirms einzurichten</string>
+    <string name="wallpaper_open_cover">Klappe das Telefon zu, um das Hintergrundbild des Außenbildschirms einzurichten</string>
 </resources>

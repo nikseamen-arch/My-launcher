@@ -584,6 +584,8 @@
     <string name="no_app_shortcuts">Aplikacja %1$s nie ma skrótów</string>
     <string name="activity">Aktywność</string>
     <string name="add_to_home">Dodaj do ekranu głównego</string>
+    <string name="move_to_drawer">Do menu aplikacji</string>
+    <string name="moved_to_drawer">Teraz w menu aplikacji</string>
         <string name="add_apps">Aplikacje</string>
     <plurals name="apps_added">
         <item quantity="one">Dodano %d aplikację</item>
@@ -1531,4 +1533,15 @@
     <string name="folder_picker_now">teraz w folderze „%1$s”</string>
     <string name="folder_view_screens_info">Ekran zewnętrzny i wewnętrzny mają osobne siatki</string>
     <string name="folder_view_about">Objaśnienia</string>
+    <string name="set_indicatorAlign">Wyrównanie</string>
+    <string name="indicatorAlign_center">Środek</string>
+    <string name="indicatorAlign_left">Lewo</string>
+    <string name="indicatorAlign_right">Prawo</string>
+    <string name="set_indicatorAutoHide">Automatyczne ukrywanie</string>
+    <string name="set_indicatorAutoHide_info">Pokazuj wskaźnik tylko podczas przewijania stron</string>
+    <string name="move_to_home">Na ekran główny</string>
+    <string name="wallpaper_cover_short">Zewnętrzny</string>
+    <string name="wallpaper_inner_short">Wewnętrzny</string>
+    <string name="wallpaper_open_inner">Rozłóż telefon, aby ustawić tapetę ekranu wewnętrznego</string>
+    <string name="wallpaper_open_cover">Złóż telefon, aby ustawić tapetę ekranu zewnętrznego</string>
 </resources>

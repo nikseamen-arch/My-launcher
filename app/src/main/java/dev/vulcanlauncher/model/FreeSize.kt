@@ -75,6 +75,24 @@ fun looseSpot(at: PageBox, width: Float, height: Float, others: List<PageBox>, p
         .minByOrNull { (it.l - at.l) * (it.l - at.l) + (it.t - at.t) * (it.t - at.t) }
 }
 
+/** A line that shows how a moved widget stands: down the page at x = [at] px or, not [upright], across it at y. */
+data class Guide(val upright: Boolean, val at: Float, val middle: Boolean)
+
+/**
+ * The lines a widget at [box] meets, within [near] px, on a [width]×[height] page: its edges with the [others]' edges,
+ * and its middle with the page's. They only show; nothing is moved to them.
+ */
+fun alignGuides(box: PageBox, width: Float, height: Float, others: List<PageBox>, near: Float): List<Guide> {
+    fun along(from: Float, to: Float, page: Float, upright: Boolean, edges: List<Float>): List<Guide> {
+        fun met(v: Float) = edges.filter { Math.abs(it - v) <= near }.minByOrNull { Math.abs(it - v) }
+        val sides = listOfNotNull(met(from), met(to)).distinct().map { Guide(upright, it, middle = false) }
+        val centred = Math.abs((from + to - page) / 2) <= near
+        return if (centred) sides + Guide(upright, page / 2, middle = true) else sides
+    }
+    return along(box.l, box.r, width, true, others.flatMap { listOf(it.l, it.r) }) +
+        along(box.t, box.b, height, false, others.flatMap { listOf(it.t, it.b) })
+}
+
 /**
  * [items] with the icons [widget] covers moved to the nearest free cells of its page, in [step]s; null when they don't
  * all fit.

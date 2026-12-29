@@ -1,5 +1,6 @@
 package dev.vulcanlauncher.home
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -7,6 +8,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.ui.blend
 
 internal data class IndicatorSpacing(val lineSeg: Float, val dotStep: Float, val pillGap: Float)
@@ -20,6 +22,19 @@ internal fun indicatorSpacing(width: Float, count: Int, d: Float): IndicatorSpac
     val baseTotal = 6 * d * n + 12 * d
     val pillGap = if (avail > 0f) ((avail - baseTotal) / (n - 1)).coerceIn(0f, 6 * d) else 6 * d
     return IndicatorSpacing(lineSeg, dotStep, pillGap)
+}
+
+/**
+ * How far the row of marks, [span] px wide and drawn in the middle of [width], moves to stand at its [align]: "left",
+ * "right" or anything else for the middle. 16 dp stay free at the edge.
+ */
+internal fun indicatorShift(width: Float, span: Float, align: String, d: Float): Float {
+    val room = ((width - span) / 2f - 16 * d).coerceAtLeast(0f)
+    return when (align) {
+        "left" -> -room
+        "right" -> room
+        else -> 0f
+    }
 }
 
 /** How far from a page's mark a tap still counts, in dp: half of a 44 dp touch target. */
@@ -40,6 +55,7 @@ class Indicator(
     private val signal: Int = color,
     private val shadow: Boolean = true,
     private val collapseWhenSingle: Boolean = true,
+    private val align: String = "center",
 ) : View(context) {
     /** Temporarily hides and collapses the indicator (e.g. while drawer search replaces the pager). */
     var suppressed = false
@@ -78,6 +94,27 @@ class Indicator(
             invalidate()
         }
 
+    /** How much of it shows, 0 to 1 ([IndicatorHide]); the strip keeps its place and its taps. */
+    var shown = 1f
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    /** How far the marks stand from the middle ([align]). */
+    private fun shift(spacing: IndicatorSpacing): Float {
+        if (align == "center") return 0f
+        val span =
+            when (style) {
+                "line" -> spacing.lineSeg * count
+                "plain",
+                "signal" -> spacing.dotStep * (count - 1) + 6 * d
+                else -> 6 * d * count + 12 * d + spacing.pillGap * (count - 1)
+            }
+        return indicatorShift(width.toFloat(), span, align, d)
+    }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val d = context.resources.displayMetrics.density
     private val rect = RectF()
@@ -85,7 +122,12 @@ class Indicator(
     /** Where each page's mark is centred, as [onDraw] lays them out. */
     private fun centers(): FloatArray {
         val spacing = indicatorSpacing(width.toFloat(), count, d)
-        return when (style) {
+        val shift = shift(spacing)
+        return middleCenters(spacing).also { for (i in it.indices) it[i] += shift }
+    }
+
+    private fun middleCenters(spacing: IndicatorSpacing): FloatArray =
+        when (style) {
             "line" -> {
                 val left = (width - spacing.lineSeg * count) / 2f
                 FloatArray(count) { left + spacing.lineSeg * (it + 0.5f) }
@@ -107,15 +149,23 @@ class Indicator(
                 }
             }
         }
-    }
 
     /** The page whose mark is nearest to [x] in this view, or -1 off the row of marks or with fewer than 2 pages. */
     fun pageAt(x: Float): Int = if (count < 2 || width <= 0) -1 else nearestMark(x, centers(), MARK_REACH_DP * d)
 
     override fun onDraw(canvas: Canvas) {
-        if (count < 2) return
-        val cy = height / 2f
+        if (count < 2 || shown <= 0f) return
         val spacing = indicatorSpacing(width.toFloat(), count, d)
+        val save =
+            if (shown >= 1f) canvas.save()
+            else canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (shown * 255).toInt())
+        canvas.translate(shift(spacing), 0f)
+        drawMarks(canvas, spacing)
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawMarks(canvas: Canvas, spacing: IndicatorSpacing) {
+        val cy = height / 2f
         if (style == "line") {
             val seg = spacing.lineSeg
             val left = (width - seg * count) / 2
@@ -164,6 +214,51 @@ class Indicator(
             )
             x += widths[i] + gap
         }
+    }
+}
+
+/** How long (ms) the page dots stay once the pages stand still. */
+private const val MARKS_STAY = 900L
+
+/** "Hide after swiping": home's page dots show while the pages move and fade away soon after. */
+internal class IndicatorHide(private val a: MainActivity, private val marks: Indicator) {
+    private var at = Float.NaN
+    private var timer: Runnable? = null
+    private var anim: ValueAnimator? = null
+
+    init {
+        marks.shown = 0f
+    }
+
+    /** The pages are at [position]. */
+    fun moved(position: Float) {
+        // Home's first layout only puts them there.
+        val first = at.isNaN()
+        if (at == position) return
+        at = position
+        if (first) return
+        fade(1f, 120)
+        linger()
+    }
+
+    private fun linger() {
+        a.cancelLater(timer)
+        // Held between two pages by a finger: they stay.
+        timer = a.later(MARKS_STAY) { if (at % 1f == 0f) fade(0f, 300) else linger() }
+    }
+
+    private var target = 0f
+
+    private fun fade(to: Float, millis: Long) {
+        if (target == to) return
+        target = to
+        anim?.cancel()
+        anim =
+            ValueAnimator.ofFloat(marks.shown, to).apply {
+                duration = millis
+                addUpdateListener { marks.shown = it.animatedValue as Float }
+                start()
+            }
     }
 }
 

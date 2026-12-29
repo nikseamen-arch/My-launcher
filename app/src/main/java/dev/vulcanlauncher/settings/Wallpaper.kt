@@ -102,6 +102,17 @@ fun shownPhoto(here: Int?, there: Int?, now: Int, apart: Boolean): Shown =
         else -> Shown.THERE
     }
 
+/**
+ * Home's picture on the cover or the [inner] screen as last set from here, to show it small. Null when there is none,
+ * or when the number Android gives fits neither screen's: another app has set one since, and which screen's is not known.
+ */
+fun Context.homePicture(inner: Boolean): File? {
+    val spot = WallpaperSpot.of(false, inner)
+    val now = WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+    val known = listOf(false, true).any { wallpaperPrefs().getInt("id.${WallpaperSpot.of(false, it).key}", -1) == now }
+    return shownOn(spot).takeIf { known && it.exists() }
+}
+
 /** The picture home shows, as set from here ([ownWallpaper]). */
 fun Context.wallpaperSource(): File = shownSpot()?.let(::shownOn) ?: oldPicture()
 

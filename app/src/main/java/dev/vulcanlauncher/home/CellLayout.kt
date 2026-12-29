@@ -12,6 +12,7 @@ import android.view.animation.DecelerateInterpolator
 import dev.vulcanlauncher.model.FINE
 import dev.vulcanlauncher.model.Fine
 import dev.vulcanlauncher.model.Free
+import dev.vulcanlauncher.model.Guide
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.clash
 import dev.vulcanlauncher.model.dockIndex
@@ -280,9 +281,42 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         }
     }
 
+    /** The lines a widget being moved meets ([dev.vulcanlauncher.model.alignGuides]); they go with its outline. */
+    var guides: List<Guide> = emptyList()
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    private val guidePaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+        }
+
+    /** Dashed, over a faint dark line that keeps them visible on a light wallpaper. */
+    private fun drawGuides(canvas: Canvas, d: Float) {
+        for (g in guides) {
+            val (x1, y1) = if (g.upright) g.at to 0f else 0f to g.at
+            val (x2, y2) = if (g.upright) g.at to height.toFloat() else width.toFloat() to g.at
+            guidePaint.pathEffect = null
+            guidePaint.strokeWidth = 3 * d
+            guidePaint.color = 0x40000000
+            canvas.drawLine(x1, y1, x2, y2, guidePaint)
+            guidePaint.pathEffect = dashes
+            guidePaint.strokeWidth = 1.5f * d
+            guidePaint.color = (if (g.middle) 0xFF7FC4FF else 0xFFFFCF5C).toInt()
+            canvas.drawLine(x1, y1, x2, y2, guidePaint)
+        }
+    }
+
+    private val dashes =
+        resources.displayMetrics.density.let { android.graphics.DashPathEffect(floatArrayOf(6 * it, 4 * it), 0f) }
+
     /** The outline shown now fades out. */
     private fun leave() {
         following = null
+        guides = emptyList()
         outlines.lastOrNull()?.fade(0f)
     }
 
@@ -346,6 +380,7 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         }
         if (ringR > 0) canvas.drawCircle(ringX, ringY, ringR, ringPaint)
         super.dispatchDraw(canvas)
+        if (guides.isNotEmpty()) drawGuides(canvas, d)
     }
 
     val cellW

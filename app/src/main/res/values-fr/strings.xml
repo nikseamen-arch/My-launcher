@@ -585,6 +585,8 @@
     <string name="shortcut_requires_home">Définissez My Launcher comme appli d’accueil par défaut pour ajouter des raccourcis d’appli.</string>
     <string name="activity">Activité</string>
     <string name="add_to_home">Ajouter à l’écran d’accueil</string>
+    <string name="move_to_drawer">Vers le menu des applis</string>
+    <string name="moved_to_drawer">Maintenant dans le menu des applis</string>
     <string name="add_apps">Applis</string>
     <plurals name="apps_added">
         <item quantity="one">%d appli ajoutée</item>
@@ -1439,4 +1441,15 @@
     <string name="folder_picker_now">actuellement dans « %1$s »</string>
     <string name="folder_view_screens_info">Chaque écran, externe et interne, a la sienne</string>
     <string name="folder_view_about">Explications</string>
+    <string name="set_indicatorAlign">Alignement</string>
+    <string name="indicatorAlign_center">Centre</string>
+    <string name="indicatorAlign_left">Gauche</string>
+    <string name="indicatorAlign_right">Droite</string>
+    <string name="set_indicatorAutoHide">Masquer automatiquement</string>
+    <string name="set_indicatorAutoHide_info">N’afficher l’indicateur que pendant le changement de page</string>
+    <string name="move_to_home">Vers l’écran d’accueil</string>
+    <string name="wallpaper_cover_short">Externe</string>
+    <string name="wallpaper_inner_short">Interne</string>
+    <string name="wallpaper_open_inner">Dépliez le téléphone pour régler le fond d’écran interne</string>
+    <string name="wallpaper_open_cover">Repliez le téléphone pour régler le fond d’écran externe</string>
 </resources>

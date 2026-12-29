@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.13 (56)
+
+Not checked on a device.
+
+- Page dots: at the left, in the middle or at the right, and "Hide after swiping", which shows them only while the pages move. As before until changed. A tap where they stand still turns pages.
+- A widget being moved shows dashed lines where its edge meets a neighbour's (yellow) and where it is in the middle of the page (blue). They only show; the light catching at edges is as it was.
+- Wallpaper on a foldable: small pictures of both screens' wallpapers, the open screen's outlined. The other is only to look at: a tap says to fold or unfold the phone.
+- App menu: a shortcut or a website can leave home for the app menu ("To the app menu" in its long-press menu). It stands with the apps, is found by the search and in a backup, and can go back home (from Vulcan's code, #243).
+
 ## 0.37.3.12 (55)
 
 Not checked on a device.

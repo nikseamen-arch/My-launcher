@@ -34,6 +34,7 @@ import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.LEGACY_INTENT
 import dev.vulcanlauncher.model.Outcome
+import dev.vulcanlauncher.model.isDrawerShortcut
 import dev.vulcanlauncher.model.labelOrder
 import dev.vulcanlauncher.model.name
 import dev.vulcanlauncher.model.popupItemsOf
@@ -164,6 +165,10 @@ class HomeMenus(private val a: MainActivity) {
             item != null -> {
                 val locked = a.locked
                 if (!locked && !item.isBlock) tile("edit", a.getString(R.string.edit)) { a.editItem(item) }
+                // A shortcut or link can leave home for the app drawer, where the drawer's own menu brings it back
+                // (#243).
+                if (!locked && isDrawerShortcut(item) && item in a.items)
+                    tile("apps", a.getString(R.string.move_to_drawer)) { a.moveToDrawer(item) }
                 if (!locked && item.folder)
                     a.folderActions(item).forEach { (sym, title, click) -> tile(sym, title, click) }
                 // Held by touch, a widget already shows its handles; TalkBack gets the list of sizes.

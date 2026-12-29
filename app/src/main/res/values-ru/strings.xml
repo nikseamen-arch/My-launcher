@@ -32,6 +32,8 @@
     <string name="activity">Активность</string>
     <string name="add_to_group">Добавить в группу</string>
     <string name="add_to_home">Добавить на главный экран</string>
+    <string name="move_to_drawer">В меню приложений</string>
+    <string name="moved_to_drawer">Теперь в меню приложений</string>
     <string name="added_to_home">Добавлено на главный экран</string>
     <string name="app_info">О приложении</string>
     <string name="app_not_installed">"Приложение не установлено"</string>
@@ -1845,4 +1847,15 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="folder_picker_now">сейчас в папке «%1$s»</string>
     <string name="folder_view_screens_info">У внешнего и внутреннего экрана своя</string>
     <string name="folder_view_about">Пояснения</string>
+    <string name="set_indicatorAlign">Место</string>
+    <string name="indicatorAlign_center">По центру</string>
+    <string name="indicatorAlign_left">Слева</string>
+    <string name="indicatorAlign_right">Справа</string>
+    <string name="set_indicatorAutoHide">Скрывать после листания</string>
+    <string name="set_indicatorAutoHide_info">Точки видны, только пока страницы движутся</string>
+    <string name="move_to_home">На рабочий стол</string>
+    <string name="wallpaper_cover_short">Внешний</string>
+    <string name="wallpaper_inner_short">Внутренний</string>
+    <string name="wallpaper_open_inner">Раскройте телефон, чтобы настроить обои внутреннего экрана</string>
+    <string name="wallpaper_open_cover">Сложите телефон, чтобы настроить обои внешнего экрана</string>
 </resources>
