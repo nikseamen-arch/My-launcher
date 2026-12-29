@@ -1,11 +1,13 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.13
+### Что нового в 0.37.3.14
 
 - Точки страниц: слева, по центру или справа, можно скрывать после листания.
 - При переносе виджета видны линии выравнивания.
 - Обои: миниатюры внешнего и внутреннего экрана Fold.
 - Ярлыки сайтов и контактов можно перенести со стола в меню приложений, они находятся поиском.
+- Крупный шрифт: подписи страниц и режимы ночной темы не обрезаются, шаги первого запуска прокручиваются.
+- Тёмная тема без стекла: выбранная кнопка лучше видна.
 
 ### Установка
 
@@ -15,4 +17,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.13: page dots can move and hide, alignment lines for widgets, both screens' wallpapers at a glance, shortcuts and websites in the app menu. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.14: page dots can move and hide, alignment lines for widgets, both screens' wallpapers at a glance, shortcuts and websites in the app menu. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

@@ -70,7 +70,7 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
         if (row.childCount == 0) grid.addView(row, LinearLayout.LayoutParams(-2, -2)) // centred by the grid's gravity
         row.addView(
             v,
-            LinearLayout.LayoutParams(w, h + (24 * dp).toInt()).apply {
+            LinearLayout.LayoutParams(w, -2).apply {
                 setMargins((6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
             },
         )
@@ -84,6 +84,7 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
     val remove =
         text(getString(R.string.page_remove), 14f, medium = true).apply {
             gravity = Gravity.CENTER
+            minHeight = (48 * dp).toInt()
             val p = (16 * dp).toInt()
             setPadding(p, 0, p, 0)
             compoundDrawablePadding = p / 2
@@ -174,7 +175,8 @@ fun MainActivity.showOverview(enter: Boolean = true, pop: Int = -1) {
                         )
                         .apply {
                             gravity = Gravity.CENTER
-                            setPadding((8 * dp).toInt(), (6 * dp).toInt(), (8 * dp).toInt(), 0)
+                            minHeight = (48 * dp).toInt()
+                            setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
                             compoundDrawablePadding = (4 * dp).toInt()
                             setCompoundDrawablesRelative(
                                 symbol("home", if (i == default) 0xFFFFFFFF.toInt() else 0x80FFFFFF.toInt(), 14f)

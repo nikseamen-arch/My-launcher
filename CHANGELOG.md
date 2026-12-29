@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.14 (57)
+
+Not checked on a device. From Vulcan's code (30ecc5ba, 5278d2e9).
+
+- Pages: a page's name is no longer cut off at a large font, and is 48 dp tall to tap.
+- First run: every step scrolls, and on a low screen the sun, titles and gaps shrink so the buttons fit.
+- Dark theme without glass: a chosen button stands out from the card under it; error text in the light theme is a little darker.
+- Night mode: at a large font or on a narrow screen its five cards stand in two rows, so words don't split.
+
 ## 0.37.3.13 (56)
 
 Not checked on a device.

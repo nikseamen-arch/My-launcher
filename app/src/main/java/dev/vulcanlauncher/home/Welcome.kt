@@ -364,8 +364,21 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         if (height == 0) return
         val hello = steps[at] == "hello"
         val review = steps[at] == "review" || steps[at] == "widgets"
-        val target = topInset + (height * if (hello) 0.47f else if (review) 0.1f else 0.25f).roundToInt()
-        val scale = if (hello) 1f else if (review) 0.26f else 0.4f
+        // A low screen: the sun leaves its room to the words and buttons.
+        val compact = height <= px(640f)
+        val frac =
+            when {
+                hello -> if (compact) 0.24f else 0.47f
+                review -> 0.1f
+                else -> if (compact) 0.14f else 0.25f
+            }
+        val target = topInset + (height * frac).roundToInt()
+        val scale =
+            when {
+                hello -> if (compact) 0.55f else 1f
+                review -> 0.26f
+                else -> if (compact) 0.3f else 0.4f
+            }
         areaAnim?.cancel()
         fun set(v: Int) {
             area = v
@@ -411,32 +424,60 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            val compact = resources.displayMetrics.heightPixels <= px(640f)
             val slots = a.items.count { it.isWidgetSlot }
-            addView(title(a.resources.getQuantityString(R.plurals.widgets_title, slots, slots), 30f))
             addView(
-                LayoutPreview(
-                    a,
-                    ImportedLayout(a.items.filter { it.page == 0 || it.page == -1 }, a.sub == 2, 0),
-                    a.looks.int("cols"),
-                    a.looks.int("rows"),
-                    a.looks.int("dockCols"),
-                ),
-                LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(20f) },
-            )
-            addView(
-                body(a.getString(R.string.widgets_body)).apply { textSize = 15f },
-                LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(18f) },
-            )
-            addView(alwaysAllow(), LinearLayout.LayoutParams(-2, px(40f)).apply { topMargin = px(14f) })
-            addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
-            addView(
-                primary(R.string.widgets_continue) {
-                    if (!a.store.data.getBoolean(RESTORING_WIDGETS, false)) finish()
-                    else a.widgetFlow.restoreNextWidget()
+                ScrollView(a).apply {
+                    isFillViewport = true
+                    isVerticalScrollBarEnabled = false
+                    isVerticalFadingEdgeEnabled = true
+                    setFadingEdgeLength(px(28f))
+                    addView(
+                        LinearLayout(a).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            addView(
+                                title(
+                                    a.resources.getQuantityString(R.plurals.widgets_title, slots, slots),
+                                    if (compact) 24f else 30f,
+                                ),
+                            )
+                            addView(
+                                LayoutPreview(
+                                    a,
+                                    ImportedLayout(a.items.filter { it.page == 0 || it.page == -1 }, a.sub == 2, 0),
+                                    a.looks.int("cols"),
+                                    a.looks.int("rows"),
+                                    a.looks.int("dockCols"),
+                                ),
+                                LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(if (compact) 10f else 20f) },
+                            )
+                            addView(
+                                body(a.getString(R.string.widgets_body)).apply { textSize = 15f },
+                                LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(if (compact) 10f else 18f) },
+                            )
+                            addView(
+                                alwaysAllow(),
+                                LinearLayout.LayoutParams(-2, px(40f)).apply {
+                                    topMargin = px(if (compact) 8f else 14f)
+                                    bottomMargin = px(if (compact) 10f else 16f)
+                                },
+                            )
+                            addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
+                            addView(
+                                primary(R.string.widgets_continue) {
+                                    if (!a.store.data.getBoolean(RESTORING_WIDGETS, false)) finish()
+                                    else a.widgetFlow.restoreNextWidget()
+                                },
+                                keyParams(),
+                            )
+                            addView(quiet(R.string.widgets_skip) { skipWidgets() }, keyParams(gap = 8f, h = 48f))
+                        },
+                        FrameLayout.LayoutParams(-1, -2),
+                    )
                 },
-                keyParams(),
+                LinearLayout.LayoutParams(-1, 0, 1f),
             )
-            addView(quiet(R.string.widgets_skip) { skipWidgets() }, keyParams(gap = 8f, h = 48f))
         }
 
     /** A picture of the box to tick in Android's prompt: a checked square and its words, in a quiet outlined pill. */
@@ -476,39 +517,70 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val hello = step == "hello"
+            val compact = resources.displayMetrics.heightPixels <= px(640f)
+            // Scroll on short screens (phone landscape, giant insets, 200% font scale) so action buttons never clip.
             addView(
-                title(
-                    if (hello) a.getString(R.string.app_name)
-                    else
-                        a.getString(
-                            if (step == "home") R.string.welcome_home_title else R.string.welcome_setup_title,
-                        ),
-                    if (hello) 56f else 32f,
-                ),
+                ScrollView(a).apply {
+                    isFillViewport = true
+                    isVerticalScrollBarEnabled = false
+                    isVerticalFadingEdgeEnabled = true
+                    setFadingEdgeLength(px(28f))
+                    addView(
+                        LinearLayout(a).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            addView(
+                                title(
+                                    if (hello) a.getString(R.string.app_name)
+                                    else
+                                        a.getString(
+                                            if (step == "home") R.string.welcome_home_title
+                                            else R.string.welcome_setup_title,
+                                        ),
+                                    if (hello) (if (compact) 40f else 56f) else (if (compact) 26f else 32f),
+                                ),
+                            )
+                            addView(
+                                body(
+                                    when (step) {
+                                        "hello" -> a.getString(R.string.welcome_tagline)
+                                        "home" -> a.getString(R.string.welcome_home_body)
+                                        else -> a.withLaunchers(R.string.welcome_setup_body)
+                                    },
+                                ),
+                                LinearLayout.LayoutParams(-2, -2).apply {
+                                    topMargin = px(if (compact) 8f else if (hello) 12f else 16f)
+                                    bottomMargin = px(if (compact) 12f else 16f)
+                                },
+                            )
+                            addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
+                            when (step) {
+                                "hello" -> addView(primary(R.string.welcome_begin) { go(at + 1) }, keyParams())
+                                "home" -> {
+                                    addView(primary(R.string.welcome_home_set) { askHomeRole() }, keyParams())
+                                    addView(
+                                        quiet(R.string.welcome_not_now) { go(at + 1) },
+                                        keyParams(gap = 8f, h = 48f),
+                                    )
+                                }
+                                else -> {
+                                    addView(primary(R.string.welcome_import) { pickBackup() }, keyParams())
+                                    addView(
+                                        secondary(R.string.welcome_restore) { pick("restore") },
+                                        keyParams(gap = if (compact) 8f else 12f),
+                                    )
+                                    addView(
+                                        quiet(R.string.welcome_fresh) { go(steps.indexOf("style")) },
+                                        keyParams(gap = 8f, h = 48f),
+                                    )
+                                }
+                            }
+                        },
+                        FrameLayout.LayoutParams(-1, -2),
+                    )
+                },
+                LinearLayout.LayoutParams(-1, 0, 1f),
             )
-            addView(
-                body(
-                    when (step) {
-                        "hello" -> a.getString(R.string.welcome_tagline)
-                        "home" -> a.getString(R.string.welcome_home_body)
-                        else -> a.withLaunchers(R.string.welcome_setup_body)
-                    },
-                ),
-                LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(if (hello) 12f else 16f) },
-            )
-            addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
-            when (step) {
-                "hello" -> addView(primary(R.string.welcome_begin) { go(at + 1) }, keyParams())
-                "home" -> {
-                    addView(primary(R.string.welcome_home_set) { askHomeRole() }, keyParams())
-                    addView(quiet(R.string.welcome_not_now) { go(at + 1) }, keyParams(gap = 8f, h = 48f))
-                }
-                else -> {
-                    addView(primary(R.string.welcome_import) { pickBackup() }, keyParams())
-                    addView(secondary(R.string.welcome_restore) { pick("restore") }, keyParams(gap = 12f))
-                    addView(quiet(R.string.welcome_fresh) { go(steps.indexOf("style")) }, keyParams(gap = 8f, h = 48f))
-                }
-            }
         }
 
     private fun buildStyle() =
@@ -587,13 +659,14 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                         addView(
                             TextView(a).apply {
                                 text = a.getString(q.names[i])
-                                textSize = 13f
+                                // Grows with the font up to 1.3 times: past that a word would split in the tile.
+                                textSize = 13f / (resources.configuration.fontScale / 1.3f).coerceAtLeast(1f)
                                 gravity = Gravity.CENTER
                                 maxLines = 2
                                 ellipsize = android.text.TextUtils.TruncateAt.END
                                 setTextColor(WARM_WHITE)
                             },
-                            LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(6f) },
+                            LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f) },
                         )
                         setOnClickListener {
                             it.tick()
