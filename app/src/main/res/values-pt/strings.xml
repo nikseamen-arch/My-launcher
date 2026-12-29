@@ -230,6 +230,7 @@
     <string name="badgeSize_medium">Médio</string>
     <string name="badgeSize_large">Grande</string>
     <string name="set_badgeColor">Cor</string>
+    <string name="set_badgeInk">Cor do número</string>
     <string name="set_nowPage">Página Now</string>
     <string name="set_nowPage_info">Desativada: a ação da página Now não faz nada</string>
     <string name="set_nowClock">Data e hora</string>

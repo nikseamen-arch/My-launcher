@@ -988,6 +988,15 @@ val LOOKS =
             listOf("match") + COLOR_VALUES,
             listOf(R.string.badgeColor_icon) + COLOR_NAMES,
         ),
+        // "auto": black or white, whichever reads better on the badge.
+        Choice(
+            BADGES,
+            "badgeInk",
+            R.string.set_badgeInk,
+            "auto",
+            listOf("auto", "white", "black"),
+            listOf(R.string.orientation_auto, R.string.color_white, R.string.color_black),
+        ),
         // "news": Premium News's feed where it's installed; "on": the cards.
         Choice(
             NOW,
@@ -1225,7 +1234,7 @@ val FOCUS_TARGET: Map<String, String> =
 
 /** Rows that fold away while their master setting is off: search lands on the master row instead. */
 val FOCUS_FALLBACK: Map<String, String> =
-    listOf("badgePos", "badgeShape", "badgeSize", "badgeColor").associateWith { "badges" }
+    listOf("badgePos", "badgeShape", "badgeSize", "badgeColor", "badgeInk").associateWith { "badges" }
 
 /**
  * What the rows of [SECTIONS] that hold several settings are called on screen, and those named otherwise than their

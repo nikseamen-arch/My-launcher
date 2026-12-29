@@ -304,7 +304,8 @@
             "badgePos",
             "badgeShape",
             "badgeSize",
-            "badgeColor"
+            "badgeColor",
+            "badgeInk"
           ],
           "title": ""
         }
@@ -3848,6 +3849,21 @@
           ],
           "description": "Drawer folders. Values: on (On), off (Off).",
           "title": "Folders first"
+        },
+        "badgeInk": {
+          "default": "auto",
+          "x-names": {
+            "auto": "Auto",
+            "white": "White",
+            "black": "Black"
+          },
+          "description": "Notification badges. Values: auto (Auto), white (White), black (Black).",
+          "title": "Number color",
+          "enum": [
+            "auto",
+            "white",
+            "black"
+          ]
         },
         "badgeSize": {
           "default": "medium",

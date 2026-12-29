@@ -229,6 +229,7 @@
     <string name="badgeSize_medium">Gemiddeld</string>
     <string name="badgeSize_large">Groot</string>
     <string name="set_badgeColor">Kleur</string>
+    <string name="set_badgeInk">Kleur van het cijfer</string>
     <string name="set_nowPage">Nu-pagina</string>
     <string name="set_nowPage_info">Uit: de actie Nu-pagina doet niets</string>
     <string name="set_nowClock">Datum en tijd</string>

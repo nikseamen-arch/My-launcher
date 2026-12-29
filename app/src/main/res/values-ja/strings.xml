@@ -230,6 +230,7 @@
     <string name="badgeSize_medium">中</string>
     <string name="badgeSize_large">大</string>
     <string name="set_badgeColor">色</string>
+    <string name="set_badgeInk">数字の色</string>
     <string name="set_nowPage">Nowページ</string>
     <string name="set_nowPage_info">オフ：Nowページのアクションは何も実行しません</string>
     <string name="set_nowClock">日付と時刻</string>

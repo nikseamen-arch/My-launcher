@@ -49,7 +49,17 @@ class BadgeStyle(
     val color: Int,
     val shape: String = "circle",
     val fromIcon: Boolean = false,
+    /** The number's colour, as [badgeInk] takes it. */
+    val ink: String = "auto",
 )
+
+/** The colour of a badge's number on [fill]: "white", "black", or whichever of them reads better there. */
+fun badgeInk(ink: String, fill: Int): Int =
+    when (ink) {
+        "white" -> 0xFFFFFFFF.toInt()
+        "black" -> 0xFF000000.toInt()
+        else -> onColor(fill)
+    }
 
 /**
  * The colour an icon reads as, from its ARGB [pixels]: the most common hue among its colourful pixels, or the average
@@ -411,7 +421,8 @@ class IconImage(context: Context, icon: Drawable, private val shadow: Boolean, v
             paint.style = Paint.Style.FILL
         }
         if (text != null) {
-            paint.color = onColor(fill) // readable on a bright badge (#82), by the same contrast rule as the rest
+            // Unless chosen, readable on a bright badge (#82), by the same contrast rule as the rest.
+            paint.color = badgeInk(badgeStyle.ink, fill)
             paint.textAlign = Paint.Align.CENTER
             paint.textSize = r * 1.2f
             paint.typeface = Typeface.DEFAULT_BOLD

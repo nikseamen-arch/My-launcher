@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.17 (60)
+
+Not checked on a device.
+
+- Notification badges: "Number color" for the number on a badge: Auto (as before, whichever of black and white reads better), White or Black.
+
 ## 0.37.3.16 (59)
 
 Not checked on a device. From Vulcan's code (30ecc5ba, f7aa9191).

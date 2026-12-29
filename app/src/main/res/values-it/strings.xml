@@ -183,6 +183,7 @@
     <string name="badgeSize_medium">Media</string>
     <string name="badgeSize_large">Grande</string>
     <string name="set_badgeColor">Colore</string>
+    <string name="set_badgeInk">Colore del numero</string>
     <string name="set_nowPage">Pagina Now</string>
     <string name="set_nowPage_info">Disattivata: l’azione Pagina Now non ha effetto</string>
     <string name="set_nowClock">Data e ora</string>

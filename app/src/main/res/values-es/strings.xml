@@ -225,6 +225,7 @@
     <string name="badgeSize_medium">Mediano</string>
     <string name="badgeSize_large">Grande</string>
     <string name="set_badgeColor">Color</string>
+    <string name="set_badgeInk">Color del número</string>
     <string name="set_nowPage">Página Ahora</string>
     <string name="set_nowPage_info">Desactivada: la acción Página Ahora no hace nada</string>
     <string name="set_nowClock">Fecha y hora</string>

@@ -311,6 +311,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="set_foldLayout_info">Свои значки, виджеты, сетка и настройки дока на внутреннем экране. Сначала это копия обычных</string>
     <string name="set_autogen">"Применять тему к значкам, которых нет в наборе"</string>
     <string name="set_badgeColor">Цвет</string>
+    <string name="set_badgeInk">Цвет цифры</string>
     <string name="set_badgePos">Положение</string>
     <string name="set_badgeSize">Размер</string>
     <string name="set_badges">Стиль значков уведомлений</string>

@@ -2411,6 +2411,7 @@ class MainActivity : VulcanActivity() {
             looks.color("badgeColor"),
             looks.str("badgeShape"),
             fromIcon = looks.str("badgeColor") == "match",
+            ink = looks.str("badgeInk"),
         )
 
     private var deferredItems: List<Item> = emptyList()

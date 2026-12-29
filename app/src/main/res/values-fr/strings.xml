@@ -229,6 +229,7 @@
     <string name="badgeSize_medium">Moyenne</string>
     <string name="badgeSize_large">Grande</string>
     <string name="set_badgeColor">Couleur</string>
+    <string name="set_badgeInk">Couleur du chiffre</string>
     <string name="set_nowPage">Page Maintenant</string>
     <string name="set_nowPage_info">Désactivée : l’action Page Maintenant ne fait rien</string>
     <string name="set_nowClock">Date et heure</string>

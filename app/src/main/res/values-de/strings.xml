@@ -308,6 +308,7 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="set_autoAdd">Neue Apps zum Startbildschirm hinzufügen</string>
     <string name="set_autogen">"Symbole themen, die nicht im Symbolpaket enthalten sind"</string>
     <string name="set_badgeColor">Farbe</string>
+    <string name="set_badgeInk">Farbe der Zahl</string>
     <string name="set_badgePos">Position</string>
     <string name="set_badgeSize">Größe</string>
     <string name="set_badges">Badge-Stil</string>

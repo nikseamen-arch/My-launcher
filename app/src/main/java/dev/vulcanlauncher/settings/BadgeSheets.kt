@@ -21,6 +21,7 @@ import dev.vulcanlauncher.BadgeService
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
 import dev.vulcanlauncher.applyChoice
+import dev.vulcanlauncher.icons.badgeInk
 import dev.vulcanlauncher.icons.badgeOutline
 import dev.vulcanlauncher.icons.outlinePath
 import dev.vulcanlauncher.model.BadgeMode
@@ -43,8 +44,8 @@ fun badgeShapeColumns(cardInnerTextPx: Float, longestWordPx: Float): Int = if (l
 /**
  * Direct single-screen Notification badges settings page (docs/SETTINGS-PATTERNS.md).
  *
- * Only 5 real settings (`badges`, `badgePos`, `badgeShape`, `badgeSize`, `badgeColor`), so everything lives directly on
- * one live screen with zero nested picker dialogs (only Color opens Vulcan's shared [pickColor] sheet).
+ * Only 6 real settings (`badges`, `badgePos`, `badgeShape`, `badgeSize`, `badgeColor`, `badgeInk`), so everything lives
+ * directly on one live screen with zero nested picker dialogs (only Color opens Vulcan's shared [pickColor] sheet).
  */
 fun SettingsActivity.badgesPage(list: LinearLayout) {
     val styleChoice = choiceOf("badges")!!
@@ -52,6 +53,7 @@ fun SettingsActivity.badgesPage(list: LinearLayout) {
     val shapeChoice = choiceOf("badgeShape")!!
     val sizeChoice = choiceOf("badgeSize")!!
     val colorChoice = choiceOf("badgeColor")!!
+    val inkChoice = choiceOf("badgeInk")!!
 
     val previewHolder = FrameLayout(this)
     val bannerHolder = FrameLayout(this)
@@ -201,7 +203,7 @@ fun SettingsActivity.badgesPage(list: LinearLayout) {
                 p.color = badgeColor
                 canvas.drawPath(path, p)
                 if (mode != BadgeMode.DOTS) {
-                    p.color = onColor(badgeColor)
+                    p.color = badgeInk(looks[inkChoice], badgeColor)
                     p.textSize = br * 1.18f
                     p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
                     p.textAlign = Paint.Align.CENTER
@@ -578,6 +580,27 @@ fun SettingsActivity.badgesPage(list: LinearLayout) {
                     renderAll()
                 }
                 .apply { tag = "badgeColor" }
+
+        // A dot has no number; a dynamic badge shows one where there's no picture.
+        if (mode != BadgeMode.DOTS)
+            rows +=
+                segmentedRow(
+                        getString(inkChoice.title),
+                        inkChoice.values.indices.map { choiceName(inkChoice, it) },
+                        inkChoice.values.indexOf(looks[inkChoice]).coerceAtLeast(0),
+                    ) { idx ->
+                        applyChoice(inkChoice, inkChoice.values[idx])
+                        renderAll()
+                    }
+                    .apply {
+                        tag = "badgeInk"
+                        setPaddingRelative(
+                            (16 * dp).roundToInt(),
+                            (7 * dp).roundToInt(),
+                            (16 * dp).roundToInt(),
+                            (8 * dp).roundToInt(),
+                        )
+                    }
 
         appearHolder.removeAllViews()
         panel(appearHolder, null, rows)

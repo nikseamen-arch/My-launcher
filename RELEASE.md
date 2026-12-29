@@ -1,7 +1,8 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.16
+### Что нового в 0.37.3.17
 
+- Значки уведомлений: можно выбрать цвет цифры, белый или чёрный.
 - Редактор цвета: крупнее кнопки «−» и «+», «Из темы» и поле кода цвета.
 - Перенос из Nova и других лаунчеров не срывается из-за повреждённых значений, эмодзи в названиях сохраняются.
 
@@ -13,4 +14,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.16: larger controls in the colour editor, safer import from other launchers. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.17: a color for the number on badges, larger controls in the colour editor, safer import from other launchers. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

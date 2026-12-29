@@ -252,6 +252,7 @@
     <string name="badgeSize_medium">Medium</string>
     <string name="badgeSize_large">Large</string>
     <string name="set_badgeColor">Color</string>
+    <string name="set_badgeInk">Number color</string>
     <string name="set_nowPage">Now page</string>
     <string name="set_nowPage_info">Off: the Now page action does nothing</string>
     <string name="set_nowClock">Date and time</string>
