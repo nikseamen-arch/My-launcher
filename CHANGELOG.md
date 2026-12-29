@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.16 (59)
+
+Not checked on a device. From Vulcan's code (30ecc5ba, f7aa9191).
+
+- Colour editor: the − and + keys, the "From theme" chip and the hex field are 48 dp tall.
+- Import from other launchers: a damaged value in a backup no longer stops it, emoji in names are kept, a Nova dock with several pages is told apart better, and apps of a removed work profile don't land in the main one.
+
 ## 0.37.3.15 (58)
 
 Tried on the owner's Fold: the settings search was seen working, nothing else reported wrong. After Vulcan 0.38.

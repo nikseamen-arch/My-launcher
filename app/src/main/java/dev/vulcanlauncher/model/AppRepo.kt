@@ -514,6 +514,8 @@ class AppRepo(
         java.io.DataInputStream(dateIconsFile.inputStream().buffered()).use { s ->
             if (s.readUTF() != android.os.Build.FINGERPRINT) return null
             val n = s.readInt()
+            // A damaged file may name any size; an entry takes at least 6 bytes.
+            if (n < 0 || n * 6L > dateIconsFile.length()) return null
             val out = HashMap<String, Int>(n)
             repeat(n) { out[s.readUTF()] = s.readInt() }
             out

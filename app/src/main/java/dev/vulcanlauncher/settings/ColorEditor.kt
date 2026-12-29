@@ -925,7 +925,7 @@ private fun VulcanActivity.colorSheet(
         fun step(sign: Int, label: Int) =
             text(if (sign < 0) "−" else "+", 22f).apply {
                 gravity = Gravity.CENTER
-                background = pressable(null, 20 * dp)
+                background = pressable(null, 24 * dp)
                 contentDescription = getString(label, getString(s.name))
                 setOnClickListener {
                     s.set((s.get() + sign).coerceIn(0, s.limit))
@@ -938,12 +938,12 @@ private fun VulcanActivity.colorSheet(
                 gravity = Gravity.CENTER_VERTICAL
                 addView(
                     step(-1, R.string.step_less),
-                    LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()),
+                    LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()),
                 )
-                addView(s.bar, LinearLayout.LayoutParams(0, (40 * dp).toInt(), 1f))
+                addView(s.bar, LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
                 addView(
                     step(1, R.string.step_more),
-                    LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()),
+                    LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()),
                 )
             },
         )
@@ -972,17 +972,17 @@ private fun VulcanActivity.colorSheet(
             orientation = LinearLayout.VERTICAL
             addView(
                 LinearLayout(context).apply {
-                    // At least 32 dp, not exactly: a large font scale would cut the text off.
+                    // At least 48 dp to tap, not exactly: a large font scale would cut the text off.
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(chip.apply { minHeight = (32 * dp).toInt() }, LinearLayout.LayoutParams(-2, -2))
+                    addView(chip.apply { minHeight = (48 * dp).toInt() }, LinearLayout.LayoutParams(-2, -2))
                     extraChip?.let {
-                        it.minHeight = (32 * dp).toInt()
+                        it.minHeight = (48 * dp).toInt()
                         addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginStart = pad / 2 })
                     }
                     // Two chips leave the hex too little room: it gets its own row.
                     if (extraChip == null)
                         addView(
-                            field.apply { minHeight = (32 * dp).toInt() },
+                            field.apply { minHeight = (48 * dp).toInt() },
                             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = pad / 2 },
                         )
                 },
@@ -990,7 +990,7 @@ private fun VulcanActivity.colorSheet(
             )
             if (extraChip != null)
                 addView(
-                    field.apply { minHeight = (32 * dp).toInt() },
+                    field.apply { minHeight = (48 * dp).toInt() },
                     LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad / 2 },
                 )
             addView(grid)
