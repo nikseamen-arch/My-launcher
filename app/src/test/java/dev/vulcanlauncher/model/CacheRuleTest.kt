@@ -38,6 +38,10 @@ class CacheRuleTest {
                 "a badge's face, by notification key and post time; dropped with the notification",
             // My Launcher's own.
             "drawer/Drawer.kt:folderTiles" to "view-local: which folder a tile shows now (weak keys)",
+            "drawer/Drawer.kt:shortcutFaces" to
+                "a drawer shortcut's icon by the model's version, night, shortcut and own icon; at most 64 kept",
+            "WallpaperActivity.kt:small" to "both screens' wallpapers, small; read again by every build",
+            "WallpaperActivity.kt:thumbs" to "view-local: the two small pictures' views; cleared by fillPanel",
             "home/NewsPage.kt:images" to "immutable input: a story's picture by its address",
             "home/Crossfade.kt:fading" to "view-local: the fade a view is in; dropped when the fade ends",
             "home/WidgetFlow.kt:sizeWaiting" to "view-local: a widget's size report still to be sent (weak keys)",
