@@ -1560,4 +1560,20 @@
     <string name="theme_icons">Zmień też ikony</string>
     <string name="theme_icons_info">Kształt i ikony jednokolorowe</string>
     <string name="action_app_shortcuts">Lista skrótów aplikacji</string>
+    <string name="tools_prev_month">Poprzedni miesiąc</string>
+    <string name="tools_next_month">Następny miesiąc</string>
+    <string name="tools_add_event">Dodaj wydarzenie</string>
+    <string name="tools_loading">Ładowanie wydarzeń…</string>
+    <string name="tools_calendar_unavailable">Kalendarz niedostępny</string>
+    <string name="tools_no_events">Brak wydarzeń</string>
+    <string name="tools_all_day">Cały dzień</string>
+    <string name="tools_event">Wydarzenie</string>
+    <string name="tools_page_settings">Ustawienia strony</string>
+    <string name="tools_calendar_size">Rozmiar kalendarza</string>
+    <string name="tools_prev_week">Poprzedni tydzień</string>
+    <string name="tools_next_week">Następny tydzień</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Średni</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Ustaw rozmiar kalendarza i widoczne karty ikoną koła zębatego na stronie. Przytrzymaj kartę, aby ją przenieść.</string>
 </resources>

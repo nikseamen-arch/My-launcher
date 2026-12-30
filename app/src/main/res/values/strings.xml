@@ -1823,4 +1823,20 @@
     <string name="theme_icons">Change the icons too</string>
     <string name="theme_icons_info">Their shape and one-colour icons</string>
     <string name="action_app_shortcuts">The app’s shortcuts, as a list</string>
+    <string name="tools_prev_month">Previous month</string>
+    <string name="tools_next_month">Next month</string>
+    <string name="tools_add_event">Add event</string>
+    <string name="tools_loading">Loading events…</string>
+    <string name="tools_calendar_unavailable">Calendar unavailable</string>
+    <string name="tools_no_events">No events</string>
+    <string name="tools_all_day">All day</string>
+    <string name="tools_event">Event</string>
+    <string name="tools_page_settings">Page settings</string>
+    <string name="tools_calendar_size">Calendar size</string>
+    <string name="tools_prev_week">Previous week</string>
+    <string name="tools_next_week">Next week</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Medium</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Use the gear on the page to set the calendar size and visible cards. Hold a card to move it.</string>
 </resources>

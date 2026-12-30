@@ -967,7 +967,7 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
         if (c.key == "foldLayout" && !foldable(this)) continue
         // Hidden on the page: the glass theme sets both, and the news page has no cards.
         if (glass && c.key in listOf("drawerAlpha", "drawerTheme")) continue
-        if (newsShown && c.key in NOW_CARD_KEYS || !newsShown && c.key in NEWS_SETTINGS) continue
+        if (c.key in NOW_CARD_KEYS || !newsShown && c.key in NEWS_SETTINGS) continue
         val title = getString(c.title)
         val row = rowOf[c.key]
         if (row == title) continue

@@ -281,9 +281,12 @@ class NowAhead(private val a: MainActivity) {
             .also { ready = null }
 }
 
-fun MainActivity.showNow(slide: Boolean = true) {
+fun MainActivity.showNow(slide: Boolean = true, toolsDay: java.time.LocalDate? = null) {
     drawerOrNull?.hide(animate = false)
-    val panel = nowAhead.take() ?: buildNow()
+    val panel = if (toolsDay == null) nowAhead.take() ?: buildNow() else {
+        nowAhead.clear()
+        buildNow(toolsDay)
+    }
     // No depth blur: home fades out behind the nearly opaque page anyway (NowPanel.progress).
     // Back slides it out the way it came.
     showOverlay(
@@ -298,11 +301,15 @@ fun MainActivity.showNow(slide: Boolean = true) {
 }
 
 @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
-private fun MainActivity.buildNow(): NowPanel {
-    if (looks.str("nowPage") == "news" && newsAvailable()) return buildNewsPage()
+private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPanel {
+    val content = toolsPageContent(looks.str("nowPage"), newsAvailable())
+    if (content == "news") return buildNewsPage()
+    val tools = if (content == "tools") toolsConfig() else null
     // The page's own palette when it has a background in Custom colors: its theme, light or dark (T2-NO-06).
     val m3 = surfacePalette("now")
     val pad = (16 * dp).toInt()
+    val initialToolsDay = toolsDay ?: java.time.LocalDate.now()
+    val panel = NowPanel(this, m3).apply { if (tools != null) this.toolsDay = initialToolsDay }
     val list =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -345,7 +352,8 @@ private fun MainActivity.buildNow(): NowPanel {
         LinearLayout(this).apply { addView(tonalButton(label, m3, onClick)) }
     fun ask(permission: String, why: String) = action(why) { requestPermissions(arrayOf(permission), REQ_PERMISSION) }
 
-    if (looks.on("nowClock"))
+    if (tools != null) addToolsHeader(panel, list, tools)
+    else if (looks.on("nowClock"))
         list.addView(
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -374,7 +382,7 @@ private fun MainActivity.buildNow(): NowPanel {
     // As Nova's "show when media is playing": a card with nothing to show stays away, so the page keeps only what's
     // live.
     fun media(): View? {
-        if (!looks.on("nowMedia")) return null
+        if (!(tools?.shows("media") ?: looks.on("nowMedia"))) return null
         val sessions = runCatching {
             getSystemService(MediaSessionManager::class.java)
                 .getActiveSessions(ComponentName(this, BadgeService::class.java))
@@ -674,7 +682,7 @@ private fun MainActivity.buildNow(): NowPanel {
     }
 
     fun contacts(): View? {
-        if (!looks.on("nowContacts")) return null
+        if (!(tools?.shows("contacts") ?: looks.on("nowContacts"))) return null
         if (!granted(Manifest.permission.READ_CONTACTS))
             return card(
                 getString(R.string.now_favourites),
@@ -737,7 +745,7 @@ private fun MainActivity.buildNow(): NowPanel {
     }
 
     fun apps(): View? {
-        if (!looks.on("nowApps")) return null
+        if (!(tools?.shows("apps") ?: looks.on("nowApps"))) return null
         val counts = launches()
         val hidden = repo.spaces.hidden
         fun shows(key: String) = repo.apps[key]?.let { repo.spaces.shows(it, Surface.SUGGEST, hidden) } == true
@@ -903,10 +911,10 @@ private fun MainActivity.buildNow(): NowPanel {
     val shown = order.mapNotNull { id ->
         when {
             id == "media" -> media()
-            id == "calendar" -> calendar()
+            id == "calendar" -> if (tools == null) calendar() else null
             id == "contacts" -> contacts()
             id == "apps" -> apps()
-            else -> cards.firstOrNull { nowCardId(it) == id }?.let(::custom)
+            else -> cards.firstOrNull { nowCardId(it) == id && (!it.isWidget || tools?.shows("widgets") != false) }?.let(::custom)
         }?.let { id to it }
     }
     shown.forEach { list.addView(it.second) }
@@ -964,8 +972,8 @@ private fun MainActivity.buildNow(): NowPanel {
         }
     }
 
-    val builtMediaKey = activeNowMediaKey()
-    return NowPanel(this, m3).apply {
+    val builtMediaKey = activeNowMediaKey(tools != null)
+    return panel.apply {
         showsCards = true
         mediaKey = builtMediaKey
         // Nearly opaque: home's icons showing through made the cards hard to read.
@@ -983,8 +991,8 @@ private fun MainActivity.buildNow(): NowPanel {
 }
 
 /** Identifies the currently active media session shown on Now, or null when none / access denied. */
-private fun MainActivity.activeNowMediaKey(): String? {
-    if (!looks.on("nowMedia")) return null
+private fun MainActivity.activeNowMediaKey(tools: Boolean = false): String? {
+    if (!(if (tools) toolsConfig().shows("media") else looks.on("nowMedia"))) return null
     val sessions =
         runCatching {
             getSystemService(MediaSessionManager::class.java)
@@ -1014,7 +1022,11 @@ internal fun mediaMoved(cards: Boolean, shown: String?, playing: String?) = card
 fun MainActivity.refreshNowMedia() {
     val panel = overlay?.view as? NowPanel ?: return
     if (panel.isClosing || !panel.showsCards) return
-    if (mediaMoved(panel.showsCards, panel.mediaKey, activeNowMediaKey())) reopenNow()
+    if (mediaMoved(panel.showsCards, panel.mediaKey, activeNowMediaKey(panel.toolsDay != null))) {
+        panel.updateWhenOpen {
+            if (overlay?.view === panel && !panel.isClosing) reopenNow()
+        }
+    }
 }
 
 /** Builds the open Now page again in place (after play/pause or a card moved), keeping it open and scrolled. */
@@ -1023,8 +1035,10 @@ fun MainActivity.reopenNow() {
     // Not the news or Wi-Fi page: a late refresh must not bring back a closed page or jump to its top.
     if (overlay?.kind != OverlayKind.NOW || open.isClosing || !open.showsCards) return
     val savedY = open.scrollView?.scrollY ?: 0
+    val toolsDay = open.toolsDay
     closeOverlay(animate = false)
-    showNow(slide = false)
+    nowAhead.clear()
+    showNow(slide = false, toolsDay = toolsDay)
     (overlay?.view as? NowPanel)?.let { panel ->
         panel.progress = 1f
         if (savedY > 0) panel.scrollView?.post { panel.scrollView?.scrollTo(0, savedY) }
@@ -1167,6 +1181,8 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
 
     /** The page of cards, with music among them; the news and Wi-Fi pages follow their own data instead. */
     internal var showsCards = false
+    internal var onToolsCalendarPermission: (() -> Unit)? = null
+    internal var toolsDay: java.time.LocalDate? = null
 
     /** The window came back to home with this page open. */
     var onFocus: (() -> Unit)? = null

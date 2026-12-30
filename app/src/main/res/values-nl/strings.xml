@@ -1474,4 +1474,20 @@
     <string name="theme_icons">Ook de pictogrammen wijzigen</string>
     <string name="theme_icons_info">De vorm en eenkleurige pictogrammen</string>
     <string name="action_app_shortcuts">Lijst met snelkoppelingen van de app</string>
+    <string name="tools_prev_month">Vorige maand</string>
+    <string name="tools_next_month">Volgende maand</string>
+    <string name="tools_add_event">Afspraak toevoegen</string>
+    <string name="tools_loading">Afspraken laden…</string>
+    <string name="tools_calendar_unavailable">Agenda niet beschikbaar</string>
+    <string name="tools_no_events">Geen afspraken</string>
+    <string name="tools_all_day">Hele dag</string>
+    <string name="tools_event">Afspraak</string>
+    <string name="tools_page_settings">Pagina-instellingen</string>
+    <string name="tools_calendar_size">Kalendergrootte</string>
+    <string name="tools_prev_week">Vorige week</string>
+    <string name="tools_next_week">Volgende week</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Medium</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Stel de kalendergrootte en zichtbare kaarten in via het tandwiel op de pagina. Houd een kaart ingedrukt om die te verplaatsen.</string>
 </resources>

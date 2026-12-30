@@ -1874,4 +1874,20 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="theme_icons">Менять и значки</string>
     <string name="theme_icons_info">Форму и одноцветные значки</string>
     <string name="action_app_shortcuts">Список действий программы</string>
+    <string name="tools_prev_month">Предыдущий месяц</string>
+    <string name="tools_next_month">Следующий месяц</string>
+    <string name="tools_add_event">Добавить событие</string>
+    <string name="tools_loading">Загрузка событий…</string>
+    <string name="tools_calendar_unavailable">Календарь недоступен</string>
+    <string name="tools_no_events">Нет событий</string>
+    <string name="tools_all_day">Весь день</string>
+    <string name="tools_event">Событие</string>
+    <string name="tools_page_settings">Настройка страницы</string>
+    <string name="tools_calendar_size">Размер календаря</string>
+    <string name="tools_prev_week">Предыдущая неделя</string>
+    <string name="tools_next_week">Следующая неделя</string>
+    <string name="tools_size_mini">Мини</string>
+    <string name="tools_size_medium">Медиум</string>
+    <string name="tools_size_maxi">Макси</string>
+    <string name="tools_page_hint">Размер календаря и видимые карточки настраиваются шестерёнкой на странице. Удерживайте карточку, чтобы переместить её.</string>
 </resources>

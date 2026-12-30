@@ -1,10 +1,10 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.25
+### Что нового в 0.37.3.26
 
-- Отмена удаления корректнее восстанавливает элементы дока на внутреннем экране Fold и виджеты с перекрытием.
-- Уточнена чувствительность перетаскивания виджетов.
-- Исправлено обновление подготовленной страницы новостей и завершение чтения импорта.
+- Боковая страница без новостей: календарь в трёх размерах, события и виджеты.
+- Настройка размера и видимых разделов через шестерёнку.
+- Новости остаются доступны при установленном Premium News.
 
 ### Установка
 
@@ -14,4 +14,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.25: improved dock and overlap undo, refined widget drag threshold, news prebuilding and import completion fixes. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.26: a customizable calendar and widget side page when news is not selected. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

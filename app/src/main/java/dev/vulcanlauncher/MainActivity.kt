@@ -2008,7 +2008,9 @@ class MainActivity : VulcanActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // The Now page asked: fill its card in place. rebuild() would close the page and reload every home widget.
         if (requestCode == REQ_PERMISSION) {
-            if (overlay?.kind == OverlayKind.NOW) reopenNow() else rebuild()
+            val tools = (overlay?.view as? NowPanel)?.onToolsCalendarPermission
+            if (tools != null && permissions.contains(android.Manifest.permission.READ_CALENDAR)) tools()
+            else if (overlay?.kind == OverlayKind.NOW) reopenNow() else rebuild()
         }
         if (requestCode == REQ_CALL) callAnswered(grantResults)
     }

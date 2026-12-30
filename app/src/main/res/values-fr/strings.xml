@@ -1468,4 +1468,20 @@
     <string name="theme_icons">Changer aussi les icônes</string>
     <string name="theme_icons_info">La forme et les icônes unicolores</string>
     <string name="action_app_shortcuts">Liste des raccourcis de l’appli</string>
+    <string name="tools_prev_month">Mois précédent</string>
+    <string name="tools_next_month">Mois suivant</string>
+    <string name="tools_add_event">Ajouter un événement</string>
+    <string name="tools_loading">Chargement des événements…</string>
+    <string name="tools_calendar_unavailable">Calendrier indisponible</string>
+    <string name="tools_no_events">Aucun événement</string>
+    <string name="tools_all_day">Toute la journée</string>
+    <string name="tools_event">Événement</string>
+    <string name="tools_page_settings">Réglages de la page</string>
+    <string name="tools_calendar_size">Taille du calendrier</string>
+    <string name="tools_prev_week">Semaine précédente</string>
+    <string name="tools_next_week">Semaine suivante</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Moyen</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Réglez la taille du calendrier et les cartes visibles avec la roue dentée de la page. Maintenez une carte pour la déplacer.</string>
 </resources>

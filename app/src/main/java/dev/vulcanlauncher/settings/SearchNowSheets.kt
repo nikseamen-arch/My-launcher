@@ -151,30 +151,11 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
         panel(list, if (i == 0) getString(R.string.sec_right_page) else null, rows)
     }
 
-    val cardRows = NOW_CARD_KEYS.flatMap { key ->
-        val c = choiceOf(key)!!
-        val summary = if (c.info != 0) getString(c.info) else null
-        listOfNotNull(
-            sheetToggle(
-                    title = getString(c.title),
-                    summary = summary,
-                    checked = looks[c] == "on",
-                    enabled = nowOn,
-                ) { on ->
-                    applyChoice(c, if (on) "on" else "off")
-                }
-                .apply { tag = c.key },
-            if (key == "nowMedia") hiddenMediaRow(nowOn) else null,
-        )
-    }
-
-    // The cards belong to the "cards" page, which the news page falls back to without Premium News.
-    val cards = nowOn && !news
-    if (!cards) return
-    panel(list, getString(R.string.sec_cards), cardRows)
-
+    // The fallback page's gear controls its calendar and card visibility.
+    if (!nowOn || news) return
+    hiddenMediaRow(true)?.let { panel(list, getString(R.string.sec_cards), listOf(it)) }
     list.addView(
-        text(getString(R.string.now_cards_info), 13f, m3.onSurfaceVariant).apply {
+        text(getString(R.string.tools_page_hint), 13f, m3.onSurfaceVariant).apply {
             setPaddingRelative(
                 (24 * dp).roundToInt(),
                 (6 * dp).roundToInt(),

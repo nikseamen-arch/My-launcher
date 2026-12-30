@@ -1475,4 +1475,20 @@
     <string name="theme_icons">Cambia anche le icone</string>
     <string name="theme_icons_info">La forma e le icone a un colore</string>
     <string name="action_app_shortcuts">Elenco delle scorciatoie dell’app</string>
+    <string name="tools_prev_month">Mese precedente</string>
+    <string name="tools_next_month">Mese successivo</string>
+    <string name="tools_add_event">Aggiungi evento</string>
+    <string name="tools_loading">Caricamento eventi…</string>
+    <string name="tools_calendar_unavailable">Calendario non disponibile</string>
+    <string name="tools_no_events">Nessun evento</string>
+    <string name="tools_all_day">Tutto il giorno</string>
+    <string name="tools_event">Evento</string>
+    <string name="tools_page_settings">Impostazioni pagina</string>
+    <string name="tools_calendar_size">Dimensione calendario</string>
+    <string name="tools_prev_week">Settimana precedente</string>
+    <string name="tools_next_week">Settimana successiva</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Medio</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Regola le dimensioni del calendario e le schede visibili con l’ingranaggio della pagina. Tieni premuta una scheda per spostarla.</string>
 </resources>

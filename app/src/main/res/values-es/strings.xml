@@ -1483,4 +1483,20 @@
     <string name="theme_icons">Cambiar también los iconos</string>
     <string name="theme_icons_info">La forma y los iconos de un color</string>
     <string name="action_app_shortcuts">Lista de accesos directos de la aplicación</string>
+    <string name="tools_prev_month">Mes anterior</string>
+    <string name="tools_next_month">Mes siguiente</string>
+    <string name="tools_add_event">Añadir evento</string>
+    <string name="tools_loading">Cargando eventos…</string>
+    <string name="tools_calendar_unavailable">Calendario no disponible</string>
+    <string name="tools_no_events">Sin eventos</string>
+    <string name="tools_all_day">Todo el día</string>
+    <string name="tools_event">Evento</string>
+    <string name="tools_page_settings">Ajustes de página</string>
+    <string name="tools_calendar_size">Tamaño del calendario</string>
+    <string name="tools_prev_week">Semana anterior</string>
+    <string name="tools_next_week">Semana siguiente</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Mediano</string>
+    <string name="tools_size_maxi">Maxi</string>
+    <string name="tools_page_hint">Configura el tamaño del calendario y las tarjetas visibles desde el engranaje de la página. Mantén pulsada una tarjeta para moverla.</string>
 </resources>

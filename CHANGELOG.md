@@ -4,6 +4,14 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.26 (69)
+
+Not checked on a device yet.
+
+- Cards / fallback side page gets the tested calendar in three sizes, local events, optional cards and widgets. Existing widget IDs and card order are kept.
+- News stays selectable with Premium News; the master Off setting still disables the page. No quick-settings tiles.
+- Calendar size and section visibility can be changed through the page's gear.
+
 ## 0.37.3.25 (68)
 
 Not checked on a device yet.
