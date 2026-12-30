@@ -753,7 +753,7 @@ class WidgetFlow(private val a: MainActivity) {
     fun createShortcut(info: ActivityInfo) {
         if (!a.launcherApps.hasShortcutHostPermission()) return a.toast(R.string.shortcut_requires_home)
         val intent = Intent(Intent.ACTION_CREATE_SHORTCUT).setComponent(ComponentName(info.packageName, info.name))
-        if (!a.handOffs.launch(a, REQ_SHORTCUT, intent)) a.toast(R.string.shortcut_unavailable)
+        if (!a.handOffs.launch(a, REQ_SHORTCUT, intent)) a.toast(R.string.shortcut_failed)
     }
 
     /** The provider an imported widget's spot asks for, if its app is installed. */

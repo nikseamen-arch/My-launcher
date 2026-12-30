@@ -550,6 +550,7 @@
     <string name="no_web_search_app">Nenhum aplicativo realiza pesquisa na web</string>
     <string name="cant_open">Não foi possível abrir %1$s</string>
     <string name="shortcut_unavailable">Atalho indisponível (defina o My Launcher como launcher padrão)</string>
+    <string name="shortcut_failed">O app não abriu este atalho. Tente adicioná-lo de novo</string>
     <string name="cant_open_activity">Não foi possível abrir esta atividade</string>
     <string name="app_not_installed">O aplicativo não está instalado</string>
     <string name="app_unavailable">%1$s não pode ser aberto agora. Pode estar desativado: veja Informações do app.</string>

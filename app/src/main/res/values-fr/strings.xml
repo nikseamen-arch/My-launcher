@@ -549,6 +549,7 @@
     <string name="no_web_search_app">Aucune appli ne gère la recherche web</string>
     <string name="cant_open">Impossible d’ouvrir %1$s</string>
     <string name="shortcut_unavailable">Raccourci indisponible (définissez My Launcher comme lanceur par défaut)</string>
+    <string name="shortcut_failed">L’application n’a pas ouvert ce raccourci. Essayez de l’ajouter à nouveau</string>
     <string name="cant_open_activity">Impossible d’ouvrir cette activité</string>
     <string name="app_not_installed">L’appli n’est pas installée</string>
     <string name="app_unavailable">%1$s ne peut pas s’ouvrir. Elle est peut-être désactivée : voir Infos sur l’appli.</string>

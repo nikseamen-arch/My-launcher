@@ -95,7 +95,7 @@ fun MainActivity.launch(a: App, v: View?) {
  * An app or shortcut opened from home or the drawer: the drawer closes behind it, and the dock follows dockAfterLaunch
  * once home is gone (HomeChrome).
  */
-private fun MainActivity.leftForApp() {
+internal fun MainActivity.leftForApp() {
     if (drawerOrNull?.visible == true) drawerOrNull?.hide()
     chrome.launched()
 }
@@ -127,7 +127,9 @@ fun MainActivity.startShortcut(pkg: String, id: String, user: UserHandle, v: Vie
         }
         .onFailure {
             android.util.Log.w("Vulcan", "can't start shortcut $pkg/$id", it)
-            toast(R.string.shortcut_unavailable)
+            // Android refuses every shortcut to a launcher that isn't the default one; otherwise it's this shortcut.
+            val home = runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
+            toast(if (home) R.string.shortcut_failed else R.string.shortcut_unavailable)
         }
 }
 
@@ -317,13 +319,16 @@ private fun android.content.Context.saveShortcutIcon(b: android.graphics.Bitmap)
 fun MainActivity.startLegacyShortcut(code: String) {
     val i =
         runCatching { Intent.parseUri(code.removePrefix(LEGACY_INTENT), 0) }.getOrNull()?.let(::untrusted)
-            ?: return toast(R.string.shortcut_unavailable)
-    val target = i.component?.packageName ?: i.`package` ?: i.resolveActivity(packageManager)?.packageName
-    if (target == null || target == packageName) return toast(R.string.shortcut_unavailable)
+            ?: return toast(R.string.shortcut_failed)
+    val named = i.component?.packageName ?: i.`package`
+    // Before the lookup below: Android may hide the phone app from it.
+    if (placesCall(i.action) && named != packageName) return directCall(i)
+    val target = named ?: i.resolveActivity(packageManager)?.packageName
+    if (target == null || target == packageName) return toast(R.string.shortcut_failed)
     runCatching { startActivity(i) }
         .onSuccess { leftForApp() }
         .onFailure {
             android.util.Log.w("Vulcan", "can't start legacy shortcut", it)
-            toast(R.string.shortcut_unavailable)
+            toast(R.string.shortcut_failed)
         }
 }

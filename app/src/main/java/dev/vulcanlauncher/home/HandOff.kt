@@ -23,6 +23,7 @@ const val REQ_VOICE = 12
 const val REQ_SAVE_APK = 13
 const val REQ_BACKUP_FOLDER = 14
 const val REQ_WALLPAPER = 15
+const val REQ_CALL = 16 // requestPermissions only, as REQ_PERMISSION
 
 /** data key: home's open hand-off ([HandOff.encode]). */
 const val HAND_OFF = "handOff"

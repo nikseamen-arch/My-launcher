@@ -465,6 +465,7 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="shape_teardrop">Капля</string>
     <string name="shape_vessel">Сосуд</string>
     <string name="shortcut_unavailable">"Ярлык недоступен (назначьте My Launcher лаунчером по умолчанию)"</string>
+    <string name="shortcut_failed">Программа не открыла этот ярлык. Попробуйте создать его заново</string>
     <string name="shortcuts">Ярлыки</string>
     <string name="skipped_settings">"Пропущены настройки со значениями, которые My Launcher не может использовать: %1$s"</string>
     <string name="sort_az">По названию (А–Я)</string>

@@ -15,6 +15,7 @@ Most permissions below stay **off until you turn on the feature that needs them*
 | Showing Private Space (Android 15+) in its own drawer tab, and locking or unlocking it. Android only lists it to your default home app, and unlocking always asks for your screen lock. | Always available. Granted at install. | `ACCESS_HIDDEN_PROFILES` |
 | Searching your contacts from the app drawer, and favourite contacts on the Now page. | Asked only when you turn one of those on. | `READ_CONTACTS` |
 | Setting a timer or alarm from drawer search ("timer 5m"). Vulcan only hands the time to your clock app, which shows it before starting. | Always available. Granted at install. | `SET_ALARM` |
+| Calling the number of an old-style **Direct dial** shortcut you put on home or on a gesture. Android wants the launcher itself to hold this. | Asked on the first tap or swipe on such a shortcut. Refuse it and the dialler opens with the number typed in. | `CALL_PHONE` |
 | Upcoming events on the Now page. | Asked only when you turn it on. | `READ_CALENDAR` |
 | "Sunset to sunrise" night mode. It uses the last location your phone already knows and works out the sun times on the phone. | Asked only when you pick that mode. | `ACCESS_COARSE_LOCATION` |
 | The screen lock, recent apps and power menu gestures (Android offers no other way). It can't read anything on your screen. | **Off** until you turn it on. | Accessibility service (`BIND_ACCESSIBILITY_SERVICE`, `canRetrieveWindowContent="false"`) |

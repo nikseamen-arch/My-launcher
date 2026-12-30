@@ -549,6 +549,7 @@
     <string name="no_web_search_app">Brak aplikacji obsługującej wyszukiwanie w sieci</string>
     <string name="cant_open">Nie można otworzyć: %1$s</string>
     <string name="shortcut_unavailable">Skrót jest niedostępny (ustaw My Launcher jako domyślny launcher)</string>
+    <string name="shortcut_failed">Aplikacja nie otworzyła tego skrótu. Dodaj go ponownie</string>
     <string name="cant_open_activity">Nie można otworzyć tej aktywności</string>
     <string name="app_not_installed">Aplikacja nie jest zainstalowana</string>
     <string name="app_unavailable">Nie można teraz otworzyć aplikacji %1$s. Może być wyłączona: sprawdź Informacje o aplikacji.</string>
