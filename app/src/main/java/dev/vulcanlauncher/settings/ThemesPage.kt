@@ -33,6 +33,7 @@ import dev.vulcanlauncher.model.glassStyle
 import dev.vulcanlauncher.model.look
 import dev.vulcanlauncher.model.sameLook
 import dev.vulcanlauncher.model.screenKey
+import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.listItem
 import dev.vulcanlauncher.ui.palette
 import dev.vulcanlauncher.ui.pressable
