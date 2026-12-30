@@ -6,19 +6,19 @@
 
 ## 0.37.3.18 (61)
 
-Not checked on a device.
+Released after the owner's "ok".
 
 - News and Wi-Fi pages: with music playing, every notification built the open side page again. The news jumped back to the top, and the Wi-Fi page could turn into the news. Only the page of cards follows the music now.
 
 ## 0.37.3.17 (60)
 
-Not checked on a device.
+Released as part of 0.37.3.18.
 
 - Notification badges: "Number color" for the number on a badge: Auto (as before, whichever of black and white reads better), White or Black.
 
 ## 0.37.3.16 (59)
 
-Not checked on a device. From Vulcan's code (30ecc5ba, f7aa9191).
+Released as part of 0.37.3.18. From Vulcan's code (30ecc5ba, f7aa9191).
 
 - Colour editor: the − and + keys, the "From theme" chip and the hex field are 48 dp tall.
 - Import from other launchers: a damaged value in a backup no longer stops it, emoji in names are kept, a Nova dock with several pages is told apart better, and apps of a removed work profile don't land in the main one.
