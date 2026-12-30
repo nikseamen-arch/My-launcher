@@ -1468,4 +1468,19 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="theme_icons">Auch die Symbole ändern</string>
     <string name="theme_icons_info">Form und einfarbige Symbole</string>
     <string name="action_app_shortcuts">Verknüpfungen der App als Liste</string>
+    <string name="now_tools">Werkzeuge</string>
+    <string name="now_tools_content_info">Werkzeuge, Karten oder Nachrichten mit Premium News wählen. Ohne Nachrichten werden Werkzeuge angezeigt.</string>
+    <string name="tools_quick">Schnelleinstellungen</string>
+    <string name="tools_prev_month">Vorheriger Monat</string>
+    <string name="tools_next_month">Nächster Monat</string>
+    <string name="tools_add_event">Termin hinzufügen</string>
+    <string name="tools_loading">Termine werden geladen…</string>
+    <string name="tools_calendar_unavailable">Kalender nicht verfügbar</string>
+    <string name="tools_no_events">Keine Termine</string>
+    <string name="tools_all_day">Ganztägig</string>
+    <string name="tools_event">Termin</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">Lautstärke</string>
+    <string name="tools_dnd">Nicht stören</string>
 </resources>

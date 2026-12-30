@@ -113,21 +113,21 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
                 checked = nowOn,
                 enabled = true,
             ) { on ->
-                applyChoice(master, if (on) "news" else "off")
+                applyChoice(master, if (on) "tools" else "off")
                 refresh()
             }
             .apply { tag = master.key }
+    val choices = listOf("tools") + (if (hasNews) listOf("news") else emptyList()) + "on"
     val content =
-        // Without Premium News there is nothing to choose: the page shows the cards.
-        if (!nowOn || !hasNews) null
+        if (!nowOn) null
         else
             wrappingChipsRow(
                 getString(R.string.now_content),
-                listOf(getString(R.string.nowPage_news), getString(R.string.nowPage_cards)),
-                if (looks.str("nowPage") == "news") 0 else 1,
-                footer = text(getString(R.string.now_content_info), 13f, m3.onSurfaceVariant),
+                choices.map { choiceName(master, master.values.indexOf(it)) },
+                choices.indexOf(looks.str("nowPage")).coerceAtLeast(0),
+                footer = text(getString(R.string.now_tools_content_info), 13f, m3.onSurfaceVariant),
             ) { i ->
-                applyChoice(master, if (i == 0) "news" else "on")
+                applyChoice(master, choices[i])
                 refresh()
             }
     val news = hasNews && looks.str("nowPage") == "news"
@@ -168,8 +168,8 @@ fun SettingsActivity.nowPage(list: LinearLayout) {
         )
     }
 
-    // The cards belong to the "cards" page, which the news page falls back to without Premium News.
-    val cards = nowOn && !news
+    // The original cards remain an independent choice.
+    val cards = nowOn && looks.str("nowPage") == "on"
     if (!cards) return
     panel(list, getString(R.string.sec_cards), cardRows)
 

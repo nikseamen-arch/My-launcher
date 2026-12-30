@@ -20,7 +20,8 @@ import java.util.Calendar
 private const val CLOCK = "app.flipclock"
 private const val FRESH = 12 * 3_600_000L
 
-fun Context.weatherInstalled() = runCatching { packageManager.getPackageInfo(CLOCK, 0) }.isSuccess
+fun Context.weatherInstalled() =
+    packageName == "com.premiumnews.launcher" && runCatching { packageManager.getPackageInfo(CLOCK, 0) }.isSuccess
 
 /** What the clock app answers: the WMO code, day or night, the city; [known] false when it gives nothing fresh. */
 data class WeatherNow(

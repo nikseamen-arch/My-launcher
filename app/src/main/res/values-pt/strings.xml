@@ -1476,4 +1476,19 @@
     <string name="theme_icons">Mudar também os ícones</string>
     <string name="theme_icons_info">O formato e os ícones de uma cor</string>
     <string name="action_app_shortcuts">Lista de atalhos do app</string>
+    <string name="now_tools">Ferramentas</string>
+    <string name="now_tools_content_info">Escolha ferramentas, cartões ou notícias com o Premium News instalado. Sem notícias, são mostradas as ferramentas.</string>
+    <string name="tools_quick">Definições rápidas</string>
+    <string name="tools_prev_month">Mês anterior</string>
+    <string name="tools_next_month">Mês seguinte</string>
+    <string name="tools_add_event">Adicionar evento</string>
+    <string name="tools_loading">A carregar eventos…</string>
+    <string name="tools_calendar_unavailable">Calendário indisponível</string>
+    <string name="tools_no_events">Sem eventos</string>
+    <string name="tools_all_day">Todo o dia</string>
+    <string name="tools_event">Evento</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">Volume</string>
+    <string name="tools_dnd">Não incomodar</string>
 </resources>

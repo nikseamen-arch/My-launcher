@@ -187,7 +187,9 @@ private class PageScroll(c: Context, private val min: Int, private val fill: () 
 }
 
 internal fun MainActivity.trafficPackage() =
-    TRAFFIC.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
+    // The independent test package is not on WiFi Traffic’s certificate-and-package allowlist.
+    if (packageName != "com.premiumnews.launcher") null
+    else TRAFFIC.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
 
 /** The page as the owner chose it. The choice stays while WiFi Traffic is away and works again once it is back. */
 val MainActivity.wifiPageChosen

@@ -183,7 +183,7 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
-                <action android:name="com.premiumnews.launcher.WIFI_ASK" />
+                <action android:name="com.premiumnews.launcher.test.WIFI_ASK" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

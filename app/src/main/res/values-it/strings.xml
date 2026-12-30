@@ -1475,4 +1475,19 @@
     <string name="theme_icons">Cambia anche le icone</string>
     <string name="theme_icons_info">La forma e le icone a un colore</string>
     <string name="action_app_shortcuts">Elenco delle scorciatoie dell’app</string>
+    <string name="now_tools">Strumenti</string>
+    <string name="now_tools_content_info">Scegli strumenti, schede o notizie se Premium News è installato. Senza notizie compaiono gli strumenti.</string>
+    <string name="tools_quick">Impostazioni rapide</string>
+    <string name="tools_prev_month">Mese precedente</string>
+    <string name="tools_next_month">Mese successivo</string>
+    <string name="tools_add_event">Aggiungi evento</string>
+    <string name="tools_loading">Caricamento eventi…</string>
+    <string name="tools_calendar_unavailable">Calendario non disponibile</string>
+    <string name="tools_no_events">Nessun evento</string>
+    <string name="tools_all_day">Tutto il giorno</string>
+    <string name="tools_event">Evento</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">Volume</string>
+    <string name="tools_dnd">Non disturbare</string>
 </resources>

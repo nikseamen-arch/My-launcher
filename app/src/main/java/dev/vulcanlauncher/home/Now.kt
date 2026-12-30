@@ -289,7 +289,10 @@ fun MainActivity.showNow(slide: Boolean = true) {
 
 @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
 private fun MainActivity.buildNow(): NowPanel {
-    if (looks.str("nowPage") == "news" && newsAvailable()) return buildNewsPage()
+    when (toolsPageContent(looks.str("nowPage"), newsAvailable())) {
+        "news" -> return buildNewsPage()
+        "tools" -> return buildToolsPage()
+    }
     // The page's own palette when it has a background in Custom colors: its theme, light or dark (T2-NO-06).
     val m3 = surfacePalette("now")
     val pad = (16 * dp).toInt()
@@ -1135,6 +1138,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
 
     /** The page of cards, with music among them; the news and Wi-Fi pages follow their own data instead. */
     internal var showsCards = false
+    internal var onToolsCalendarPermission: (() -> Unit)? = null
 
     /** The window came back to home with this page open. */
     var onFocus: (() -> Unit)? = null

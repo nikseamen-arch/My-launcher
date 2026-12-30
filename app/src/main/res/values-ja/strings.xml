@@ -1474,4 +1474,19 @@
     <string name="theme_icons">アイコンも変更</string>
     <string name="theme_icons_info">形と単色アイコン</string>
     <string name="action_app_shortcuts">アプリのショートカット一覧</string>
+    <string name="now_tools">ツール</string>
+    <string name="now_tools_content_info">ツール、カード、または Premium News のニュースを選択します。ニュースが利用できない場合はツールを表示します。</string>
+    <string name="tools_quick">クイック設定</string>
+    <string name="tools_prev_month">前の月</string>
+    <string name="tools_next_month">次の月</string>
+    <string name="tools_add_event">予定を追加</string>
+    <string name="tools_loading">予定を読み込み中…</string>
+    <string name="tools_calendar_unavailable">カレンダーを利用できません</string>
+    <string name="tools_no_events">予定なし</string>
+    <string name="tools_all_day">終日</string>
+    <string name="tools_event">予定</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">音量</string>
+    <string name="tools_dnd">サイレント モード</string>
 </resources>

@@ -4,6 +4,10 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.23-test (66)
+
+Independent test APK, not for public release. The Tools page includes a month calendar, local calendar events, and Android settings shortcuts. News and original Cards remain selectable. WiFi Traffic and weather integrations are disabled for the test package because their allowlists accept only the production package. Existing application settings and widget host storage are separate. Device checks pending.
+
 ## 0.37.3.22 (65)
 
 Device checks confirmed by the owner on 2026-12-30: direct dial on realme GT 7T (Android 17), permission grant, repeat call, dialler fallback on refusal, and ordinary shortcuts on Samsung.

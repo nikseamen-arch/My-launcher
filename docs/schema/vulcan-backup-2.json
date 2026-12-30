@@ -3218,8 +3218,9 @@
           "title": "Two finger rotation (clockwise)"
         },
         "nowPage": {
-          "default": "news",
+          "default": "tools",
           "x-names": {
+            "tools": "Tools",
             "news": "News",
             "off": "Off",
             "on": "Cards"
@@ -3227,6 +3228,7 @@
           "anyOf": [
             {
               "enum": [
+                "tools",
                 "news",
                 "on",
                 "off"
@@ -3236,7 +3238,7 @@
               "type": "boolean"
             }
           ],
-          "description": "Now page. Off: the Now page action does nothing Values: on (On), off (Off).",
+          "description": "Now page. Choose Tools, News, Cards, or Off. If News is unavailable, Tools are shown.",
           "title": "Now page"
         },
         "homeButton": {

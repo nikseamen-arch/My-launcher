@@ -770,7 +770,7 @@
     <string name="auto_backup_not_saved">The automatic backup couldn’t be saved</string>
     <string name="restore_not_saved">The restored setup couldn’t be saved</string>
     <string name="reset_not_saved">The reset couldn’t be saved. Nothing was changed</string>
-    <string name="app_name" translatable="false">My Launcher</string>
+    <string name="app_name" translatable="false">My Launcher Test</string>
     <string name="badge_service_label">My Launcher badges</string>
     <string name="action_service_label">My Launcher actions</string>
     <plurals name="filter_icons">
@@ -1823,4 +1823,19 @@
     <string name="theme_icons">Change the icons too</string>
     <string name="theme_icons_info">Their shape and one-colour icons</string>
     <string name="action_app_shortcuts">The app’s shortcuts, as a list</string>
+    <string name="now_tools">Tools</string>
+    <string name="now_tools_content_info">Select Tools or Cards, or News when Premium News is installed. Tools appear if News is unavailable.</string>
+    <string name="tools_quick">Quick settings</string>
+    <string name="tools_prev_month">Previous month</string>
+    <string name="tools_next_month">Next month</string>
+    <string name="tools_add_event">Add event</string>
+    <string name="tools_loading">Loading events…</string>
+    <string name="tools_calendar_unavailable">Calendar unavailable</string>
+    <string name="tools_no_events">No events</string>
+    <string name="tools_all_day">All day</string>
+    <string name="tools_event">Event</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">Volume</string>
+    <string name="tools_dnd">Do not disturb</string>
 </resources>

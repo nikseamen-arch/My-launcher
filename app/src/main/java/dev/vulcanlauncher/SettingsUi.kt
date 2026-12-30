@@ -1002,8 +1002,8 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
             R.string.weather_try to 0,
         )
     }
-    if (home.newsAvailable() && looks.str("nowPage") != "off")
-        rows(NOW, R.string.side_pages, R.string.now_content to R.string.now_content_info)
+    if (looks.str("nowPage") != "off")
+        rows(NOW, R.string.side_pages, R.string.now_content to R.string.now_tools_content_info)
     if (home.trafficPackage() != null) {
         rows(NOW, R.string.side_pages, R.string.wifi_title to 0, R.string.wifi_place to R.string.wifi_place_info)
         if (home.wifiPageOn)

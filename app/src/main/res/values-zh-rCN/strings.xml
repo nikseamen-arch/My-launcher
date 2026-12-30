@@ -1433,4 +1433,19 @@
     <string name="theme_icons">同时更改图标</string>
     <string name="theme_icons_info">形状和单色图标</string>
     <string name="action_app_shortcuts">应用快捷方式列表</string>
+    <string name="now_tools">工具</string>
+    <string name="now_tools_content_info">选择工具、卡片或已安装 Premium News 的新闻。新闻不可用时显示工具。</string>
+    <string name="tools_quick">快捷设置</string>
+    <string name="tools_prev_month">上个月</string>
+    <string name="tools_next_month">下个月</string>
+    <string name="tools_add_event">添加日程</string>
+    <string name="tools_loading">正在加载日程…</string>
+    <string name="tools_calendar_unavailable">日历不可用</string>
+    <string name="tools_no_events">无日程</string>
+    <string name="tools_all_day">全天</string>
+    <string name="tools_event">日程</string>
+    <string name="tools_vpn">VPN</string>
+    <string name="tools_nfc">NFC</string>
+    <string name="tools_volume">音量</string>
+    <string name="tools_dnd">勿扰模式</string>
 </resources>
