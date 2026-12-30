@@ -1909,4 +1909,10 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="tools_language">Язык</string>
     <string name="tools_connections">Подключения</string>
     <string name="tools_device">Устройство</string>
+    <string name="tools_calendar_size">Размер календаря</string>
+    <string name="tools_prev_week">Предыдущая неделя</string>
+    <string name="tools_next_week">Следующая неделя</string>
+    <string name="tools_size_mini">Мини</string>
+    <string name="tools_size_medium">Медиум</string>
+    <string name="tools_size_maxi">Макси</string>
 </resources>

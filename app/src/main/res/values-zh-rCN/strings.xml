@@ -1468,4 +1468,10 @@
     <string name="tools_language">语言</string>
     <string name="tools_connections">连接</string>
     <string name="tools_device">设备</string>
+    <string name="tools_calendar_size">日历大小</string>
+    <string name="tools_prev_week">上一周</string>
+    <string name="tools_next_week">下一周</string>
+    <string name="tools_size_mini">迷你</string>
+    <string name="tools_size_medium">中等</string>
+    <string name="tools_size_maxi">最大</string>
 </resources>

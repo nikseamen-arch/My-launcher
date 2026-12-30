@@ -22,11 +22,26 @@ class ToolsPageTest {
         assertEquals(DayOfWeek.SUNDAY, toolsMonthDates(YearMonth.of(2028, 2), DayOfWeek.SUNDAY).first().dayOfWeek)
     }
 
-    @Test fun tileOrderPreservesRemovalAndOrder() {
-        val known = setOf("wifi", "bluetooth", "vpn", "battery", "display")
-        assertEquals(listOf("wifi", "bluetooth", "display", "vpn", "battery"), toolsTileOrder(null, known))
-        assertEquals(listOf("vpn", "wifi"), toolsTileOrder("vpn,unknown,wifi,vpn", known))
-        assertEquals(emptyList<String>(), toolsTileOrder("", known))
+    @Test fun sizeAndSectionDefaultsAndPersistence() {
+        val defaults = toolsConfig(null, null)
+        assertEquals("medium", defaults.size)
+        assertTrue(defaults.shows("calendar"))
+        assertTrue(defaults.shows("widgets"))
+        assertFalse(defaults.shows("contacts"))
+        assertEquals("mini", toolsConfig("mini", "media,widgets,unknown").size)
+        assertFalse(toolsConfig("maxi", "media,widgets").shows("widgets"))
+        assertTrue(toolsConfig("bad", "").shows("contacts"))
+        assertEquals("medium", toolsConfig("bad", "").size)
+    }
+
+    @Test fun miniWeekCrossesYearAndMonthSizesStayStable() {
+        val day = LocalDate.of(2026, 12, 30)
+        val week = toolsDates(day, DayOfWeek.MONDAY, "mini")
+        assertEquals(7, week.size)
+        assertEquals(LocalDate.of(2026, 12, 28), week.first())
+        assertEquals(LocalDate.of(2027, 1, 3), week.last())
+        assertEquals(42, toolsDates(day, DayOfWeek.MONDAY, "medium").size)
+        assertEquals(42, toolsDates(day, DayOfWeek.MONDAY, "maxi").size)
     }
 
     @Test fun dayBoundariesAreHalfOpen() {

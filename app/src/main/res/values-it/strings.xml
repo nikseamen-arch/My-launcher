@@ -1510,4 +1510,10 @@
     <string name="tools_language">Lingua</string>
     <string name="tools_connections">Connessioni</string>
     <string name="tools_device">Dispositivo</string>
+    <string name="tools_calendar_size">Dimensione calendario</string>
+    <string name="tools_prev_week">Settimana precedente</string>
+    <string name="tools_next_week">Settimana successiva</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Medio</string>
+    <string name="tools_size_maxi">Maxi</string>
 </resources>

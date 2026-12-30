@@ -31,7 +31,13 @@ jobs:
       - name: Проверка подписи
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" || echo "::warning::APK не подписан"
+          if [ "$GITHUB_REF" = "refs/heads/test/0.37.3.23-tools" ]; then
+            certs=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
+            printf '%s\n' "$certs"
+            grep -q "e6bdb2282a588a1355d8584bb4fb5ad87f5cd1d40861bf05744ca5828ec1b443" <<< "$certs"
+          else
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" || echo "::warning::APK не подписан"
+          fi
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:

@@ -1509,4 +1509,10 @@
     <string name="tools_language">Taal</string>
     <string name="tools_connections">Verbindingen</string>
     <string name="tools_device">Apparaat</string>
+    <string name="tools_calendar_size">Kalendergrootte</string>
+    <string name="tools_prev_week">Vorige week</string>
+    <string name="tools_next_week">Volgende week</string>
+    <string name="tools_size_mini">Mini</string>
+    <string name="tools_size_medium">Medium</string>
+    <string name="tools_size_maxi">Maxi</string>
 </resources>

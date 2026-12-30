@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.25-test (68)
+
+- Tools now uses the original Now cards page, replacing the large clock with a calendar in Mini (week), Medium (compact month, default) or Maxi (full month).
+- Page settings hide calendar, events, media, frequent apps, contacts and widgets independently. Hidden widgets keep their IDs and sizes; card ordering and adding cards use the original mechanisms.
+- Removed quick settings tiles. Calendar queries remain cancellable and date/agenda updates remain in place; rebuilding cards preserves the chosen day. News and regular Cards remain separate choices.
+- Test package and signing unchanged. WiFi Traffic and weather integrations remain disabled for the test package. Device checks pending.
+
 ## 0.37.3.24-test (67)
 
 - Tools: stable calendar cells, fixed scrollable agenda viewport, cancel obsolete calendar queries; date and events replaced together, without an intermediate loading row.

@@ -37,8 +37,7 @@ class CacheRuleTest {
             "home/Badges.kt:icons" to
                 "a badge's face, by notification key and post time; dropped with the notification",
             // My Launcher's own.
-            "home/ToolsTiles.kt:targets" to
-                "view-local: system settings targets by tile id; discarded with the page, cleared when editing or on failed launch",
+
             "drawer/Drawer.kt:folderTiles" to "view-local: which folder a tile shows now (weak keys)",
             "drawer/Drawer.kt:shortcutFaces" to
                 "a drawer shortcut's icon by the model's version, night, shortcut and own icon; at most 64 kept",

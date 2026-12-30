@@ -12,6 +12,9 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.RadioGroup
+import android.widget.RadioButton
+import android.widget.Switch
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.ui.glassFor
@@ -19,9 +22,7 @@ import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.ink
 import dev.vulcanlauncher.ui.inkAccent
 import dev.vulcanlauncher.ui.inkQuiet
-import dev.vulcanlauncher.ui.pageTint
 import dev.vulcanlauncher.ui.rounded
-import dev.vulcanlauncher.ui.semBlur
 import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tint
 import dev.vulcanlauncher.ui.viewBlur
@@ -56,8 +57,78 @@ private data class ToolsEvent(val id: Long, val title: String, val begin: Long, 
 
 private val toolsWorker = Executors.newSingleThreadExecutor()
 
-/** Calendar and system shortcuts. No network, no background polling, no new Android permissions. */
-fun MainActivity.buildToolsPage(): NowPanel {
+internal const val TOOLS_SIZE = "toolsCalendarSize"
+internal const val TOOLS_HIDDEN = "toolsHiddenCards"
+internal val TOOLS_SECTIONS = listOf("calendar", "events", "media", "apps", "contacts", "widgets")
+internal data class ToolsConfig(val size: String, val hidden: Set<String>) {
+    fun shows(key: String) = key !in hidden
+}
+internal fun toolsConfig(size: String?, hidden: String?): ToolsConfig =
+    ToolsConfig(
+        size?.takeIf { it in listOf("mini", "medium", "maxi") } ?: "medium",
+        hidden?.split(',')?.filter { it in TOOLS_SECTIONS }?.toSet() ?: setOf("contacts"),
+    )
+
+internal fun MainActivity.toolsConfig() =
+    toolsConfig(store.data.getString(TOOLS_SIZE, null), store.data.getString(TOOLS_HIDDEN, null))
+
+internal fun toolsDates(day: LocalDate, firstDay: DayOfWeek, size: String): List<LocalDate> {
+    if (size != "mini") return toolsMonthDates(YearMonth.from(day), firstDay)
+    val offset = (day.dayOfWeek.value - firstDay.value + 7) % 7
+    val start = day.minusDays(offset.toLong())
+    return List(7) { start.plusDays(it.toLong()) }
+}
+
+private fun MainActivity.showToolsSettings(config: ToolsConfig) {
+    val body = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val p = (16 * dp).toInt()
+        setPadding(p, p, p, p)
+    }
+    body.addView(text(getString(R.string.tools_calendar_size), 16f, m3.onSurface, medium = true))
+    val sizes = listOf("mini", "medium", "maxi")
+    val group = RadioGroup(this).apply {
+        orientation = if (resources.configuration.fontScale >= 1.4f || resources.configuration.screenWidthDp < 340)
+            LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+    }
+    val sizeLabels = listOf(R.string.tools_size_mini, R.string.tools_size_medium, R.string.tools_size_maxi)
+    val ids = sizes.mapIndexed { index, size ->
+        RadioButton(this).apply {
+            id = View.generateViewId()
+            text = getString(sizeLabels[index])
+            group.addView(this)
+            if (size == config.size) group.check(id)
+        }.id
+    }
+    body.addView(group)
+    val labels = listOf(R.string.badge_sample_calendar, R.string.set_nowCalendar, R.string.now_media,
+        R.string.now_frequent, R.string.now_favourites, R.string.widgets)
+    val toggles = TOOLS_SECTIONS.zip(labels).map { (key, title) ->
+        key to Switch(this).apply {
+            text = getString(title)
+            isChecked = config.shows(key)
+            minHeight = (48 * dp).toInt()
+            body.addView(this, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+    sheet()
+        .setTitle(R.string.tools_page_settings)
+        .setView(ScrollView(this).apply { addView(body) })
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.done) { _, _ ->
+            val size = sizes.getOrElse(ids.indexOf(group.checkedRadioButtonId)) { "medium" }
+            val hidden = toggles.filterNot { it.second.isChecked }.map { it.first }
+            store.edit {
+                data.putString(TOOLS_SIZE, size)
+                data.putString(TOOLS_HIDDEN, hidden.joinToString(","))
+            }
+            reopenNow()
+        }
+        .show()
+}
+
+/** Stable calendar header and agenda in the original scrollable cards page. */
+internal fun MainActivity.addToolsHeader(panel: NowPanel, root: LinearLayout, config: ToolsConfig) {
     val palette = surfacePalette("now")
     val glass = glassFor("news")
     val ink = glass?.ink ?: palette.onSurface
@@ -68,10 +139,9 @@ fun MainActivity.buildToolsPage(): NowPanel {
     val pad = px(12)
     val locale = Locale.getDefault()
     val firstDay = WeekFields.of(locale).firstDayOfWeek
-    val panel = NowPanel(this, palette)
     val life = lifetime.token()
     val app = applicationContext
-    var selected = LocalDate.now()
+    var selected = panel.toolsDay ?: LocalDate.now()
     var month = YearMonth.from(selected)
     var generation = 0
     var query: CancellationSignal? = null
@@ -105,21 +175,6 @@ fun MainActivity.buildToolsPage(): NowPanel {
             toast(R.string.cant_open, getString(labelId))
     }
 
-    val quick = card()
-    val shortcuts = ToolsTiles(this, quick, palette, glass, ink, accent)
-    val root = column().apply {
-        setPadding(pad, pad, pad, insets.bottom + pad)
-    }
-    root.addView(
-        row().apply {
-            addView(label(getString(R.string.now_tools), 26f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
-            addView(
-                key("⚙", getString(R.string.tools_page_settings)) { shortcuts.showEditor() },
-                LinearLayout.LayoutParams(px(48), px(48)),
-            )
-        },
-        LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad },
-    )
     val calendar = card()
     val monthLabel = label("", 17f, ink, true).apply { gravity = Gravity.CENTER }
     val months = column()
@@ -161,10 +216,11 @@ fun MainActivity.buildToolsPage(): NowPanel {
         LinearLayout.LayoutParams(-1, headerHeight),
     )
     // A fixed viewport keeps the lower card stationary for empty, loading and multiple-event days.
-    val agendaHeight = px((64 * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())
+    val agendaHeight = px(((if (config.size == "maxi") 64 else 48) * resources.configuration.fontScale.coerceAtLeast(1f)).toInt())
     agenda.addView(eventScroll, LinearLayout.LayoutParams(-1, agendaHeight))
 
     fun refreshAgenda() {
+        if (!config.shows("events")) return
         val request = ++generation
         val day = selected
         query?.cancel()
@@ -272,10 +328,12 @@ fun MainActivity.buildToolsPage(): NowPanel {
     }
 
     val cells = ArrayList<TextView>(42)
-    var visibleDates = toolsMonthDates(month, firstDay)
+    var visibleDates = toolsDates(selected, firstDay, config.size)
     fun renderMonth() {
-        monthLabel.text = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
-        visibleDates = toolsMonthDates(month, firstDay)
+        val monthText = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        if (monthLabel.text.toString() != monthText) monthLabel.text = monthText
+        visibleDates = toolsDates(selected, firstDay, config.size)
+        panel.toolsDay = selected
         val today = LocalDate.now()
         cells.forEachIndexed { index, cell ->
             val day = visibleDates[index]
@@ -304,7 +362,7 @@ fun MainActivity.buildToolsPage(): NowPanel {
             addView(label(weekday, 12f, quiet).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, px(26), 1f))
         }
     })
-    repeat(6) { week ->
+    repeat(if (config.size == "mini") 1 else 6) { week ->
         months.addView(row().apply {
             repeat(7) { weekday ->
                 val index = week * 7 + weekday
@@ -321,24 +379,25 @@ fun MainActivity.buildToolsPage(): NowPanel {
                     }
                 }
                 cells += cell
-                addView(cell, LinearLayout.LayoutParams(0, px(44), 1f))
+                val cellHeight = if (config.size == "maxi") 44 else 32
+                addView(cell, LinearLayout.LayoutParams(0, px((cellHeight * resources.configuration.fontScale.coerceAtLeast(1f)).toInt()), 1f))
             }
         })
     }
 
     fun shiftMonth(by: Long) {
-        month = month.plusMonths(by)
-        selected = month.atDay(minOf(selected.dayOfMonth, month.lengthOfMonth()))
+        selected = if (config.size == "mini") selected.plusWeeks(by) else selected.plusMonths(by)
+        month = YearMonth.from(selected)
         renderMonth()
         refreshAgenda()
     }
     calendar.addView(row().apply {
-        addView(key("‹", getString(R.string.tools_prev_month)) { shiftMonth(-1) }, LinearLayout.LayoutParams(px(48), px(48)))
+        addView(key("‹", getString(if (config.size == "mini") R.string.tools_prev_week else R.string.tools_prev_month)) { shiftMonth(-1) }, LinearLayout.LayoutParams(px(48), px(48)))
         addView(monthLabel, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(key("›", getString(R.string.tools_next_month)) { shiftMonth(1) }, LinearLayout.LayoutParams(px(48), px(48)))
+        addView(key("›", getString(if (config.size == "mini") R.string.tools_next_week else R.string.tools_next_month)) { shiftMonth(1) }, LinearLayout.LayoutParams(px(48), px(48)))
     })
     calendar.addView(months)
-    calendar.addView(key(getString(R.string.wifi_period_today)) {
+    if (config.size == "maxi") calendar.addView(key(getString(R.string.wifi_period_today)) {
         selected = LocalDate.now()
         month = YearMonth.from(selected)
         renderMonth()
@@ -346,38 +405,29 @@ fun MainActivity.buildToolsPage(): NowPanel {
     })
     renderMonth()
 
-    shortcuts.render()
-
-    fun addCard(to: LinearLayout, view: View) =
-        to.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad })
-    val wide = resources.configuration.screenWidthDp >= 600
-    if (wide) {
-        root.addView(row().apply {
-            gravity = Gravity.TOP
-            addView(column().apply { addCard(this, calendar); addCard(this, agenda) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad })
-            addView(quick, LinearLayout.LayoutParams(0, -2, 1f))
-        })
-    } else {
-        addCard(root, calendar)
-        addCard(root, agenda)
-        addCard(root, quick)
-    }
-    val scroll = ScrollView(this).apply {
-        clipToPadding = false
-        setPadding(0, insets.top, 0, 0)
-        addView(root)
-    }
-    panel.apply {
-        if (glass == null) setBackgroundColor(palette.surface and 0xFFFFFF or 0xF2000000.toInt())
-        else {
-            val tint = glass.pageTint(viewBlur)
-            setBackgroundColor(tint)
-            if (viewBlur) semBlur((maxOf(glass.blur, 24) * 2 * dp).toInt(), tint, 0f)
+    fun addCard(view: View) =
+        root.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad })
+    val gear = key("⚙", getString(R.string.tools_page_settings)) { showToolsSettings(config) }
+    // Keep Settings reachable even if both calendar and events are disabled.
+    if (config.shows("calendar")) {
+        if (resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale > 1.2f) {
+            calendar.addView(row().apply {
+                gravity = Gravity.END
+                addView(gear, LinearLayout.LayoutParams(px(48), px(48)))
+            }, 0)
+        } else {
+            (calendar.getChildAt(0) as LinearLayout).addView(gear, LinearLayout.LayoutParams(px(48), px(48)))
         }
-        isClickable = true
-        scrollView = scroll
-        addView(scroll)
-        onFocus = { if (isAttachedToWindow) refreshAgenda() }
+        addCard(calendar)
+    } else {
+        addCard(row().apply {
+            gravity = Gravity.END
+            addView(gear, LinearLayout.LayoutParams(px(48), px(48)))
+        })
+    }
+    if (config.shows("events")) addCard(agenda)
+    panel.apply {
+        onFocus = { if (isAttachedToWindow) { renderMonth(); refreshAgenda() } }
         onToolsCalendarPermission = { refreshAgenda() }
         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) { refreshAgenda() }
@@ -388,5 +438,4 @@ fun MainActivity.buildToolsPage(): NowPanel {
             }
         })
     }
-    return panel
 }

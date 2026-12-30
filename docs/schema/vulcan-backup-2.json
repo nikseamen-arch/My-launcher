@@ -6044,6 +6044,8 @@
         "workTabAt": {
           "type": "string"
         },
+        "toolsCalendarSize": {"type": "string", "enum": ["mini", "medium", "maxi"]},
+        "toolsHiddenCards": {"type": "string"},
         "nowCustom": {
           "type": "array",
           "items": {
