@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.22 (65)
+
+Not checked on a device.
+
+- A Direct dial shortcut made the old way (some phones' Contacts, such as realme's) calls again: the launcher asks for the call permission on its first use. Refused, the dialler opens with the number typed in.
+- A shortcut that doesn't open says so, instead of always asking to make My Launcher the default launcher.
+
 ## 0.37.3.21 (64)
 
 The swipe list was seen working on the owner's Fold.

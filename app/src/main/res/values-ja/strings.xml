@@ -551,6 +551,7 @@
     <string name="no_web_search_app">Web検索を扱えるアプリがありません</string>
     <string name="cant_open">%1$sを開けません</string>
     <string name="shortcut_unavailable">ショートカットを利用できません（My Launcherをデフォルトのランチャーに設定してください）</string>
+    <string name="shortcut_failed">アプリがこのショートカットを開けませんでした。もう一度追加してください</string>
     <string name="cant_open_activity">このアクティビティを開けません</string>
     <string name="app_not_installed">アプリがインストールされていません</string>
     <string name="app_unavailable">%1$sを今は開けません。無効になっている可能性があります：アプリ情報をご確認ください。</string>

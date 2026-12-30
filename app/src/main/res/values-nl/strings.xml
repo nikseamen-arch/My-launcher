@@ -549,6 +549,7 @@
     <string name="no_web_search_app">Geen enkele app verwerkt zoeken op internet</string>
     <string name="cant_open">Kan %1$s niet openen</string>
     <string name="shortcut_unavailable">Snelkoppeling is niet beschikbaar (stel My Launcher in als standaard startscherm-app)</string>
+    <string name="shortcut_failed">De app heeft deze snelkoppeling niet geopend. Voeg hem opnieuw toe</string>
     <string name="cant_open_activity">Kan deze activiteit niet openen</string>
     <string name="app_not_installed">App is niet geïnstalleerd</string>
     <string name="app_unavailable">%1$s kan nu niet worden geopend. Mogelijk is deze uitgeschakeld: zie App-info.</string>

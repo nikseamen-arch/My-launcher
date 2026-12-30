@@ -517,7 +517,7 @@ abstract class VulcanActivity : Activity() {
      */
     fun shortcutMade(ok: Boolean, data: android.content.Intent?, end: HandOffEnd) {
         val done = onShortcutMade.also { onShortcutMade = null } ?: return
-        if (end == HandOffEnd.FAILED) return toast(R.string.shortcut_unavailable)
+        if (end == HandOffEnd.FAILED) return toast(R.string.shortcut_failed)
         if (!ok || data == null) return
         val req = runCatching { home.launcherApps.getPinItemRequest(data) }.getOrNull()
         if (req == null) {

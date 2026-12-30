@@ -60,6 +60,7 @@ import dev.vulcanlauncher.home.WeatherPrefs
 import dev.vulcanlauncher.home.WeatherView
 import dev.vulcanlauncher.home.REQ_ACTION_SHORTCUT
 import dev.vulcanlauncher.home.REQ_BIND
+import dev.vulcanlauncher.home.REQ_CALL
 import dev.vulcanlauncher.home.REQ_CONFIG
 import dev.vulcanlauncher.home.REQ_DOC
 import dev.vulcanlauncher.home.REQ_ICON
@@ -71,6 +72,7 @@ import dev.vulcanlauncher.home.WidgetFlow
 import dev.vulcanlauncher.home.WidgetHostView
 import dev.vulcanlauncher.home.Workspace
 import dev.vulcanlauncher.home.answerClose
+import dev.vulcanlauncher.home.callAnswered
 import dev.vulcanlauncher.home.clockView
 import dev.vulcanlauncher.home.closeOverlay
 import dev.vulcanlauncher.home.defaultLayout
@@ -1986,6 +1988,7 @@ class MainActivity : VulcanActivity() {
         if (requestCode == REQ_PERMISSION) {
             if (overlay?.kind == OverlayKind.NOW) reopenNow() else rebuild()
         }
+        if (requestCode == REQ_CALL) callAnswered(grantResults)
     }
 
     /** Sends a query to the chosen search engine (in the browser) or to the default web search app. */

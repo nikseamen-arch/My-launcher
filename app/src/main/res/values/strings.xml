@@ -573,6 +573,7 @@
     <string name="no_web_search_app">No app handles web search</string>
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="shortcut_unavailable">Shortcut isn\'t available (set My Launcher as the default launcher)</string>
+    <string name="shortcut_failed">The app didn\'t open this shortcut. Try adding it again</string>
     <string name="cant_open_activity">Can\'t open this activity</string>
     <string name="app_not_installed">App isn\'t installed</string>
     <string name="app_unavailable">%1$s can\'t open now. It may be turned off: see App info.</string>

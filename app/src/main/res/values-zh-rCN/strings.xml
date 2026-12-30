@@ -470,6 +470,7 @@
     <string name="no_web_search_app">没有可处理网页搜索的应用</string>
     <string name="cant_open">无法打开 %1$s</string>
     <string name="shortcut_unavailable">快捷方式不可用（请将 My Launcher 设为默认启动器）</string>
+    <string name="shortcut_failed">应用未能打开此快捷方式，请重新添加</string>
     <string name="cant_open_activity">无法打开此应用界面</string>
     <string name="app_not_installed">应用未安装</string>
     <string name="app_unavailable">暂时无法打开 %1$s。应用可能已停用，请查看“应用信息”。</string>

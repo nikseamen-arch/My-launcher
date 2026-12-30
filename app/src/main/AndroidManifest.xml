@@ -26,6 +26,11 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- An old-style Direct dial shortcut: Android wants the launcher that opens it to hold this. Asked for on the first
+         tap or swipe on one; refused, the dialler opens with the number instead. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
     <!-- "Hide clock": can only be granted from a computer (adb shell pm grant), never by the app itself. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         xmlns:tools="http://schemas.android.com/tools" tools:ignore="ProtectedPermissions" />

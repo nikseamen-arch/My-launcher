@@ -545,6 +545,7 @@
     <string name="no_web_search_app">Ninguna aplicación puede hacer búsquedas web</string>
     <string name="cant_open">No se puede abrir %1$s</string>
     <string name="shortcut_unavailable">El acceso directo no está disponible (configura My Launcher como launcher predeterminado)</string>
+    <string name="shortcut_failed">La app no abrió este acceso directo. Prueba a añadirlo de nuevo</string>
     <string name="cant_open_activity">No se puede abrir esta actividad</string>
     <string name="app_not_installed">La aplicación no está instalada</string>
     <string name="app_unavailable">%1$s no se puede abrir ahora. Puede que esté desactivada: consulta la información de la aplicación.</string>

@@ -444,6 +444,7 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="shape_teardrop">Tropfen</string>
     <string name="shape_vessel">Gefäß</string>
     <string name="shortcut_unavailable">"Verknüpfung ist nicht verfügbar (lege My Launcher als Standard-Launcher fest)"</string>
+    <string name="shortcut_failed">Die App hat diese Verknüpfung nicht geöffnet. Füge sie neu hinzu</string>
     <string name="shortcuts">Verknüpfungen</string>
     <string name="skipped_settings">"Übersprungene Einstellungen mit Werten, die My Launcher nicht nutzen kann: %1$s"</string>
     <string name="sort_az">Titel (A–Z)</string>
