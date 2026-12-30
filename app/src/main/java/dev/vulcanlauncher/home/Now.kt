@@ -249,6 +249,11 @@ class NowAhead(private val a: MainActivity) {
         scheduleBuild()
     }
 
+    /** Music notifications can invalidate the cards, but do not discard a ready news page on every burst. */
+    fun mediaChanged() {
+        if (ready?.third?.showsCards != false) prepare()
+    }
+
     /** Drops any prebuilt panel and cancels a pending build (called on rebuild/destroy). */
     fun clear() {
         ready = null
@@ -1130,6 +1135,28 @@ fun MainActivity.pullNow(px: Float, vx: Float, end: Boolean): Boolean {
 class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1) : FrameLayout(a) {
     private var anim: android.animation.ValueAnimator? = null
     private var settlingOpen = false
+    private var pendingContent: (() -> Unit)? = null
+
+    /** Do not rebuild a large news/feed subtree while the panel is following a swipe or settling. */
+    fun updateWhenOpen(update: () -> Unit) {
+        if (!isAttachedToWindow || (progress >= 1f && anim == null)) {
+            pendingContent = null
+            update()
+        } else pendingContent = update
+    }
+
+    private fun flushContent() {
+        if (pendingContent == null) return
+        val alive = a.lifetime.token()
+        postOnAnimation {
+            if (alive() && isAttachedToWindow && a.overlay?.view === this && progress >= 1f && anim == null) {
+                val update = pendingContent
+                pendingContent = null
+                update?.invoke()
+            }
+        }
+    }
+
     internal var scrollView: ScrollView? = null
     internal var mediaKey: String? = null
 
@@ -1174,7 +1201,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
         val alive = a.lifetime.token()
         anim =
             android.animation.ValueAnimator.ofFloat(progress, if (open) 1f else 0f).apply {
-                duration = Motion.ms((180 + 100 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong())
+                duration = Motion.ms((195 + 110 * kotlin.math.abs((if (open) 1f else 0f) - progress)).toLong())
                 interpolator = EASE
                 addUpdateListener { if (alive()) progress = it.animatedValue as Float }
                 addListener(
@@ -1196,6 +1223,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
                             }
                             if (cancelled || !alive()) return
                             if (!open && a.overlay?.view === this@NowPanel) a.closeOverlay(animate = false)
+                            else if (open) flushContent()
                         }
                     },
                 )
@@ -1221,7 +1249,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
         }
         anim =
             android.animation.ValueAnimator.ofFloat(progress, 0f).apply {
-                duration = Motion.ms((180 + 100 * kotlin.math.abs(progress)).toLong())
+                duration = Motion.ms((195 + 110 * kotlin.math.abs(progress)).toLong())
                 interpolator = EASE
                 addUpdateListener {
                     if (!alive()) return@addUpdateListener
@@ -1251,6 +1279,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
     private var velocity: android.view.VelocityTracker? = null
 
     override fun onDetachedFromWindow() {
+        pendingContent = null
         anim?.cancel()
         anim = null
         velocity?.recycle()

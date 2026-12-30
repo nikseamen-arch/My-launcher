@@ -125,7 +125,8 @@ fun MainActivity.refreshOverlay() {
 /** "Item removed · Undo" for 2.5 seconds, just above the navigation bar; [finalize] runs if it wasn't undone. */
 // Finalize is skipped if the activity is destroyed within the 2.5 s; the next start frees that widget ID
 // (MainActivity.onCreate).
-fun MainActivity.showUndo(item: Item, finalize: () -> Unit) {
+fun MainActivity.showUndo(item: Item, index: Int, finalize: () -> Unit) {
+    val inner = store.inner
     if (!looks.on("undoBar")) {
         finalize()
         return
@@ -140,22 +141,57 @@ fun MainActivity.showUndo(item: Item, finalize: () -> Unit) {
         },
     ) {
         widgetFlow.undoWidgetIds -= ids
-        // Its page may have been removed or its cells taken in the meantime: it then goes to the first free spot.
-        val validPage = isDock(item.page) || item.page in 0 until pageLayout.pages
-        val occupied =
-            !validPage ||
-                items.any { it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }
-        if (occupied) {
+        // A fold or a rebuild must not put an item from the other screen on this one.
+        if (store.inner != inner) {
+            finalize()
+            toast(R.string.undo_too_late)
+            return@snackbar
+        }
+        var restored = false
+        editLayout { layout ->
+            val next = undoRemovalAt(
+                layout, item, index, looks.cols * sub, looks.rows * sub,
+                looks.dockCols, looks.dockPages, looks.on("widgetOverlap"),
+            )
+            if (next != null) restored = true
+            next ?: layout
+        }
+        // Only relocate if its page really disappeared or a new item blocks the original position.
+        if (!restored) {
             // A dock item counts whole dock columns: on home it takes sub-cells.
             val (w, h) = dropSpan(item, toDock = false, sub, looks.cols * sub, looks.rows * sub)
             if (!addItem(if (isDock(item.page)) item.copy(w = w, h = h) else item, quiet = true)) {
                 finalize()
                 toast(R.string.no_room)
             }
-        } else {
-            editItems { it += item }
         }
     }
+}
+
+/** The removed item keeps its fine offsets, stack and drawing order, including intentional overlap. */
+internal fun undoRemovalAt(
+    layout: PageLayout,
+    item: Item,
+    index: Int,
+    cols: Int,
+    rows: Int,
+    dockCols: Int,
+    dockPages: Int,
+    overlapOk: Boolean,
+): PageLayout? {
+    val fits =
+        if (isDock(item.page))
+            dev.vulcanlauncher.model.dockIndex(item.page) < dockPages &&
+                item.x >= 0 && item.x + item.w <= dockCols && item.y == 0
+        else
+            item.page in 0 until layout.pages && item.x >= 0 && item.y >= 0 &&
+                item.x + item.w <= cols && item.y + item.h <= rows
+    if (!fits) return null
+    if (item in layout.items) return layout
+    if (!(overlapOk && item.isBlock) &&
+        layout.items.any { it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }
+    ) return null
+    return layout.copy(items = layout.items.toMutableList().apply { add(index.coerceIn(0, size), item) })
 }
 
 /** "[message] · Undo" after a widget was moved or resized: puts home back as it was [before]. */

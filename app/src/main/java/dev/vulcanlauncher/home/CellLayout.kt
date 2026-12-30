@@ -277,7 +277,7 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         landing = null
         following = Outline(RectF(at)).also {
             outlines += it
-            it.fade(1f)
+            it.fade(1f, 120)
         }
     }
 
@@ -332,11 +332,11 @@ class CellLayout(context: Context, var cols: Int, val rows: Int, val page: Int, 
         var alpha = 0f
         private var anim: ValueAnimator? = null
 
-        fun fade(to: Float) {
+        fun fade(to: Float, millis: Long = 500) {
             anim?.cancel()
             anim =
                 ValueAnimator.ofFloat(alpha, to).apply {
-                    duration = 500
+                    duration = dev.vulcanlauncher.model.Motion.ms(millis)
                     interpolator = DecelerateInterpolator()
                     addUpdateListener {
                         alpha = it.animatedValue as Float

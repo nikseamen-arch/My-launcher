@@ -95,9 +95,10 @@ class WidgetFlow(private val a: MainActivity) {
 
     /** Forgets the kept views of every widget not in [ids]. */
     fun keepViews(ids: Set<Int>) {
-        widgetFrames.keys.retainAll(ids)
-        tints.keys.retainAll(ids)
-        stackShown.keys.retainAll(ids)
+        val held = ids + undoWidgetIds
+        widgetFrames.keys.retainAll(held)
+        tints.keys.retainAll(held)
+        stackShown.keys.retainAll(held)
     }
 
     /** Evicts any kept view/state for [id] and frees the widget ID from Android's host. */
@@ -215,9 +216,12 @@ class WidgetFlow(private val a: MainActivity) {
         if (a.overlays.panel?.view !is ResizeFrame) return reportSize(hv, d)
         // The app's redraw for the new size comes later, some time after the report: that one fades in too.
         (hv as? WidgetHostView)?.fadeUntil = android.os.SystemClock.uptimeMillis() + 2500
-        val report = Runnable { if (hv.isAttachedToWindow && !a.isDestroyed) reportSize(hv, d) }
+        val report = Runnable {
+            sizeWaiting.remove(hv)
+            if (hv.isAttachedToWindow && !a.isDestroyed) reportSize(hv, d)
+        }
         sizeWaiting[hv] = report
-        hv.postDelayed(report, 350)
+        hv.postDelayed(report, 220)
     }
 
     /** Tells the widget the room it has inside its padding, in dp. [d]: Android's own widget padding. */

@@ -1,11 +1,10 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.23
+### Что нового в 0.37.3.24
 
-- Защита раскладки рабочего стола и виджетов при запоздалых действиях.
-- Исправлено восстановление резервной копии из файлового менеджера и определение изменений для автокопий в папке.
-- Повышена устойчивость при закреплении ярлыков и запуске лаунчера.
-- Сохранены оформление, раздельные рабочие столы Fold и интеграция с приложениями автора.
+- Отмена удаления возвращает виджет на прежнее место, если оно доступно.
+- Более плавное переключение рабочих столов, новостей и Wi-Fi.
+- Быстрее реагируют перемещение и изменение размера виджетов.
 
 ### Установка
 
@@ -15,4 +14,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.23: safer widget and layout handling, backup restore and folder copies, pin requests and startup. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.24: more precise undo of widget removal, smoother page transitions and faster widget drag and resize response. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

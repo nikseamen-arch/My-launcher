@@ -508,7 +508,7 @@ class MainActivity : VulcanActivity() {
         notifyQueued = false
         if (!isDestroyed) {
             glance.update()
-            if (overlay?.kind == OverlayKind.NOW) refreshNowMedia() else nowAhead.prepare()
+            if (overlay?.kind == OverlayKind.NOW) refreshNowMedia() else nowAhead.mediaChanged()
         }
     }
 
@@ -2772,8 +2772,13 @@ class MainActivity : VulcanActivity() {
 
     fun removeItem(item: Item) {
         if (item !in items) return // a second tap on Remove while the menu fades
-        editItems(redraw = false) { it.remove(item) }
-        showUndo(item) {
+        var index = -1
+        editItems(redraw = false) { list ->
+            index = list.indexOf(item)
+            if (index >= 0) list.removeAt(index)
+        }
+        if (index < 0) return
+        showUndo(item, index) {
             item.widgetIds.forEach(widgetFlow::dropWidget)
             if (item.isShortcut) syncPins(item.pkg, item.user)
         }

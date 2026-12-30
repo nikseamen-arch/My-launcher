@@ -305,7 +305,7 @@ class Workspace(context: Context) : ViewGroup(context) {
         anim =
             ValueAnimator.ofInt(scrollX, destination).apply {
                 duration =
-                    Motion.ms(snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV).coerceIn(220, 280))
+                    Motion.ms(snapDuration(abs(destination - scrollX), width, velocity, minFling, minSnapV).coerceIn(235, 315))
                 interpolator = SCROLL
                 // The real and translated pages coincide here. A cancelled animator never commits a stale destination.
                 addUpdateListener {

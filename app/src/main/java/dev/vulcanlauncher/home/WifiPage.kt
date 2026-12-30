@@ -303,6 +303,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
     var waiting = false
     var days = WifiCache.days
     var problem = 0
+    var panel: NowPanel? = null
 
     fun hidden() = wifiHidden
     fun period() = savedPeriod()
@@ -798,7 +799,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
                     updated.text =
                         getString(R.string.wifi_updated, android.text.format.DateFormat.getTimeFormat(this).format(Date()))
                 }
-                show()
+                panel?.updateWhenOpen(::show) ?: show()
             }
         }
     }
@@ -886,7 +887,7 @@ fun MainActivity.buildWifiPage(): NowPanel {
 
     show()
 
-    return NowPanel(this, m3, side = 1).apply {
+    return NowPanel(this, m3, side = 1).also { panel = it }.apply {
         if (glass == null) setBackgroundColor(m3.surface and 0xFFFFFF or 0xF2000000.toInt())
         else {
             val tint = glass.pageTint(viewBlur)

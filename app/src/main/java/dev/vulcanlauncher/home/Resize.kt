@@ -143,6 +143,7 @@ class ResizeFrame(
     /** On home a widget takes the very size of the frame; in the dock, whole columns. */
     private val loose = !isDock(item.page)
     private var edge = -1
+    private var moved = false
     /** The frame as drawn while it follows the finger or settles; null: it sits on the widget. */
     private var free: RectF? = null
     /** From the finger to the edge it took hold of, so the edge doesn't jump to the finger. */
@@ -299,7 +300,7 @@ class ResizeFrame(
         val next = item.placed(cell.toFine(RectF(rc).apply { offset(-ox, -oy) }), cell.cols, cell.rows)
         if (next == now) return
         now = next
-        settleWidget()
+        // Free resizing has no intermediate scale animation; request the final layout for this frame directly.
         widget.layoutParams = params(now)
     }
 
@@ -377,7 +378,7 @@ class ResizeFrame(
         val to = gridRect()
         settling =
             ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = Motion.ms(220)
+                duration = Motion.ms(160)
                 interpolator = DecelerateInterpolator()
                 addUpdateListener {
                     val f = it.animatedValue as Float
@@ -410,6 +411,7 @@ class ResizeFrame(
             MotionEvent.ACTION_DOWN -> {
                 settling?.cancel()
                 start = now
+                moved = false
                 edge = nearestHandle(places(10.5f * a.dp), ev.x, ev.y, 32 * a.dp) ?: -1
                 if (edge >= 0)
                     grab =
@@ -423,17 +425,24 @@ class ResizeFrame(
             }
             MotionEvent.ACTION_MOVE ->
                 if (edge >= 0 && cell.cellW > 0 && cell.cellH > 0) {
+                    moved = true
                     val side = side(edge)
                     drag(side, (if (side == LEFT || side == RIGHT) ev.x else ev.y) + grab)
                 }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                // UP may carry the last few pixels after the last MOVE.
+                if (ev.actionMasked == MotionEvent.ACTION_UP && moved && edge >= 0 && cell.cellW > 0 && cell.cellH > 0) {
+                    val side = side(edge)
+                    drag(side, (if (side == LEFT || side == RIGHT) ev.x else ev.y) + grab)
+                }
                 if (ev.actionMasked == MotionEvent.ACTION_CANCEL && now != start) {
                     now = start
                     settleWidget()
                     widget.layoutParams = params(now)
                 }
                 edge = -1
+                moved = false
                 release()
             }
         }

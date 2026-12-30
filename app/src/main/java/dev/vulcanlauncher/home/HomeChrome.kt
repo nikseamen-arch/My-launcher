@@ -200,7 +200,17 @@ class HomeChrome(private val a: MainActivity) {
 
     fun setNowProgress(p: Float) {
         nowProgress = p.coerceIn(-1f, 1f)
-        reconcile()
+        // The overlay host reconciles visibility at open/close. Between those boundaries only the transforms
+        // change; don't scan dock coverage, recover drag state or resync warning windows on every frame.
+        val magnitude = kotlin.math.abs(nowProgress)
+        val moving = magnitude > 0f && magnitude < 1f
+        if (moving && a.viewsReady && a.overlay?.kind == OverlayKind.NOW &&
+            a.drag.homeState == HomeState.NORMAL && !a.drag.dragging &&
+            a.drawerOrNull?.visible != true && a.overlays.menu == null
+        ) {
+            val depth = kotlin.math.abs(nowProgress)
+            applyContent(1f - depth, nowProgress * 0.2f, 0f, depth, false)
+        } else reconcile()
     }
 
     fun cancel() {
@@ -321,22 +331,27 @@ class HomeChrome(private val a: MainActivity) {
         resetStrayTransforms(a.dockBox)
         resetStrayTransforms(a.indicator)
 
-        if (a.content.alpha != state.contentAlpha) a.content.alpha = state.contentAlpha
-        val wantA11y =
-            if (state.contentAlpha <= 0f) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        if (a.content.importantForAccessibility != wantA11y) a.content.importantForAccessibility = wantA11y
-        val tx = state.contentTranslationXRatio * a.root.width
-        if (a.content.translationX != tx) a.content.translationX = tx
-        val ty = state.contentTranslationYDp * a.dp
-        if (a.content.translationY != ty) a.content.translationY = ty
-
-        a.depth.set(state.depth, blur = state.depthBlur)
+        applyContent(
+            state.contentAlpha, state.contentTranslationXRatio, state.contentTranslationYDp, state.depth, state.depthBlur,
+        )
         updateDockCover()
         if (becameVisible && a.looks.on("dockOverlay") && !a.landscape && !a.dockBox.isLaidOut) {
             a.afterLayout(a.dockBox) { updateDockCover() }
         }
         a.syncBar()
+    }
+
+    private fun applyContent(alpha: Float, txRatio: Float, tyDp: Float, depth: Float, blur: Boolean) {
+        if (a.content.alpha != alpha) a.content.alpha = alpha
+        val wantA11y =
+            if (alpha <= 0f) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (a.content.importantForAccessibility != wantA11y) a.content.importantForAccessibility = wantA11y
+        val tx = txRatio * a.root.width
+        if (a.content.translationX != tx) a.content.translationX = tx
+        val ty = tyDp * a.dp
+        if (a.content.translationY != ty) a.content.translationY = ty
+        a.depth.set(depth, blur = blur)
     }
 
     private fun applyChromeAlpha(alpha: Float) {

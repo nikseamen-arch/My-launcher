@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.24 (67)
+
+Not checked on a device yet.
+
+- Undo removal restores the original widget coordinates, free-size offsets and layer order when the original slot remains valid.
+- Reduce expensive chrome and feed redraws during side-page swipes; slightly soften workspace and side-page settling.
+- Faster widget drag recognition, resize feedback and size reporting; preserve the final touch position.
+- No changes to app identity, signing, permissions or experimental branch.
+
 ## 0.37.3.23 (66)
 
 Not checked on a device yet.

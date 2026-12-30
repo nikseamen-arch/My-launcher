@@ -92,6 +92,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
     var working = false
     var next: Runnable? = null
     var expanded = false
+    var panel: NowPanel? = null
     // Unfolded (or a tablet): the lead and the summary stay put and only the list scrolls. A phone held sideways is
     // wide too, but too low for that.
     val wide = resources.configuration.run { screenWidthDp >= 600 && screenHeightDp >= 600 }
@@ -425,7 +426,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
                             )
                     }
                 // The same stories again: leave the page and its pictures as they are.
-                if (fresh || finished) show()
+                if (fresh || finished) panel?.updateWhenOpen(::show) ?: show()
             }
         }
     }
@@ -495,7 +496,7 @@ fun MainActivity.buildNewsPage(): NowPanel {
     // Built ahead, the page comes on screen later than it was filled.
     lamp.onShown = { load() }
 
-    return NowPanel(this, m3).apply {
+    return NowPanel(this, m3).also { panel = it }.apply {
         if (glass == null) setBackgroundColor(m3.surface and 0xFFFFFF or 0xF2000000.toInt())
         else {
             val tint = glass.pageTint(viewBlur)
