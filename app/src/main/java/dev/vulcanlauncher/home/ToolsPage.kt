@@ -114,7 +114,7 @@ fun MainActivity.buildToolsPage(): NowPanel {
         row().apply {
             addView(label(getString(R.string.now_tools), 26f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(
-                key("⚙", getString(R.string.tools_page_settings)) { shortcuts.edit() },
+                key("⚙", getString(R.string.tools_page_settings)) { shortcuts.showEditor() },
                 LinearLayout.LayoutParams(px(48), px(48)),
             )
         },

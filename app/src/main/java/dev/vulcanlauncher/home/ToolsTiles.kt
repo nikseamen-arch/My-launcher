@@ -145,7 +145,7 @@ internal class ToolsTiles(
             card.addView(a.text(a.getString(R.string.tools_add_tile), 15f, accent).apply {
                 minHeight = px(48)
                 gravity = Gravity.CENTER_VERTICAL
-                setOnClickListener { edit() }
+                setOnClickListener { showEditor() }
             })
             return
         }
@@ -170,7 +170,8 @@ internal class ToolsTiles(
         }
     }
 
-    fun edit() {
+    fun showEditor() {
+        targets.clear() // Recheck the device's available settings when opening the editor.
         // Draft changes take effect only after Done; Back discards them.
         val all = available(tileCatalog.map { it.id })
         val supportedIds = all.map { it.id }.toSet()
