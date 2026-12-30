@@ -1418,4 +1418,15 @@
     <string name="wallpaper_inner_short">内屏</string>
     <string name="wallpaper_open_inner">展开手机以设置内屏壁纸</string>
     <string name="wallpaper_open_cover">合上手机以设置外屏壁纸</string>
+    <string name="themes_title">现成主题</string>
+    <string name="themes_ready">现成</string>
+    <string name="themes_mine">我的主题</string>
+    <string name="themes_save">保存当前外观</string>
+    <string name="themes_keeps">不变：壁纸、网格、应用、小部件、手势和图标包。</string>
+    <string name="themes_first">当前外观将保存为“%1$s”。</string>
+    <string name="theme_my_look">我的外观</string>
+    <string name="theme_is_on">已启用“%1$s”</string>
+    <string name="theme_update">更新为当前外观</string>
+    <string name="theme_rename">重命名</string>
+    <string name="theme_deleted">已删除“%1$s”</string>
 </resources>

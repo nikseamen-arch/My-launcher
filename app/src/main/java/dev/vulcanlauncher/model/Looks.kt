@@ -1190,7 +1190,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
             listOf(
                 R.string.sec_icons to
                     listOf("iconPack+themedIcons+autogen", "shape+reshape+normalize+iconShadow+iconGlass+legacyIcons"),
-                R.string.sec_colors_night to listOf("accent", "@colors", "nightMode+nightStart+nightEnd"),
+                R.string.sec_colors_night to listOf("@themes", "accent", "@colors", "nightMode+nightStart+nightEnd"),
                 R.string.sec_glass to listOf("glassTheme+glassAlpha+glassBlur+glassGloss+glassEdge+glassEdgeWidth+glassRadius+glassShadow+glassDim+glassParts"),
                 R.string.sec_motion_blur to listOf("effects", "launchAnim", "blur", "haptics"),
                 R.string.sec_popups to
@@ -1365,6 +1365,15 @@ class Looks(context: Context) {
 
     fun applyStyle(settings: Map<String, String>) = app.editSaved {
         settings.forEach { (k, v) -> looks.putString(at(k), v) }
+    }
+
+    /** The look now, as a theme holds it ([THEME_STORED]). */
+    fun theme(): Map<String, String> =
+        THEME_STORED.mapNotNull { k -> prefs.getString(k, null)?.let { k to it } }.toMap()
+
+    /** Takes the look [values], on both screens of a foldable; what it leaves out goes back to its default. */
+    fun putTheme(values: Map<String, String>) = app.editSaved {
+        THEME_STORED.forEach { k -> values[k]?.let { looks.putString(k, it) } ?: looks.remove(k) }
     }
 
     /** Every stored value, to tell whether any changed. */

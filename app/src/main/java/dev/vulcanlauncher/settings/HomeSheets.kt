@@ -79,14 +79,14 @@ internal val SAMPLE_ICON_COLORS =
 private fun parseColorOr(value: String, fallback: Int): Int =
     if (value == "system") fallback else runCatching { Color.parseColor(value) }.getOrDefault(fallback)
 
-private fun drawDuskBg(canvas: Canvas, w: Float, h: Float, radius: Float, paint: Paint) {
+internal fun drawDuskBg(canvas: Canvas, w: Float, h: Float, radius: Float, paint: Paint) {
     paint.style = Paint.Style.FILL
     paint.shader = LinearGradient(0f, 0f, w, h, DUSK_TOP, DUSK_BOTTOM, Shader.TileMode.CLAMP)
     canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
     paint.shader = null
 }
 
-private fun drawScaledShape(canvas: Canvas, shape: Path, cx: Float, cy: Float, size: Float, color: Int, paint: Paint) {
+internal fun drawScaledShape(canvas: Canvas, shape: Path, cx: Float, cy: Float, size: Float, color: Int, paint: Paint) {
     paint.style = Paint.Style.FILL
     paint.color = color
     canvas.save()

@@ -168,6 +168,7 @@ import dev.vulcanlauncher.model.removeApps
 import dev.vulcanlauncher.model.removePackage
 import dev.vulcanlauncher.model.savesNow
 import dev.vulcanlauncher.model.searchUrl
+import dev.vulcanlauncher.settings.ThemeUndo
 import dev.vulcanlauncher.settings.saveGroups
 import dev.vulcanlauncher.settings.warmBackdrop
 import dev.vulcanlauncher.ui.GlassBox
@@ -1818,6 +1819,7 @@ class MainActivity : VulcanActivity() {
             repo.checkThemeParkChanged { if (!isDestroyed) rebuild(forceIcons = true) }
         }
         refreshWelcome()
+        ThemeUndo.show(this)
         setClockHidden(true)
         depth.watchWallpaper(true)
         glance.update()

@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.19 (62)
+
+Not checked on a device.
+
+- Settings → Look & feel → Ready themes: Dark, Smoke, Light, AMOLED, Wallpaper and Minimal set glass, colours, icon shape, folders, dock and labels at once, on both screens of a foldable. A sheet says what changes first, and home offers Undo after.
+- My themes: the current look saved by name; hold one to update, rename, share or delete it. The look you had is saved by itself before the first theme. They are in backups.
+
 ## 0.37.3.18 (61)
 
 Released after the owner's "ok".

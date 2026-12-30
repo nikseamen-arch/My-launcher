@@ -5991,6 +5991,27 @@
             "$ref": "#/$defs/item"
           }
         },
+        "savedThemes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "values"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "values": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
         "launches": {
           "additionalProperties": {
             "type": "integer"

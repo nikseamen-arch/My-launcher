@@ -1453,4 +1453,15 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="wallpaper_inner_short">Innen</string>
     <string name="wallpaper_open_inner">Klappe das Telefon auf, um das Hintergrundbild des Innenbildschirms einzurichten</string>
     <string name="wallpaper_open_cover">Klappe das Telefon zu, um das Hintergrundbild des Außenbildschirms einzurichten</string>
+    <string name="themes_title">Fertige Designs</string>
+    <string name="themes_ready">Fertig</string>
+    <string name="themes_mine">Meine Designs</string>
+    <string name="themes_save">Aktuelles Aussehen speichern</string>
+    <string name="themes_keeps">Bleiben gleich: Hintergrundbild, Raster, Apps, Widgets, Gesten und Symbolpaket.</string>
+    <string name="themes_first">Das jetzige Aussehen wird als „%1$s“ gespeichert.</string>
+    <string name="theme_my_look">Mein Aussehen</string>
+    <string name="theme_is_on">„%1$s“ ist aktiv</string>
+    <string name="theme_update">Mit aktuellem Aussehen aktualisieren</string>
+    <string name="theme_rename">Umbenennen</string>
+    <string name="theme_deleted">„%1$s“ gelöscht</string>
 </resources>

@@ -1460,4 +1460,15 @@
     <string name="wallpaper_inner_short">Interno</string>
     <string name="wallpaper_open_inner">Apri il telefono per impostare lo sfondo dello schermo interno</string>
     <string name="wallpaper_open_cover">Chiudi il telefono per impostare lo sfondo dello schermo esterno</string>
+    <string name="themes_title">Temi pronti</string>
+    <string name="themes_ready">Pronti</string>
+    <string name="themes_mine">I miei temi</string>
+    <string name="themes_save">Salva l’aspetto attuale</string>
+    <string name="themes_keeps">Non cambiano: sfondo, griglia, app, widget, gesti e pacchetto di icone.</string>
+    <string name="themes_first">L’aspetto attuale verrà salvato come “%1$s”.</string>
+    <string name="theme_my_look">Il mio aspetto</string>
+    <string name="theme_is_on">“%1$s” è attivo</string>
+    <string name="theme_update">Aggiorna all’aspetto attuale</string>
+    <string name="theme_rename">Rinomina</string>
+    <string name="theme_deleted">“%1$s” eliminato</string>
 </resources>

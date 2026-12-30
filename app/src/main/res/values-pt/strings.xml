@@ -1461,4 +1461,15 @@
     <string name="wallpaper_inner_short">Interna</string>
     <string name="wallpaper_open_inner">Abra o telefone para ajustar o papel de parede da tela interna</string>
     <string name="wallpaper_open_cover">Feche o telefone para ajustar o papel de parede da tela externa</string>
+    <string name="themes_title">Temas prontos</string>
+    <string name="themes_ready">Prontos</string>
+    <string name="themes_mine">Meus temas</string>
+    <string name="themes_save">Salvar a aparência atual</string>
+    <string name="themes_keeps">Não mudam: papel de parede, grade, apps, widgets, gestos e pacote de ícones.</string>
+    <string name="themes_first">A aparência atual será salva como “%1$s”.</string>
+    <string name="theme_my_look">Minha aparência</string>
+    <string name="theme_is_on">“%1$s” está ativado</string>
+    <string name="theme_update">Atualizar com a aparência atual</string>
+    <string name="theme_rename">Renomear</string>
+    <string name="theme_deleted">“%1$s” excluído</string>
 </resources>

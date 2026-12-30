@@ -1459,4 +1459,15 @@
     <string name="wallpaper_inner_short">Binnen</string>
     <string name="wallpaper_open_inner">Klap de telefoon open om de achtergrond van het binnenscherm in te stellen</string>
     <string name="wallpaper_open_cover">Klap de telefoon dicht om de achtergrond van het buitenscherm in te stellen</string>
+    <string name="themes_title">Kant-en-klare thema’s</string>
+    <string name="themes_ready">Kant-en-klaar</string>
+    <string name="themes_mine">Mijn thema’s</string>
+    <string name="themes_save">Huidig uiterlijk opslaan</string>
+    <string name="themes_keeps">Blijven gelijk: achtergrond, raster, apps, widgets, gebaren en pictogrampakket.</string>
+    <string name="themes_first">Het huidige uiterlijk wordt opgeslagen als ‘%1$s’.</string>
+    <string name="theme_my_look">Mijn uiterlijk</string>
+    <string name="theme_is_on">‘%1$s’ is actief</string>
+    <string name="theme_update">Bijwerken naar huidig uiterlijk</string>
+    <string name="theme_rename">Naam wijzigen</string>
+    <string name="theme_deleted">‘%1$s’ verwijderd</string>
 </resources>

@@ -1802,4 +1802,21 @@
     <string name="wallpaper_inner_short">Inner</string>
     <string name="wallpaper_open_inner">Unfold the phone to set up the inner screen’s wallpaper</string>
     <string name="wallpaper_open_cover">Fold the phone to set up the cover screen’s wallpaper</string>
+    <string name="themes_title">Ready themes</string>
+    <string name="themes_ready">Ready</string>
+    <string name="themes_mine">My themes</string>
+    <string name="themes_save">Save the current look</string>
+    <string name="themes_keeps">Not changed: wallpaper, grid, apps, widgets, gestures and icon pack.</string>
+    <string name="themes_first">The look you have now will be saved as “%1$s”.</string>
+    <string name="theme_my_look">My look</string>
+    <string name="theme_is_on">“%1$s” is on</string>
+    <string name="theme_update">Update to the current look</string>
+    <string name="theme_rename">Rename</string>
+    <string name="theme_deleted">“%1$s” deleted</string>
+    <string name="look_dark" translatable="false">Dark</string>
+    <string name="look_smoke" translatable="false">Smoke</string>
+    <string name="look_light" translatable="false">Light</string>
+    <string name="look_amoled" translatable="false">AMOLED</string>
+    <string name="look_wallpaper" translatable="false">Wallpaper</string>
+    <string name="look_minimal" translatable="false">Minimal</string>
 </resources>

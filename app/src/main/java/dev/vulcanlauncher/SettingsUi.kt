@@ -163,6 +163,9 @@ import dev.vulcanlauncher.settings.analyzeSmart
 import dev.vulcanlauncher.settings.smartFoldersPage
 import dev.vulcanlauncher.settings.tabsLink
 import dev.vulcanlauncher.settings.tabsPage
+import dev.vulcanlauncher.settings.themeNames
+import dev.vulcanlauncher.settings.themesLink
+import dev.vulcanlauncher.settings.themesPage
 import dev.vulcanlauncher.settings.visualCardGrid
 import dev.vulcanlauncher.settings.weatherPage
 import dev.vulcanlauncher.ui.CardPlace
@@ -205,11 +208,13 @@ private val SCREEN_GROUPS = setOf(HOME, DOCK_GROUP, DRAWER, FOLDERS, NOW)
 // Launcher pages under settings home, beside the categories.
 const val BACKUP = "Backup"
 const val PERMISSIONS = "Permissions"
+const val THEMES = "Themes"
 
 /** Colors sits under Look & feel and Dock under Home screen, as in Nova; Tabs and Folders under App drawer. */
 private val PARENT =
     mapOf(
         COLORS to LOOK,
+        THEMES to LOOK,
         ICON_PACK_PAGE to LOOK,
         TABS_GROUP to DRAWER,
         DRAWER_FOLDERS to DRAWER,
@@ -512,6 +517,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         BADGES -> badgesPage(list)
         NOW -> nowPage(list)
         COLORS -> colorsPage(list, restoring)
+        THEMES -> themesPage(list)
         ICON_PACK_PAGE -> iconPackPage(list)
         BACKUP -> backupPage(list)
         PERMISSIONS -> permissionsPage(list)
@@ -547,6 +553,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                     when (page) {
                         "" -> R.string.settings
                         COLORS -> R.string.custom_colors
+                        THEMES -> R.string.themes_title
                         ICON_PACK_PAGE -> R.string.set_iconPack
                         BACKUP -> R.string.backup_restore
                         PERMISSIONS -> R.string.permissions
@@ -1050,6 +1057,7 @@ private fun SettingsActivity.buildSearchIndex(): List<SettingsActivity.SearchEnt
     }
     addEntry(getString(R.string.hidden_apps), drawerTitle, getString(R.string.hidden_apps_info)) { hideAppsMenu() }
     addEntry(getString(R.string.custom_colors), lookTitle, getString(R.string.cat_look)) { showPage(COLORS) }
+    addEntry(getString(R.string.themes_title), lookTitle, themeNames()) { showPage(THEMES) }
     addEntry(
         getString(R.string.wallpaper_saturation_title),
         lookTitle,
@@ -1311,6 +1319,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
             "@tabs" -> tabsLink()
             "@folders" -> foldersLink()
             "@colors" -> colorsLink()
+            "@themes" -> themesLink()
             else -> byKey[key]?.let(::row)
         }?.apply { if (tag == null) tag = key }
     val sections = SECTIONS[group] ?: return panel(list, null, choices.map(::row))

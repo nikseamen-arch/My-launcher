@@ -1453,4 +1453,15 @@
     <string name="wallpaper_inner_short">Interne</string>
     <string name="wallpaper_open_inner">Dépliez le téléphone pour régler le fond d’écran interne</string>
     <string name="wallpaper_open_cover">Repliez le téléphone pour régler le fond d’écran externe</string>
+    <string name="themes_title">Thèmes prêts</string>
+    <string name="themes_ready">Prêts</string>
+    <string name="themes_mine">Mes thèmes</string>
+    <string name="themes_save">Enregistrer l’apparence actuelle</string>
+    <string name="themes_keeps">Inchangés : fond d’écran, grille, applis, widgets, gestes et pack d’icônes.</string>
+    <string name="themes_first">L’apparence actuelle sera enregistrée sous « %1$s ».</string>
+    <string name="theme_my_look">Mon apparence</string>
+    <string name="theme_is_on">« %1$s » est activé</string>
+    <string name="theme_update">Mettre à jour avec l’apparence actuelle</string>
+    <string name="theme_rename">Renommer</string>
+    <string name="theme_deleted">« %1$s » supprimé</string>
 </resources>

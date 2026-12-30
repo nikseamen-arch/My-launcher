@@ -1055,6 +1055,15 @@ class Store(private val context: Context) {
         else data.putString(DRAWER_SHORTCUTS, drawerShortcutsToJson(items))
     }
 
+    /** The looks saved by name, in the order they were saved. */
+    fun themes(): List<LookTheme> = themesFromJson(data.getString(SAVED_THEMES, null))
+
+    /** [change] on the list as stored now. */
+    fun editThemes(change: (List<LookTheme>) -> List<LookTheme>) = edit {
+        val next = change(themes())
+        if (next.isEmpty()) data.remove(SAVED_THEMES) else data.putString(SAVED_THEMES, themesToJson(next))
+    }
+
     /**
      * Whether backups are made by themselves, inside the launcher and in [backupFolder], every [backupEvery]. Off, the
      * kept ones stay to restore from, [backupNow] still makes one by hand, and [replace] still saves what a restore or a
@@ -1648,6 +1657,7 @@ private val JSON_DATA_KEYS =
         "unsuggested",
         "drawerOrder",
         DRAWER_SHORTCUTS,
+        SAVED_THEMES,
         "nowCustom",
     )
 

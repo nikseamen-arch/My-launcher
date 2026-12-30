@@ -1859,4 +1859,15 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="wallpaper_inner_short">Внутренний</string>
     <string name="wallpaper_open_inner">Раскройте телефон, чтобы настроить обои внутреннего экрана</string>
     <string name="wallpaper_open_cover">Сложите телефон, чтобы настроить обои внешнего экрана</string>
+    <string name="themes_title">Готовые темы</string>
+    <string name="themes_ready">Готовые</string>
+    <string name="themes_mine">Мои темы</string>
+    <string name="themes_save">Сохранить текущий вид</string>
+    <string name="themes_keeps">Не меняются: обои, сетка, программы, виджеты, жесты и набор значков.</string>
+    <string name="themes_first">Нынешний вид сохранится как «%1$s».</string>
+    <string name="theme_my_look">Мой вид</string>
+    <string name="theme_is_on">Тема «%1$s» включена</string>
+    <string name="theme_update">Обновить по текущему виду</string>
+    <string name="theme_rename">Переименовать</string>
+    <string name="theme_deleted">Тема «%1$s» удалена</string>
 </resources>

@@ -1459,4 +1459,15 @@
     <string name="wallpaper_inner_short">メイン</string>
     <string name="wallpaper_open_inner">メイン画面の壁紙を設定するにはスマートフォンを開いてください</string>
     <string name="wallpaper_open_cover">カバー画面の壁紙を設定するにはスマートフォンを閉じてください</string>
+    <string name="themes_title">用意されたテーマ</string>
+    <string name="themes_ready">用意されたもの</string>
+    <string name="themes_mine">マイテーマ</string>
+    <string name="themes_save">現在の外観を保存</string>
+    <string name="themes_keeps">壁紙、グリッド、アプリ、ウィジェット、ジェスチャー、アイコンパックは変わりません。</string>
+    <string name="themes_first">現在の外観は「%1$s」として保存されます。</string>
+    <string name="theme_my_look">マイ外観</string>
+    <string name="theme_is_on">「%1$s」を適用しました</string>
+    <string name="theme_update">現在の外観に更新</string>
+    <string name="theme_rename">名前を変更</string>
+    <string name="theme_deleted">「%1$s」を削除しました</string>
 </resources>
