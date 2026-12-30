@@ -1,5 +1,21 @@
 # AGENTS.md
 
+## My Launcher: this first
+
+This is My Launcher, the owner's fork of Vulcan Launcher 0.37.3. Where the text below (Vulcan's own) differs, this part wins.
+
+- Answer the owner in Russian, briefly: he works from a phone. Do only what he asks. When the look changes, show a mockup before any code.
+- Read `PROJECT.md` and the top of `CHANGELOG.md` first. `PROJECT.md` also lists what is postponed or refused; don't start those unasked.
+- `applicationId` is `com.premiumnews.launcher`, the code package stays `dev.vulcanlauncher`. Never change either, the signing key, the settings keys in `LOOKS` or the widget class names.
+- Builds run on GitHub (`.github/workflows/build.yml`): every push to a branch runs the tests and makes the signed APK (Actions → the run → Artifacts → `apk`). There is no `auto-release.yml` here and no local gate is needed.
+- **A push to `main` with a new `versionName` publishes a public release at once.** Work in a branch; merge to `main` only when the owner says to release.
+- Every APK handed to the owner gets its own `versionCode` and `versionName` (`app/build.gradle.kts`), else it won't install over the last one. The fourth number of the version is ours. Update `CHANGELOG.md`, `PROJECT.md` and, for people, `RELEASE.md`.
+- The certificate's SHA-256 must stay `e6bdb2282a588a1355d8584bb4fb5ad87f5cd1d40861bf05744ca5828ec1b443`: WiFi Traffic, Premium News and FlipClock check it. No keys, passwords or tokens in the repository, logs or chat: the repository is public.
+- Vulcan's newer versions are not merged whole (0.38 gave 46 conflicts). Fixes are carried over one by one. Don't take its `configChanges` for `MainActivity` (it breaks the separate layout of the Fold's inner screen) or its folder window.
+- Tests that often stop a change: `LooksTest` (a new setting needs `LOOKS`, `SECTIONS` and `docs/schema/vulcan-backup-2.json`, checked by `SchemaTest`), `StringsTest` (every text in all `values-*`), `CacheRuleTest` (new caches are listed), `WritePathTest` (saving only through `store.edit` / `editSaved`), `DockShownTest`, `FoldTest`.
+
+## Vulcan's guide
+
 An offline-first Android launcher; its only network use is the Smart folders AI step. Read `docs/ARCHITECTURE.md` before changing structure, `PRODUCT.md`, `DESIGN.md`, and `docs/SETTINGS-PATTERNS.md` before UX/UI edits, and `docs/BUILDING.md` for release, F-Droid, or Play builds.
 
 ## Build and test
