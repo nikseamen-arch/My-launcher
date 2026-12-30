@@ -1889,4 +1889,24 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">Громкость</string>
     <string name="tools_dnd">Не беспокоить</string>
+    <string name="tools_page_settings">Настройка страницы</string>
+    <string name="tools_tiles">Плитки</string>
+    <string name="tools_add_tile">Добавить плитку</string>
+    <string name="tools_no_tiles">Нет выбранных плиток</string>
+    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">Мобильная сеть</string>
+    <string name="tools_airplane">Режим полёта</string>
+    <string name="tools_display">Экран</string>
+    <string name="tools_sound">Звук</string>
+    <string name="tools_battery">Батарея</string>
+    <string name="tools_storage">Хранилище</string>
+    <string name="tools_notifications">Уведомления</string>
+    <string name="tools_location">Геолокация</string>
+    <string name="tools_security">Безопасность</string>
+    <string name="tools_accessibility">Спец. возможности</string>
+    <string name="tools_date">Дата и время</string>
+    <string name="tools_language">Язык</string>
+    <string name="tools_connections">Подключения</string>
+    <string name="tools_device">Устройство</string>
 </resources>

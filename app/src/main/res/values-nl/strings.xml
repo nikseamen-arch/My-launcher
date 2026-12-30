@@ -1489,4 +1489,24 @@
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">Volume</string>
     <string name="tools_dnd">Niet storen</string>
+    <string name="tools_page_settings">Pagina-instellingen</string>
+    <string name="tools_tiles">Tegels</string>
+    <string name="tools_add_tile">Tegel toevoegen</string>
+    <string name="tools_no_tiles">Geen tegels geselecteerd</string>
+    <string name="tools_wifi">Wifi</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">Mobiel netwerk</string>
+    <string name="tools_airplane">Vliegtuigstand</string>
+    <string name="tools_display">Scherm</string>
+    <string name="tools_sound">Geluid</string>
+    <string name="tools_battery">Batterij</string>
+    <string name="tools_storage">Opslag</string>
+    <string name="tools_notifications">Meldingen</string>
+    <string name="tools_location">Locatie</string>
+    <string name="tools_security">Beveiliging</string>
+    <string name="tools_accessibility">Toegankelijkheid</string>
+    <string name="tools_date">Datum en tijd</string>
+    <string name="tools_language">Taal</string>
+    <string name="tools_connections">Verbindingen</string>
+    <string name="tools_device">Apparaat</string>
 </resources>

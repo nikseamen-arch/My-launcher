@@ -1448,4 +1448,24 @@
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">音量</string>
     <string name="tools_dnd">勿扰模式</string>
+    <string name="tools_page_settings">页面设置</string>
+    <string name="tools_tiles">磁贴</string>
+    <string name="tools_add_tile">添加磁贴</string>
+    <string name="tools_no_tiles">未选择磁贴</string>
+    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_bluetooth">蓝牙</string>
+    <string name="tools_mobile">移动网络</string>
+    <string name="tools_airplane">飞行模式</string>
+    <string name="tools_display">显示</string>
+    <string name="tools_sound">声音</string>
+    <string name="tools_battery">电池</string>
+    <string name="tools_storage">存储</string>
+    <string name="tools_notifications">通知</string>
+    <string name="tools_location">位置信息</string>
+    <string name="tools_security">安全</string>
+    <string name="tools_accessibility">无障碍</string>
+    <string name="tools_date">日期和时间</string>
+    <string name="tools_language">语言</string>
+    <string name="tools_connections">连接</string>
+    <string name="tools_device">设备</string>
 </resources>

@@ -1490,4 +1490,24 @@
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">Volume</string>
     <string name="tools_dnd">Non disturbare</string>
+    <string name="tools_page_settings">Impostazioni pagina</string>
+    <string name="tools_tiles">Riquadri</string>
+    <string name="tools_add_tile">Aggiungi riquadro</string>
+    <string name="tools_no_tiles">Nessun riquadro selezionato</string>
+    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">Rete mobile</string>
+    <string name="tools_airplane">Modalità aereo</string>
+    <string name="tools_display">Schermo</string>
+    <string name="tools_sound">Audio</string>
+    <string name="tools_battery">Batteria</string>
+    <string name="tools_storage">Spazio di archiviazione</string>
+    <string name="tools_notifications">Notifiche</string>
+    <string name="tools_location">Posizione</string>
+    <string name="tools_security">Sicurezza</string>
+    <string name="tools_accessibility">Accessibilità</string>
+    <string name="tools_date">Data e ora</string>
+    <string name="tools_language">Lingua</string>
+    <string name="tools_connections">Connessioni</string>
+    <string name="tools_device">Dispositivo</string>
 </resources>

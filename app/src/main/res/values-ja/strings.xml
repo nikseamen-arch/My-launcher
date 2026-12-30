@@ -1489,4 +1489,24 @@
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">音量</string>
     <string name="tools_dnd">サイレント モード</string>
+    <string name="tools_page_settings">ページ設定</string>
+    <string name="tools_tiles">タイル</string>
+    <string name="tools_add_tile">タイルを追加</string>
+    <string name="tools_no_tiles">タイルが選択されていません</string>
+    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">モバイルネットワーク</string>
+    <string name="tools_airplane">機内モード</string>
+    <string name="tools_display">画面</string>
+    <string name="tools_sound">音</string>
+    <string name="tools_battery">バッテリー</string>
+    <string name="tools_storage">ストレージ</string>
+    <string name="tools_notifications">通知</string>
+    <string name="tools_location">位置情報</string>
+    <string name="tools_security">セキュリティ</string>
+    <string name="tools_accessibility">ユーザー補助</string>
+    <string name="tools_date">日付と時刻</string>
+    <string name="tools_language">言語</string>
+    <string name="tools_connections">接続</string>
+    <string name="tools_device">デバイス</string>
 </resources>

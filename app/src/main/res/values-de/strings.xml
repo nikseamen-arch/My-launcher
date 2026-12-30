@@ -1483,4 +1483,24 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">Lautstärke</string>
     <string name="tools_dnd">Nicht stören</string>
+    <string name="tools_page_settings">Seiteneinstellungen</string>
+    <string name="tools_tiles">Kacheln</string>
+    <string name="tools_add_tile">Kachel hinzufügen</string>
+    <string name="tools_no_tiles">Keine Kacheln ausgewählt</string>
+    <string name="tools_wifi">WLAN</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">Mobilfunk</string>
+    <string name="tools_airplane">Flugmodus</string>
+    <string name="tools_display">Anzeige</string>
+    <string name="tools_sound">Ton</string>
+    <string name="tools_battery">Akku</string>
+    <string name="tools_storage">Speicher</string>
+    <string name="tools_notifications">Benachrichtigungen</string>
+    <string name="tools_location">Standort</string>
+    <string name="tools_security">Sicherheit</string>
+    <string name="tools_accessibility">Bedienungshilfen</string>
+    <string name="tools_date">Datum und Uhrzeit</string>
+    <string name="tools_language">Sprache</string>
+    <string name="tools_connections">Verbindungen</string>
+    <string name="tools_device">Gerät</string>
 </resources>

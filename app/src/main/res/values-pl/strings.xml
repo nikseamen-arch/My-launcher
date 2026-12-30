@@ -1575,4 +1575,24 @@
     <string name="tools_nfc">NFC</string>
     <string name="tools_volume">Głośność</string>
     <string name="tools_dnd">Nie przeszkadzać</string>
+    <string name="tools_page_settings">Ustawienia strony</string>
+    <string name="tools_tiles">Kafelki</string>
+    <string name="tools_add_tile">Dodaj kafelek</string>
+    <string name="tools_no_tiles">Nie wybrano kafelków</string>
+    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_bluetooth">Bluetooth</string>
+    <string name="tools_mobile">Sieć komórkowa</string>
+    <string name="tools_airplane">Tryb samolotowy</string>
+    <string name="tools_display">Ekran</string>
+    <string name="tools_sound">Dźwięk</string>
+    <string name="tools_battery">Bateria</string>
+    <string name="tools_storage">Pamięć</string>
+    <string name="tools_notifications">Powiadomienia</string>
+    <string name="tools_location">Lokalizacja</string>
+    <string name="tools_security">Zabezpieczenia</string>
+    <string name="tools_accessibility">Ułatwienia dostępu</string>
+    <string name="tools_date">Data i godzina</string>
+    <string name="tools_language">Język</string>
+    <string name="tools_connections">Połączenia</string>
+    <string name="tools_device">Urządzenie</string>
 </resources>

@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.24-test (67)
+
+- Tools: stable calendar cells, fixed scrollable agenda viewport, cancel obsolete calendar queries; date and events replaced together, without an intermediate loading row.
+- Compact icon tiles open system settings, no switches or arrows. Gear edits their order, picks supported settings, removes and resets; choices are saved in the test application's layout data.
+- No changes to the production package or other apps. Device checks pending.
+
 ## 0.37.3.23-test (66)
 
 Independent test APK, not for public release. The Tools page includes a month calendar, local calendar events, and Android settings shortcuts. News and original Cards remain selectable. WiFi Traffic and weather integrations are disabled for the test package because their allowlists accept only the production package. Existing application settings and widget host storage are separate. Device checks pending.
