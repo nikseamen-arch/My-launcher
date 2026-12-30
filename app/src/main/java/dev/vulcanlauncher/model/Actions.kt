@@ -17,6 +17,9 @@ import kotlin.math.sqrt
 /** One launcher action: the [code] that is stored, its name, and its [symbol] on an action shortcut. */
 class Action(val code: String, val name: Int, val symbol: String)
 
+/** An app icon's own swipe: a menu of that app's shortcuts. Only an icon knows its app, so no gesture takes it. */
+const val APP_SHORTCUTS = "shortcuts"
+
 /** Every action, in the order pickers list them. A new one also needs its branch in HomeMenus.perform. */
 val ACTION_LIST =
     listOf(
@@ -58,6 +61,7 @@ fun actionName(code: String, text: (Int, Array<Any>) -> String, appLabel: (Strin
             text(R.string.action_jump_to_page, arrayOf((code.removePrefix("page:").toIntOrNull() ?: 0) + 1))
         code == "folder" -> text(R.string.action_open_folder, arrayOf())
         code == "first" -> text(R.string.action_first_in_folder, arrayOf())
+        code == APP_SHORTCUTS -> text(R.string.action_app_shortcuts, arrayOf())
         code.startsWith("app:") ->
             text(
                 R.string.action_open_app,

@@ -307,6 +307,29 @@ class HomeMenus(private val a: MainActivity) {
         }
     }
 
+    /** The shortcuts of [item]'s app alone, by its icon [v]: what a swipe on the icon can open ([APP_SHORTCUTS]). */
+    fun showShortcuts(v: IconView, item: Item) {
+        val app = a.repo.app(item.appKey) ?: return a.toast(R.string.app_not_installed)
+        val shortcuts = a.repo.shortcutsFor(app)
+        if (shortcuts.isEmpty()) return a.toast(R.string.no_app_shortcuts, a.repo.label(app))
+        // Over the icon, clear of its name, as the long-press menu.
+        val at = screenRect(v)
+        val icon = screenRect(v.image)
+        at.left = icon.left
+        at.right = icon.right
+        showMenu(at) {
+            shortcuts.forEachIndexed { i, s ->
+                if (i > 0 && a.looks.str("popupStyle") == "separate") addView(hairline())
+                addView(
+                    a.listItem(a.repo.shortcutIcon(s), s.shortLabel ?: "", dense = true) {
+                        closeMenu()
+                        a.startShortcut(s.`package`, s.id, s.userHandle, v)
+                    },
+                )
+            }
+        }
+    }
+
     /** The open long-press or home menu, an overlay inside this window. */
     val menu
         get() = a.overlays.menu

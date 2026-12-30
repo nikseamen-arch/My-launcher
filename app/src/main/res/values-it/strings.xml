@@ -1473,4 +1473,5 @@
     <string name="theme_deleted">“%1$s” eliminato</string>
     <string name="theme_icons">Cambia anche le icone</string>
     <string name="theme_icons_info">La forma e le icone a un colore</string>
+    <string name="action_app_shortcuts">Elenco delle scorciatoie dell’app</string>
 </resources>

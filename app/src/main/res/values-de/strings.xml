@@ -1466,4 +1466,5 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="theme_deleted">„%1$s“ gelöscht</string>
     <string name="theme_icons">Auch die Symbole ändern</string>
     <string name="theme_icons_info">Form und einfarbige Symbole</string>
+    <string name="action_app_shortcuts">Verknüpfungen der App als Liste</string>
 </resources>

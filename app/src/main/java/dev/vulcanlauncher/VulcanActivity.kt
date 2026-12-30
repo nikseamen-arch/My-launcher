@@ -21,6 +21,7 @@ import dev.vulcanlauncher.home.legacyShortcut
 import dev.vulcanlauncher.model.ACTIONS
 import dev.vulcanlauncher.model.ACTION_NAMES
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
+import dev.vulcanlauncher.model.APP_SHORTCUTS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.GLASS_THEMES
 import dev.vulcanlauncher.model.Looks
@@ -373,32 +374,55 @@ abstract class VulcanActivity : Activity() {
     }
 
     /**
-     * [folder]: a folder's swipe, which may also open its first item ("first") or the folder itself (listed last,
-     * "folder"). [shortcut]: offer app shortcuts.
+     * [folder]: a folder's swipe, which may also open its first item ("first") or the folder itself ("folder").
+     * [shortcut]: offer app shortcuts. [app]: the app whose icon is swiped: its own shortcuts come first, all of them at
+     * once ([APP_SHORTCUTS]) and each by itself. What an icon is mostly given stands above the launcher's own actions.
      */
-    fun pickAction(title: String, folder: Boolean = false, shortcut: Boolean = true, onPicked: (String) -> Unit) {
-        val extra =
-            listOfNotNull<Triple<String, Int, () -> Unit>>(
-                Triple("carousel", R.string.jump_to_page_item) {
-                    sheet()
-                        .setTitle(R.string.page)
-                        .setItems(Array(home.pageLayout.pages) { getString(R.string.page_n, it + 1) }) { _, p ->
-                            onPicked("page:$p")
-                        }
-                        .show()
-                },
-                Triple("apps", R.string.open_app_item) {
-                    pickApp(getString(R.string.open_app)) { onPicked("app:${it.key}") }
-                },
-                Triple("globe", R.string.open_website_item) { askWebsiteUrl(onPicked = onPicked) },
-                if (shortcut) Triple("link", R.string.app_shortcut_item) { pickShortcut(onPicked) } else null,
-                if (folder) Triple("apps", R.string.action_first_in_folder) { onPicked("first") } else null,
-                if (folder) Triple("folder", R.string.action_open_folder) { onPicked("folder") } else null,
-            )
-        val rows =
-            ACTIONS.zip(ACTION_NAMES).map { (a, n) -> ACTION_SYMBOLS[a]?.let { symbol(it) } to getString(n) } +
-                extra.map { symbol(it.first) to getString(it.second) }
-        pickList(title, rows) { i -> if (i < ACTIONS.size) onPicked(ACTIONS[i]) else extra[i - ACTIONS.size].third() }
+    fun pickAction(
+        title: String,
+        folder: Boolean = false,
+        shortcut: Boolean = true,
+        app: dev.vulcanlauncher.model.App? = null,
+        onPicked: (String) -> Unit,
+    ) {
+        val rows = ArrayList<Pair<android.graphics.drawable.Drawable?, CharSequence>>()
+        val picks = ArrayList<() -> Unit>()
+        fun row(icon: android.graphics.drawable.Drawable?, name: CharSequence, pick: () -> Unit) {
+            rows += icon to name
+            picks += pick
+        }
+        fun action(i: Int) =
+            row(ACTION_SYMBOLS[ACTIONS[i]]?.let { symbol(it) }, getString(ACTION_NAMES[i])) { onPicked(ACTIONS[i]) }
+        // "Nothing" stays at the top.
+        action(0)
+        if (folder) {
+            row(symbol("folder"), getString(R.string.action_open_folder)) { onPicked("folder") }
+            row(symbol("apps"), getString(R.string.action_first_in_folder)) { onPicked("first") }
+        }
+        val own = app?.let { home.repo.shortcutsFor(it) }.orEmpty()
+        if (app != null && own.isNotEmpty()) {
+            row(symbol("more"), getString(R.string.action_app_shortcuts)) { onPicked(APP_SHORTCUTS) }
+            // With the app's name: its Search isn't the launcher's.
+            for (s in own) row(home.repo.shortcutIcon(s), "${home.repo.label(app)}: ${s.shortLabel ?: ""}") {
+                home.syncPins(s.`package`, app.serial, also = s.id)
+                onPicked(shortcutCode(s.`package`, s.id, app.serial))
+            }
+        }
+        if (shortcut) row(symbol("link"), getString(R.string.app_shortcut_item)) { pickShortcut(onPicked) }
+        row(symbol("apps"), getString(R.string.open_app_item)) {
+            pickApp(getString(R.string.open_app)) { onPicked("app:${it.key}") }
+        }
+        row(symbol("globe"), getString(R.string.open_website_item)) { askWebsiteUrl(onPicked = onPicked) }
+        for (i in 1 until ACTIONS.size) action(i)
+        row(symbol("carousel"), getString(R.string.jump_to_page_item)) {
+            sheet()
+                .setTitle(R.string.page)
+                .setItems(Array(home.pageLayout.pages) { getString(R.string.page_n, it + 1) }) { _, p ->
+                    onPicked("page:$p")
+                }
+                .show()
+        }
+        pickList(title, rows) { picks[it]() }
     }
 
     /**

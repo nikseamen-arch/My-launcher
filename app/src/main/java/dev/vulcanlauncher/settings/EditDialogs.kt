@@ -46,7 +46,7 @@ data class ItemEdit(
 /**
  * Label, icon and whichever of [edit]'s other fields it has. Empty label or icon means "use the default", an empty
  * night icon the day one. [preview] draws an icon value ("" is the default icon). [pkg]: the app whose notification
- * settings the badge row links to.
+ * settings the badge row links to. [app]: the app whose shortcuts a swipe may open.
  */
 fun MainActivity.editDialog(
     title: String,
@@ -56,6 +56,7 @@ fun MainActivity.editDialog(
     folder: Boolean = false,
     defaultIcon: String = "",
     pkg: String? = null,
+    app: App? = null,
     onSave: (ItemEdit) -> Unit,
 ) {
     var iconV = edit.icon
@@ -123,7 +124,7 @@ fun MainActivity.editDialog(
             val shown = swipeV.ifEmpty { if (folder && looks.on("folderSwipe")) "folder" else "none" }
             rows.addView(
                 listItem(symbol("up"), getString(R.string.swipe_up_action), actionName(shown, repo::appLabel)) {
-                    pickAction(getString(R.string.swipe_up_action), folder) {
+                    pickAction(getString(R.string.swipe_up_action), folder, app = app) {
                         swipeV = if (it == "none" && !folder) "" else it
                         fillRows()
                     }
@@ -137,7 +138,7 @@ fun MainActivity.editDialog(
                     getString(R.string.swipe_down_action),
                     actionName(swipeDownV.ifEmpty { "none" }, repo::appLabel),
                 ) {
-                    pickAction(getString(R.string.swipe_down_action), folder) {
+                    pickAction(getString(R.string.swipe_down_action), folder, app = app) {
                         swipeDownV = if (it == "none") "" else it
                         fillRows()
                     }
@@ -293,6 +294,7 @@ fun MainActivity.editItem(
         item.folder,
         own,
         item.pkg.takeIf { item.isApp },
+        if (item.isApp) repo.app(item.appKey) else null,
     ) { e ->
         var clearedDrawerCustom = false
         if (own.isNotEmpty() && e.icon == own)

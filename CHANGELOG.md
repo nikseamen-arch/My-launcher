@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.21 (64)
+
+Not checked on a device.
+
+- A swipe on an app's icon can open a list of that app's shortcuts (Edit → Swipe up or down action → "The app's shortcuts, as a list"), or any one of them, named with the app so its Search isn't taken for the launcher's.
+- The list of swipe actions starts with these, then an app shortcut, an app and a website; the launcher's own actions follow.
+
 ## 0.37.3.20 (63)
 
 Not checked on a device.

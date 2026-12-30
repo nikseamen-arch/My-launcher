@@ -133,6 +133,7 @@ import dev.vulcanlauncher.icons.systemIconTheme
 import dev.vulcanlauncher.importer.REPIN_SHORTCUTS
 import dev.vulcanlauncher.model.ACTIONS
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
+import dev.vulcanlauncher.model.APP_SHORTCUTS
 import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.AppRepo
 import dev.vulcanlauncher.model.DockBg
@@ -2604,6 +2605,9 @@ class MainActivity : VulcanActivity() {
                     }
                     // A folder's "none" only opts out of Swipe to open; like an app with no action, the swipe goes to
                     // home (#71).
+                    item.isApp && item.swipe == APP_SHORTCUTS -> {
+                        { homeMenus.showShortcuts(this, item) }
+                    }
                     item.swipe.isNotEmpty() && item.swipe != "none" -> {
                         { homeMenus.perform(item.swipe) }
                     }
@@ -2616,6 +2620,9 @@ class MainActivity : VulcanActivity() {
                     }
                     item.folder && item.swipeDown == "first" -> {
                         { item.children.firstOrNull()?.let { open(it, this) } }
+                    }
+                    item.isApp && item.swipeDown == APP_SHORTCUTS -> {
+                        { homeMenus.showShortcuts(this, item) }
                     }
                     item.swipeDown.isNotEmpty() && item.swipeDown != "none" -> {
                         { homeMenus.perform(item.swipeDown) }

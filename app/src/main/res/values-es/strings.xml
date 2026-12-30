@@ -1481,4 +1481,5 @@
     <string name="theme_deleted">«%1$s» eliminado</string>
     <string name="theme_icons">Cambiar también los iconos</string>
     <string name="theme_icons_info">La forma y los iconos de un color</string>
+    <string name="action_app_shortcuts">Lista de accesos directos de la aplicación</string>
 </resources>

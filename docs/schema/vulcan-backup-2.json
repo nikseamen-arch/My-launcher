@@ -441,7 +441,8 @@
                 "locklayout",
                 "work",
                 "folder",
-                "first"
+                "first",
+                "shortcuts"
               ]
             },
             {
@@ -457,7 +458,7 @@
               "type": "string"
             }
           ],
-          "description": "Action run when the icon is swiped up. On a folder, \"folder\" opens it and \"first\" opens its first item."
+          "description": "Action run when the icon is swiped up. On a folder, \"folder\" opens it and \"first\" opens its first item. On an app, \"shortcuts\" lists its shortcuts."
         },
         "pad": {
           "description": "A widget's own padding, in percent of Android's, in steps of 25 (other values are rounded to one); -1 follows the widgetPadding setting.",
