@@ -37,7 +37,11 @@ class ModelSignalTest {
         assertTrue(body("model/AppRepo.kt", "storeListener").contains("key == null || key in MODEL_KEYS) changed()"))
         assertTrue("hidden" in MODEL_KEYS && "custom" in MODEL_KEYS)
         // Home's receivers: the date, with or without dated icons; profiles and packages through loadApps.
-        assertTrue("date", body("MainActivity.kt", "dateReceiver").substringBefore("return").contains("repo.changed()"))
+        val dateReceiver = body("MainActivity.kt", "dateReceiver")
+        // A callback queued before teardown must be ignored. Every live date event still moves the signal
+        // before any further early return (including a day with no dated icons).
+        assertTrue("destroyed date receiver", dateReceiver.substringBefore("repo.changed()").contains("if (isDestroyed) return"))
+        assertTrue("date", dateReceiver.substringAfter("if (isDestroyed) return").substringBefore("return").contains("repo.changed()"))
         assertTrue("profile", body("MainActivity.kt", "profileReceiver").contains("repo.loadApps("))
         assertTrue("packages", body("MainActivity.kt", "appsCallback").contains("repo.loadApps("))
     }
