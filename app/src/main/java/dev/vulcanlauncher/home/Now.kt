@@ -956,6 +956,7 @@ private fun MainActivity.buildNow(): NowPanel {
 
     val builtMediaKey = activeNowMediaKey()
     return NowPanel(this, m3).apply {
+        cards = true
         mediaKey = builtMediaKey
         // Nearly opaque: home's icons showing through made the cards hard to read.
         setBackgroundColor(m3.surface and 0xFFFFFF or 0xF5000000.toInt())
@@ -993,16 +994,25 @@ private fun MainActivity.activeNowMediaKey(): String? {
     return "${c.packageName}:${c.sessionToken}"
 }
 
+/**
+ * Whether an open side page is built again for the music now playing: only the page of [cards] shows it. The news and
+ * Wi-Fi pages never do, so with music on every notification would build them again, back at the top.
+ */
+internal fun mediaMoved(cards: Boolean, shown: String?, playing: String?) = cards && shown != playing
+
 /** Refreshes an open Now page in place when the active media session appears, disappears, or switches apps. */
 fun MainActivity.refreshNowMedia() {
     val panel = overlay?.view as? NowPanel ?: return
-    if (panel.isClosing) return
-    if (activeNowMediaKey() != panel.mediaKey) reopenNow()
+    if (panel.isClosing || !panel.cards) return
+    if (mediaMoved(panel.cards, panel.mediaKey, activeNowMediaKey())) reopenNow()
 }
 
 /** Builds the open Now page again in place (after play/pause or a card moved), keeping it open and scrolled. */
 fun MainActivity.reopenNow() {
-    val savedY = (overlay?.view as? NowPanel)?.scrollView?.scrollY ?: 0
+    val open = overlay?.view as? NowPanel
+    // Not the news or Wi-Fi page: this would put them back at the top, or the one in place of the other.
+    if (open?.cards == false) return
+    val savedY = open?.scrollView?.scrollY ?: 0
     closeOverlay(animate = false)
     showNow(slide = false)
     (overlay?.view as? NowPanel)?.let { panel ->
@@ -1122,6 +1132,9 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
     private var settlingOpen = false
     internal var scrollView: ScrollView? = null
     internal var mediaKey: String? = null
+
+    /** The page of cards, with music among them; the news and Wi-Fi pages follow their own data instead. */
+    internal var cards = false
 
     /** The window came back to home with this page open. */
     var onFocus: (() -> Unit)? = null

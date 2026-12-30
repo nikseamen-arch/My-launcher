@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.18 (61)
+
+Not checked on a device.
+
+- News and Wi-Fi pages: with music playing, every notification built the open side page again. The news jumped back to the top, and the Wi-Fi page could turn into the news. Only the page of cards follows the music now.
+
 ## 0.37.3.17 (60)
 
 Not checked on a device.
