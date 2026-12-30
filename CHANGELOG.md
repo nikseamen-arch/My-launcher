@@ -6,7 +6,7 @@
 
 ## 0.37.3.22 (65)
 
-Not checked on a device.
+Device checks confirmed by the owner on 2026-12-30: direct dial on realme GT 7T (Android 17), permission grant, repeat call, dialler fallback on refusal, and ordinary shortcuts on Samsung.
 
 - A Direct dial shortcut made the old way (some phones' Contacts, such as realme's) calls again: the launcher asks for the call permission on its first use. Refused, the dialler opens with the number typed in.
 - A shortcut that doesn't open says so, instead of always asking to make My Launcher the default launcher.
