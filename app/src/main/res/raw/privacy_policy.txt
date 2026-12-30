@@ -15,7 +15,7 @@ If they are installed, My Launcher reads stories from Premium News, Wi-Fi usage 
 Data used on your device
 My Launcher reads installed, launchable apps and Android profiles to display and open them. It stores your layout, settings, hidden apps, drawer groups, custom labels and icons, and counts of apps opened through it for local sorting and suggestions. Photos you set as wallpaper are copied into its storage, with their position on each screen. All of this stays in Android app-private storage. The AI token is kept there encrypted with the Android Keystore.
 
-Optional contacts and calendar access lets My Launcher search contacts, show favourite contacts, and show upcoming events. Optional approximate location access reads a last-known location to calculate sunset and sunrise on the device; the coordinates are saved locally in settings. These permissions are requested when you enable the relevant feature and can be revoked in Android settings.
+Optional contacts and calendar access lets My Launcher search contacts, show favourite contacts, and show upcoming events. Optional call access places the call of a Direct dial shortcut when you tap it. Optional approximate location access reads a last-known location to calculate sunset and sunrise on the device; the coordinates are saved locally in settings. These permissions are requested when you enable the relevant feature and can be revoked in Android settings.
 
 Optional notification access reads active notifications, including their app, title and text, for badges, notification previews and media controls. They are held in memory, not saved to a history. You can revoke this access in Android settings.
 

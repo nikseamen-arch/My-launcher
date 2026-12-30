@@ -95,7 +95,7 @@ fun MainActivity.launch(a: App, v: View?) {
  * An app or shortcut opened from home or the drawer: the drawer closes behind it, and the dock follows dockAfterLaunch
  * once home is gone (HomeChrome).
  */
-private fun MainActivity.leftForApp() {
+internal fun MainActivity.leftForApp() {
     if (drawerOrNull?.visible == true) drawerOrNull?.hide()
     chrome.launched()
 }
