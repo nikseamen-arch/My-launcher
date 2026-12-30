@@ -125,7 +125,7 @@ fun MainActivity.refreshOverlay() {
 /** "Item removed · Undo" for 2.5 seconds, just above the navigation bar; [finalize] runs if it wasn't undone. */
 // Finalize is skipped if the activity is destroyed within the 2.5 s; the next start frees that widget ID
 // (MainActivity.onCreate).
-fun MainActivity.showUndo(item: Item, index: Int, finalize: () -> Unit) {
+fun MainActivity.showUndo(item: Item, index: Int, previousOverlaps: Set<Item>, finalize: () -> Unit) {
     val inner = store.inner
     if (!looks.on("undoBar")) {
         finalize()
@@ -149,10 +149,19 @@ fun MainActivity.showUndo(item: Item, index: Int, finalize: () -> Unit) {
         }
         var restored = false
         editLayout { layout ->
-            val next = undoRemovalAt(
-                layout, item, index, looks.cols * sub, looks.rows * sub,
-                looks.dockCols, looks.dockPages, looks.on("widgetOverlap"),
-            )
+            val next =
+                undoRemovalAt(
+                    layout,
+                    item,
+                    index,
+                    looks.cols * sub,
+                    looks.rows * sub,
+                    looks.dockCols,
+                    looks.dockPages,
+                    looks.on("widgetOverlap"),
+                    packedDock = inner,
+                    previousOverlaps = previousOverlaps,
+                )
             if (next != null) restored = true
             next ?: layout
         }
@@ -178,6 +187,8 @@ internal fun undoRemovalAt(
     dockCols: Int,
     dockPages: Int,
     overlapOk: Boolean,
+    packedDock: Boolean = false,
+    previousOverlaps: Set<Item> = emptySet(),
 ): PageLayout? {
     val fits =
         if (isDock(item.page))
@@ -188,8 +199,25 @@ internal fun undoRemovalAt(
                 item.x + item.w <= cols && item.y + item.h <= rows
     if (!fits) return null
     if (item in layout.items) return layout
+    if (packedDock && isDock(item.page)) {
+        // Removing an item on the inner screen packs the dock. Reinsert at its old column boundary,
+        // shifting the following entries as whole items; never spill or displace another dock page.
+        val row = layout.items.withIndex().filter { it.value.page == item.page }.sortedBy { it.value.x }
+        if (row.sumOf { it.value.w } + item.w > dockCols) return null
+        val before = row.takeWhile { it.value.x + it.value.w <= item.x }
+        val restored = item.copy(x = before.sumOf { it.value.w })
+        val shifted = layout.items.toMutableList()
+        var x = 0
+        for ((rank, entry) in row.withIndex()) {
+            if (rank == before.size) x += item.w
+            shifted[entry.index] = entry.value.copy(x = x)
+            x += entry.value.w
+        }
+        shifted.add(index.coerceIn(0, shifted.size), restored)
+        return layout.copy(items = shifted)
+    }
     if (!(overlapOk && item.isBlock) &&
-        layout.items.any { it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }
+        layout.items.any { it.page == item.page && it !in previousOverlaps && dev.vulcanlauncher.model.clash(item, it) }
     ) return null
     return layout.copy(items = layout.items.toMutableList().apply { add(index.coerceIn(0, size), item) })
 }

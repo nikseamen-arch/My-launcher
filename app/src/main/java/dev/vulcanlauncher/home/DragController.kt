@@ -360,7 +360,7 @@ class DragController(private val a: MainActivity) {
             return
         }
         val s = dragStart ?: PointF(x, y).also { dragStart = it }
-        val threshold = if ((dragPayload as? Item)?.isBlock == true) 8 else 16
+        val threshold = if ((dragPayload as? Item)?.isBlock == true) 12 else 16
         if (hypot(x - s.x, y - s.y) > threshold * a.dp) {
             dragMoved = true
             val drawer = a.drawerOrNull

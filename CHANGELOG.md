@@ -4,6 +4,16 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.25 (68)
+
+Not checked on a device yet.
+
+- Undo removal from the inner Fold dock reinserts the item and shifts neighbors if there is room.
+- Existing unchanged overlaps no longer block undo; new blockers still do.
+- Set the widget/block drag threshold to 12 dp.
+- Refresh outdated prebuilt news pages on media changes.
+- Always complete asynchronous import review, even if home was destroyed, to release Settings' I/O state.
+
 ## 0.37.3.24 (67)
 
 Not checked on a device yet.

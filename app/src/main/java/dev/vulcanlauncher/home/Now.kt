@@ -251,7 +251,12 @@ class NowAhead(private val a: MainActivity) {
 
     /** Music notifications can invalidate the cards, but do not discard a ready news page on every burst. */
     fun mediaChanged() {
-        if (ready?.third?.showsCards != false) prepare()
+        val cached = ready
+        if (
+            cached == null ||
+                cached.third.showsCards ||
+                !nowStillFresh(cached.first, cached.second, android.os.SystemClock.uptimeMillis(), a.repo.version)
+        ) prepare()
     }
 
     /** Drops any prebuilt panel and cancels a pending build (called on rebuild/destroy). */

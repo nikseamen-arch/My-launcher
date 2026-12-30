@@ -26,6 +26,36 @@ class RemovalUndoTest {
     }
 
     @Test
+    fun undoInPackedDockShiftsNeighborsBackIntoTheirOriginalPlaces() {
+        val left = Item(-1, 0, 0, pkg = "left")
+        val removed = Item(-1, 1, 0, pkg = "removed")
+        val wide = Item(-1, 2, 0, 2, 1, widgetId = 9)
+        val right = Item(-1, 4, 0, pkg = "right")
+        val otherPage = Item(-2, 0, 0, pkg = "other")
+        val original = PageLayout(listOf(left, removed, wide, right, otherPage), 1, 0)
+        val after = original.copy(items = packDock(original.items - removed))
+
+        val restored = undoRemovalAt(after, removed, 1, 6, 6, 5, 2, false, packedDock = true)
+        assertEquals(original, restored)
+        assertEquals(original.items, packDock(restored!!.items))
+        assertNull(undoRemovalAt(after, removed, 1, 6, 6, 4, 2, false, packedDock = true))
+    }
+
+    @Test
+    fun previousOverlapIsNotABlockerButNewOverlapIs() {
+        val old = widget.copy(widgetId = 8)
+        val overlapping = layout.copy(items = listOf(first, old, last))
+        val expected = overlapping.copy(items = listOf(first, widget, old, last))
+        assertEquals(
+            expected,
+            undoRemovalAt(overlapping, widget, 1, 6, 6, 5, 1, false, previousOverlaps = setOf(old)),
+        )
+        val newcomer = widget.copy(widgetId = 9)
+        val changed = overlapping.copy(items = overlapping.items + newcomer)
+        assertNull(undoRemovalAt(changed, widget, 1, 6, 6, 5, 1, false, previousOverlaps = setOf(old)))
+    }
+
+    @Test
     fun unavailablePageOrGridDoesNotRestoreAtInvalidCoordinates() {
         assertNull(undoRemovalAt(layout.copy(pages = 1), widget, 1, 6, 6, 5, 1, false))
         assertNull(undoRemovalAt(layout, widget, 1, 3, 6, 5, 1, false))

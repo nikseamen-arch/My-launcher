@@ -167,7 +167,7 @@ fun MainActivity.readForReviewAsync(uri: android.net.Uri, onResult: (ImportedBac
     backupIoWorker.execute {
         val read = runCatching { readLauncherBackup(app, uri) to iconPacks(app).map { it.first } }
         runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (isFinishing || isDestroyed) return@runOnUiThread onResult(null)
             val pair =
                 read.onFailure { toast(getString(R.string.import_failed, it.message)) }.getOrNull()
                     ?: return@runOnUiThread onResult(null)

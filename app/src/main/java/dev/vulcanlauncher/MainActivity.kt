@@ -2773,12 +2773,17 @@ class MainActivity : VulcanActivity() {
     fun removeItem(item: Item) {
         if (item !in items) return // a second tap on Remove while the menu fades
         var index = -1
+        var previousOverlaps = emptySet<Item>()
         editItems(redraw = false) { list ->
             index = list.indexOf(item)
-            if (index >= 0) list.removeAt(index)
+            if (index >= 0) {
+                previousOverlaps =
+                    list.filter { it != item && it.page == item.page && dev.vulcanlauncher.model.clash(item, it) }.toSet()
+                list.removeAt(index)
+            }
         }
         if (index < 0) return
-        showUndo(item, index) {
+        showUndo(item, index, previousOverlaps) {
             item.widgetIds.forEach(widgetFlow::dropWidget)
             if (item.isShortcut) syncPins(item.pkg, item.user)
         }
