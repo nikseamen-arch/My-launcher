@@ -17,6 +17,7 @@ import android.widget.RadioButton
 import android.widget.Switch
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.ui.glassFor
 import dev.vulcanlauncher.ui.glassPane
 import dev.vulcanlauncher.ui.ink
@@ -63,9 +64,18 @@ private val toolsWorker = Executors.newSingleThreadExecutor()
 
 internal const val TOOLS_SIZE = "toolsCalendarSize"
 internal const val TOOLS_HIDDEN = "toolsHiddenCards"
-internal val TOOLS_SECTIONS = listOf("calendar", "events", "media", "apps", "contacts", "widgets")
+internal val TOOLS_SECTIONS = listOf("calendar", "events", "search", "media", "apps", "contacts", "widgets")
 internal data class ToolsConfig(val size: String, val hidden: Set<String>) {
     fun shows(key: String) = key !in hidden
+
+    /** Custom cards obey the same visibility choices as the built-in cards, without deleting their saved data. */
+    fun showsCard(card: Item) = shows(
+        when {
+            card.action == NOW_SEARCH -> "search"
+            card.isWidget -> "widgets"
+            else -> "apps"
+        },
+    )
 }
 internal fun toolsConfig(size: String?, hidden: String?): ToolsConfig =
     ToolsConfig(
@@ -109,8 +119,8 @@ private fun MainActivity.showToolsSettings(config: ToolsConfig) {
         }.id
     }
     body.addView(group)
-    val labels = listOf(R.string.badge_sample_calendar, R.string.set_nowCalendar, R.string.now_media,
-        R.string.now_frequent, R.string.now_favourites, R.string.widgets)
+    val labels = listOf(R.string.badge_sample_calendar, R.string.set_nowCalendar, R.string.sec_search_bar,
+        R.string.now_media, R.string.now_card_apps, R.string.now_favourites, R.string.widgets)
     val toggles = TOOLS_SECTIONS.zip(labels).map { (key, title) ->
         key to Switch(this).apply {
             text = getString(title)

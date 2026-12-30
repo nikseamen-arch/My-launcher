@@ -914,7 +914,7 @@ private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPan
             id == "calendar" -> if (tools == null) calendar() else null
             id == "contacts" -> contacts()
             id == "apps" -> apps()
-            else -> cards.firstOrNull { nowCardId(it) == id && (!it.isWidget || tools?.shows("widgets") != false) }?.let(::custom)
+            else -> cards.firstOrNull { nowCardId(it) == id && tools?.showsCard(it) != false }?.let(::custom)
         }?.let { id to it }
     }
     shown.forEach { list.addView(it.second) }

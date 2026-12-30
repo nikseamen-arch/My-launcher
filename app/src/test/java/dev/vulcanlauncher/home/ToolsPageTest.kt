@@ -1,5 +1,6 @@
 package dev.vulcanlauncher.home
 
+import dev.vulcanlauncher.model.Item
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -44,6 +45,27 @@ class ToolsPageTest {
         assertEquals(LocalDate.of(2027, 1, 3), week.last())
         assertEquals(42, toolsDates(day, DayOfWeek.MONDAY, "medium").size)
         assertEquals(42, toolsDates(day, DayOfWeek.MONDAY, "maxi").size)
+    }
+
+    @Test fun customSearchAndAppCardsHonorVisibilityWithoutHidingWidgets() {
+        val search = Item(0, 0, 0, action = NOW_SEARCH)
+        val apps = Item(0, 0, 0, label = "Calendar", children = listOf(Item(0, 0, 0, pkg = "calendar")))
+        val widget = Item(0, 0, 0, widgetId = 9)
+        val hidden = toolsConfig("medium", "search,apps")
+        assertFalse(hidden.showsCard(search))
+        assertFalse(hidden.showsCard(apps))
+        assertTrue(hidden.showsCard(widget))
+        assertFalse(hidden.shows("apps"))
+
+        val searchOnly = toolsConfig("medium", "apps,widgets")
+        assertTrue(searchOnly.showsCard(search))
+        assertFalse(searchOnly.showsCard(apps))
+        assertFalse(searchOnly.showsCard(widget))
+
+        val restored = toolsConfig("medium", "")
+        assertTrue(restored.showsCard(search))
+        assertTrue(restored.showsCard(apps))
+        assertTrue(restored.showsCard(widget))
     }
 
     @Test fun dayBoundariesAreHalfOpen() {

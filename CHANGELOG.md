@@ -4,6 +4,14 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.27 (70)
+
+Not checked on a device yet.
+
+- Add a separate search-bar visibility switch to the fallback page gear.
+- The Apps visibility switch hides both frequent apps and custom app groups.
+- Hidden cards retain their data, order and widget IDs.
+
 ## 0.37.3.26 (69)
 
 Not checked on a device yet.
