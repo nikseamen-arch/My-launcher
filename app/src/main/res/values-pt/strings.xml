@@ -1472,4 +1472,6 @@
     <string name="theme_update">Atualizar com a aparência atual</string>
     <string name="theme_rename">Renomear</string>
     <string name="theme_deleted">“%1$s” excluído</string>
+    <string name="theme_icons">Mudar também os ícones</string>
+    <string name="theme_icons_info">O formato e os ícones de uma cor</string>
 </resources>

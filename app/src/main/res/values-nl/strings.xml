@@ -1470,4 +1470,6 @@
     <string name="theme_update">Bijwerken naar huidig uiterlijk</string>
     <string name="theme_rename">Naam wijzigen</string>
     <string name="theme_deleted">‘%1$s’ verwijderd</string>
+    <string name="theme_icons">Ook de pictogrammen wijzigen</string>
+    <string name="theme_icons_info">De vorm en eenkleurige pictogrammen</string>
 </resources>

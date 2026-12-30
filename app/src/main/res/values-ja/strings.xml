@@ -1470,4 +1470,6 @@
     <string name="theme_update">現在の外観に更新</string>
     <string name="theme_rename">名前を変更</string>
     <string name="theme_deleted">「%1$s」を削除しました</string>
+    <string name="theme_icons">アイコンも変更</string>
+    <string name="theme_icons_info">形と単色アイコン</string>
 </resources>

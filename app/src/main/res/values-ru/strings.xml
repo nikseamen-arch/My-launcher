@@ -1870,4 +1870,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="theme_update">Обновить по текущему виду</string>
     <string name="theme_rename">Переименовать</string>
     <string name="theme_deleted">Тема «%1$s» удалена</string>
+    <string name="theme_icons">Менять и значки</string>
+    <string name="theme_icons_info">Форму и одноцветные значки</string>
 </resources>

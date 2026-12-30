@@ -1819,4 +1819,6 @@
     <string name="look_amoled" translatable="false">AMOLED</string>
     <string name="look_wallpaper" translatable="false">Wallpaper</string>
     <string name="look_minimal" translatable="false">Minimal</string>
+    <string name="theme_icons">Change the icons too</string>
+    <string name="theme_icons_info">Their shape and one-colour icons</string>
 </resources>

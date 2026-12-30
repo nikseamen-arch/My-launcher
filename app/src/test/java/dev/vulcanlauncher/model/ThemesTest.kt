@@ -34,6 +34,19 @@ class ThemesTest {
     }
 
     @Test
+    fun aReadyThemeKeepsTheIcons() {
+        assertTrue(THEME_ICON_KEYS.all { it in THEME_KEYS && it !in PER_SCREEN })
+        val now = mapOf("shape" to "teardrop", "labels" to "off")
+        for ((_, theme) in READY_THEMES) {
+            val kept = keepIcons(theme, now)
+            assertEquals("teardrop", kept.look("shape"))
+            for (key in THEME_ICON_KEYS - "shape") assertEquals(now.look(key), kept.look(key))
+            assertEquals(theme.look("labels"), kept.look("labels"))
+            assertEquals(theme.look("glassTheme"), kept.look("glassTheme"))
+        }
+    }
+
+    @Test
     fun savedThemesComeBackAsTheyWere() {
         val saved = listOf(LookTheme("Mine", READY_THEMES[0].second), LookTheme("Plain", emptyMap()))
         assertEquals(saved, themesFromJson(themesToJson(saved)))

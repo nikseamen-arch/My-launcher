@@ -1556,4 +1556,6 @@
     <string name="theme_update">Zaktualizuj do obecnego wyglądu</string>
     <string name="theme_rename">Zmień nazwę</string>
     <string name="theme_deleted">Motyw „%1$s” usunięty</string>
+    <string name="theme_icons">Zmień też ikony</string>
+    <string name="theme_icons_info">Kształt i ikony jednokolorowe</string>
 </resources>

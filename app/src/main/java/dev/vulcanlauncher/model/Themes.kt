@@ -56,6 +56,13 @@ private fun choiceOfStored(key: String) = LOOKS_BY_KEY.getValue(key.removePrefix
 /** What the stored [key] is in this look. */
 fun Map<String, String>.look(key: String): String = this[key] ?: choiceOfStored(key).default
 
+/** What a theme says of the icons; a ready one changes them only when asked. */
+val THEME_ICON_KEYS = setOf("shape", "themedIcons", "iconGlass", "iconShadow")
+
+/** The look [theme] with the icons as they are in [now]. */
+fun keepIcons(theme: Map<String, String>, now: Map<String, String>): Map<String, String> =
+    theme.filterKeys { it !in THEME_ICON_KEYS } + now.filterKeys { it in THEME_ICON_KEYS }
+
 /** Whether both looks show the same on either screen. */
 fun sameLook(a: Map<String, String>, b: Map<String, String>) =
     THEME_STORED.all { a.look(it).equals(b.look(it), ignoreCase = true) }

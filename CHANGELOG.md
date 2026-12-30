@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.20 (63)
+
+Not checked on a device.
+
+- Ready themes leave the icons as they are; "Change the icons too" in a theme's sheet, off at first, gives them the theme's shape and one-colour icons. My themes are whole looks and bring their icons.
+
 ## 0.37.3.19 (62)
 
 Not checked on a device.

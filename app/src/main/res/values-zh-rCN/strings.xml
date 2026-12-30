@@ -1429,4 +1429,6 @@
     <string name="theme_update">更新为当前外观</string>
     <string name="theme_rename">重命名</string>
     <string name="theme_deleted">已删除“%1$s”</string>
+    <string name="theme_icons">同时更改图标</string>
+    <string name="theme_icons_info">形状和单色图标</string>
 </resources>

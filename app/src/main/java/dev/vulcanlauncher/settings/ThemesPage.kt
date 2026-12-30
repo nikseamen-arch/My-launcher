@@ -30,6 +30,7 @@ import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.choiceValueName
 import dev.vulcanlauncher.model.freeName
 import dev.vulcanlauncher.model.glassStyle
+import dev.vulcanlauncher.model.keepIcons
 import dev.vulcanlauncher.model.look
 import dev.vulcanlauncher.model.sameLook
 import dev.vulcanlauncher.model.screenKey
@@ -140,7 +141,9 @@ internal fun SettingsActivity.themesPage(list: LinearLayout) {
         }
 
     fun card(theme: LookTheme, own: Boolean): View {
-        val on = sameLook(now, theme.values)
+        // As it would look put on: a ready theme leaves the icons alone unless asked.
+        val shown = if (own) theme.values else keepIcons(theme.values, now)
+        val on = sameLook(now, shown)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val p = (8 * dp).toInt()
@@ -151,7 +154,7 @@ internal fun SettingsActivity.themesPage(list: LinearLayout) {
             background = pressable(face, 22 * dp)
             addView(
                 ImageView(context).apply {
-                    setImageDrawable(themeSample(theme.values, wall, 148f, 160f))
+                    setImageDrawable(themeSample(shown, wall, 148f, 160f))
                     adjustViewBounds = true
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 },
@@ -168,7 +171,7 @@ internal fun SettingsActivity.themesPage(list: LinearLayout) {
             )
             contentDescription = theme.name
             radioAccessibility(on)
-            setOnClickListener { themeSheet(theme, wall) }
+            setOnClickListener { themeSheet(theme, own, wall) }
             if (own) setOnLongClickListener {
                 themeMenu(theme)
                 true
@@ -241,47 +244,66 @@ private fun SettingsActivity.themeMenu(theme: LookTheme) {
         .show()
 }
 
-/** The look large, what it changes and what it leaves, before it's put on. */
-private fun SettingsActivity.themeSheet(theme: LookTheme, wall: Bitmap?) {
+/**
+ * The look large, what it changes and what it leaves, before it's put on. A ready theme ([own] false) changes the icons
+ * only with the switch on; a saved one is a whole look and always does.
+ */
+private fun SettingsActivity.themeSheet(theme: LookTheme, own: Boolean, wall: Bitmap?) {
     val pad = (20 * dp).toInt()
     val now = looks.theme()
-    // The first theme put on would be the end of a look made by hand: it is saved first.
-    val first =
-        store.themes().isEmpty() && (READY_THEMES.map { it.second } + theme.values).none { sameLook(now, it) }
+    var icons = own
+    fun values() = if (icons) theme.values else keepIcons(theme.values, now)
     val mine = getString(R.string.theme_my_look)
+    // The first theme put on would be the end of a look made by hand: it is saved first.
+    fun first() =
+        store.themes().isEmpty() && (READY_THEMES.map { it.second } + values()).none { sameLook(now, it) }
+    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    fun fill() {
+        val values = values()
+        body.removeAllViews()
+        body.addView(
+            ImageView(this).apply { setImageDrawable(themeSample(values, wall, 180f, 195f)) },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad / 2 },
+        )
+        for (key in NAMED) {
+            val stored = screenKey(looks.inner, key)
+            val value = values.look(stored)
+            if (value.equals(now.look(stored), ignoreCase = true)) continue
+            val c = choiceOf(key)!!
+            // "Background" alone doesn't say of what.
+            val group = if (key == "dockBg") getString(R.string.group_dock) + " · " else ""
+            body.addView(
+                LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = (36 * dp).toInt()
+                    addView(
+                        text(group + getString(c.title), 14.5f, m3.onSurfaceVariant),
+                        LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad / 2 },
+                    )
+                    addView(text(choiceValueName(c, value), 14.5f, m3.onSurface, medium = true))
+                },
+            )
+        }
+        body.addView(
+            text(getString(R.string.themes_keeps), 13f, m3.onSurfaceVariant).apply { setPadding(0, pad / 2, 0, 0) },
+        )
+        if (first()) body.addView(
+            text(getString(R.string.themes_first, mine), 13f, m3.onSurfaceVariant).apply {
+                setPadding(0, pad / 4, 0, 0)
+            },
+        )
+    }
+    fill()
     val box =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 4, pad, 0)
-            addView(
-                ImageView(context).apply { setImageDrawable(themeSample(theme.values, wall, 180f, 195f)) },
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad / 2 },
-            )
-            for (key in NAMED) {
-                val stored = screenKey(looks.inner, key)
-                val value = theme.values.look(stored)
-                if (value.equals(now.look(stored), ignoreCase = true)) continue
-                val c = choiceOf(key)!!
-                // "Background" alone doesn't say of what.
-                val group = if (key == "dockBg") getString(R.string.group_dock) + " · " else ""
-                addView(
-                    LinearLayout(context).apply {
-                        gravity = Gravity.CENTER_VERTICAL
-                        minimumHeight = (36 * dp).toInt()
-                        addView(
-                            text(group + getString(c.title), 14.5f, m3.onSurfaceVariant),
-                            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = pad / 2 },
-                        )
-                        addView(text(choiceValueName(c, value), 14.5f, m3.onSurface, medium = true))
-                    },
-                )
-            }
-            addView(
-                text(getString(R.string.themes_keeps), 13f, m3.onSurfaceVariant).apply { setPadding(0, pad / 2, 0, 0) },
-            )
-            if (first) addView(
-                text(getString(R.string.themes_first, mine), 13f, m3.onSurfaceVariant).apply {
-                    setPadding(0, pad / 4, 0, 0)
+            addView(body.apply { setPadding(pad, pad / 4, pad, 0) })
+            // The row brings its own padding at the sides.
+            if (!own) addView(
+                sheetToggle(getString(R.string.theme_icons), getString(R.string.theme_icons_info), false) {
+                    icons = it
+                    fill()
                 },
             )
         }
@@ -289,8 +311,8 @@ private fun SettingsActivity.themeSheet(theme: LookTheme, wall: Bitmap?) {
         .setTitle(theme.name)
         .setView(ScrollView(this).apply { addView(box) })
         .setPositiveButton(R.string.apply_style_apply) { _, _ ->
-            if (first) store.editThemes { listOf(LookTheme(mine, now)) + it }
-            looks.putTheme(theme.values)
+            if (first()) store.editThemes { listOf(LookTheme(mine, now)) + it }
+            looks.putTheme(values())
             ThemeUndo.offer(theme.name, now)
             MainActivity.running?.get()?.stale = true
             // Home shows the new look, with the way back.
