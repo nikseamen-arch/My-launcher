@@ -956,7 +956,7 @@ private fun MainActivity.buildNow(): NowPanel {
 
     val builtMediaKey = activeNowMediaKey()
     return NowPanel(this, m3).apply {
-        cards = true
+        showsCards = true
         mediaKey = builtMediaKey
         // Nearly opaque: home's icons showing through made the cards hard to read.
         setBackgroundColor(m3.surface and 0xFFFFFF or 0xF5000000.toInt())
@@ -1003,15 +1003,15 @@ internal fun mediaMoved(cards: Boolean, shown: String?, playing: String?) = card
 /** Refreshes an open Now page in place when the active media session appears, disappears, or switches apps. */
 fun MainActivity.refreshNowMedia() {
     val panel = overlay?.view as? NowPanel ?: return
-    if (panel.isClosing || !panel.cards) return
-    if (mediaMoved(panel.cards, panel.mediaKey, activeNowMediaKey())) reopenNow()
+    if (panel.isClosing || !panel.showsCards) return
+    if (mediaMoved(panel.showsCards, panel.mediaKey, activeNowMediaKey())) reopenNow()
 }
 
 /** Builds the open Now page again in place (after play/pause or a card moved), keeping it open and scrolled. */
 fun MainActivity.reopenNow() {
     val open = overlay?.view as? NowPanel
     // Not the news or Wi-Fi page: this would put them back at the top, or the one in place of the other.
-    if (open?.cards == false) return
+    if (open?.showsCards == false) return
     val savedY = open?.scrollView?.scrollY ?: 0
     closeOverlay(animate = false)
     showNow(slide = false)
@@ -1134,7 +1134,7 @@ class NowPanel(private val a: MainActivity, val m3: Palette, val side: Int = -1)
     internal var mediaKey: String? = null
 
     /** The page of cards, with music among them; the news and Wi-Fi pages follow their own data instead. */
-    internal var cards = false
+    internal var showsCards = false
 
     /** The window came back to home with this page open. */
     var onFocus: (() -> Unit)? = null
