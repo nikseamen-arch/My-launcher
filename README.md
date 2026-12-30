@@ -1,5 +1,7 @@
 # My Launcher
 
+<img src="docs/my-launcher-icon.png" width="96" alt="Иконка My Launcher">
+
 Лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold: стеклянное оформление, погода на обоях, новости и трафик Wi-Fi рядом с рабочим столом.
 
 Это **самостоятельная переделка** [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет: об ошибках этой программы пишите [сюда](https://github.com/nikseamen-arch/My-launcher/issues), а не ему.

@@ -11,8 +11,8 @@ import dev.vulcanlauncher.R
 import dev.vulcanlauncher.model.ACTION_SYMBOLS
 import dev.vulcanlauncher.model.actionName
 import dev.vulcanlauncher.model.searchIconsOf
+import dev.vulcanlauncher.ui.LogoMark
 import dev.vulcanlauncher.ui.Palette
-import dev.vulcanlauncher.ui.SIGNAL
 import dev.vulcanlauncher.ui.blend
 import dev.vulcanlauncher.ui.housing
 import dev.vulcanlauncher.ui.onHold
@@ -97,7 +97,7 @@ fun MainActivity.searchPill(height: Float, palette: Palette = m3): LinearLayout 
         setPadding((18 * dp).toInt(), 0, ((if (buttons.isEmpty()) 18 else 6) * dp).toInt(), 0)
         when (logo) {
             "search" -> symbol("search", ink, 22f)
-            "vulcan" -> VulcanMark(ink, (26 * dp).toInt(), (18 * dp).toInt())
+            "vulcan" -> BarMark(ink, (22 * dp).toInt(), (22 * dp).toInt())
             else -> null
         }?.let { mark ->
             addView(
@@ -134,28 +134,14 @@ fun MainActivity.searchPill(height: Float, palette: Palette = m3): LinearLayout 
     }
 }
 
-/**
- * Vulcan's mark for the search bar: the launcher icon's sun over its horizon (ic_launcher_foreground.xml), the sun in
- * the brand orange and the horizon in the bar's [ink], so it reads on a light bar too.
- */
-private class VulcanMark(ink: Int, private val w: Int, private val h: Int) : android.graphics.drawable.Drawable() {
-    private val sun = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = SIGNAL }
-    private val horizon =
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = ink
-            style = android.graphics.Paint.Style.STROKE
-            strokeCap = android.graphics.Paint.Cap.ROUND
-        }
+/** The logo for the search bar ([LogoMark]), its right half in the bar's [ink], so it reads on a light bar too. */
+private class BarMark(ink: Int, private val w: Int, private val h: Int) : android.graphics.drawable.Drawable() {
+    private val mark = LogoMark(ink)
 
     override fun draw(canvas: android.graphics.Canvas) {
-        // The icon's drawing spans x 29.4..78.6 and y 34.5..69.3 of its 108 units.
-        val s = bounds.width() / 49.2f
-        val x = bounds.left - 29.4f * s
-        val y = bounds.top + (bounds.height() - 34.8f * s) / 2 - 34.5f * s
-        val r = 23.92f * s
-        canvas.drawArc(x + 54 * s - r, y + 58.44f * s - r, x + 54 * s + r, y + 58.44f * s + r, 180f, 180f, true, sun)
-        horizon.strokeWidth = 5.06f * s
-        canvas.drawLine(x + 31.92f * s, y + 66.72f * s, x + 76.08f * s, y + 66.72f * s, horizon)
+        // The mark is 45.12 units wide and high.
+        val scale = minOf(bounds.width(), bounds.height()) / 45.12f
+        mark.draw(canvas, bounds.exactCenterX(), bounds.exactCenterY(), scale)
     }
 
     override fun getIntrinsicWidth() = w

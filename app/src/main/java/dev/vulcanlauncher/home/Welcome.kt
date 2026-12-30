@@ -53,6 +53,8 @@ import dev.vulcanlauncher.model.name
 import dev.vulcanlauncher.restoreBackup
 import dev.vulcanlauncher.settings.groupIcon
 import dev.vulcanlauncher.settings.radioAccessibility
+import dev.vulcanlauncher.ui.LOGO_LIME
+import dev.vulcanlauncher.ui.LogoMark
 import dev.vulcanlauncher.ui.SIGNAL
 import dev.vulcanlauncher.ui.confirm
 import dev.vulcanlauncher.ui.systemInsets
@@ -61,7 +63,7 @@ import dev.vulcanlauncher.ui.withAlpha
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-// First run: a short guided flow on the brand's charcoal. The sun rises, then one idea per step: hello, make Vulcan
+// First run: a short guided flow on the brand's charcoal. The logo opens, then one idea per step: hello, make Vulcan
 // the home app (only when it isn't), and bring a layout over or start fresh. Shown once, on a fresh install.
 
 /** In Store.data: true from a fresh install until the user picks how to begin. */
@@ -299,8 +301,8 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             a.store.data.getString(WELCOME_STEP, "")!!.let { saved ->
                 steps.indexOf(saved).takeIf { it >= 0 } ?: if (saved.isEmpty()) 0 else steps.indexOf("setup")
             }
-    private val sunSize = px(300f)
-    private val sun = SunriseView(a, risen = steps[at] != "hello")
+    private val logoSize = px(300f)
+    private val logo = LogoView(a, risen = steps[at] != "hello")
     private val sunArea = View(a)
     private val stage = FrameLayout(a)
     private var topInset = 0
@@ -330,7 +332,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         tag = WELCOME
         setBackgroundColor(CHARCOAL)
         isClickable = true // nothing reaches home under it
-        addView(sun, LayoutParams(sunSize, sunSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        addView(logo, LayoutParams(logoSize, logoSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         addView(
             LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
@@ -346,25 +348,25 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         }
         val first = build(steps[at])
         stage.addView(first)
-        // The hello waits for the sunrise; a later step (a restart midway, the import's rebuild) eases in.
+        // The hello waits for the logo; a later step (a restart midway, the import's rebuild) eases in.
         if (ValueAnimator.areAnimatorsEnabled()) {
             hide(first)
-            if (steps[at] == "hello") sun.onRise = { reveal(first, 650) } else post { reveal(first, 60) }
+            if (steps[at] == "hello") logo.onOpen = { reveal(first, 650) } else post { reveal(first, 60) }
         }
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        place(animate = false) // the sun's place, before its first frame
+        place(animate = false) // the logo's place, before its first frame
         post { place(animate = false) } // and the room under it: a size set during this layout pass would be dropped
     }
 
-    /** The sun's room at the top: large for the hello, then small above each step's title. */
+    /** The logo's room at the top: large for the hello, then small above each step's title. */
     private fun place(animate: Boolean) {
         if (height == 0) return
         val hello = steps[at] == "hello"
         val review = steps[at] == "review" || steps[at] == "widgets"
-        // A low screen: the sun leaves its room to the words and buttons.
+        // A low screen: the logo leaves its room to the words and buttons.
         val compact = height <= px(640f)
         val frac =
             when {
@@ -383,16 +385,16 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         fun set(v: Int) {
             area = v
             sunArea.layoutParams = sunArea.layoutParams.apply { height = v }
-            sun.translationY = v * (if (hello) 0.6f else 0.62f) - sunSize / 2f + (if (hello) 0f else px(8f).toFloat())
+            logo.translationY = v * (if (hello) 0.6f else 0.62f) - logoSize / 2f + (if (hello) 0f else px(8f).toFloat())
         }
         if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
             set(target)
-            sun.scaleX = scale
-            sun.scaleY = scale
+            logo.scaleX = scale
+            logo.scaleY = scale
             return
         }
         val from = area
-        val fromScale = sun.scaleX
+        val fromScale = logo.scaleX
         areaAnim =
             ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 640
@@ -401,8 +403,8 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                     val f = it.animatedValue as Float
                     set((from + (target - from) * f).roundToInt())
                     val s = fromScale + (scale - fromScale) * f
-                    sun.scaleX = s
-                    sun.scaleY = s
+                    logo.scaleX = s
+                    logo.scaleY = s
                 }
                 start()
             }
@@ -1102,7 +1104,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
         tag = null
         isClickable = false
         stage.animate().alpha(0f).setDuration(180).start()
-        sun.animate().alpha(0f).scaleX(sun.scaleX * 0.8f).scaleY(sun.scaleY * 0.8f).setDuration(260).start()
+        logo.animate().alpha(0f).scaleX(logo.scaleX * 0.8f).scaleY(logo.scaleY * 0.8f).setDuration(260).start()
         animate()
             .alpha(0f)
             .scaleX(1.08f)
@@ -1118,29 +1120,22 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
 }
 
 /**
- * The sunset logo drawn straight onto the charcoal, in its fixed brand colours, with the warm light it gives off. On
- * first show the horizon draws out from the middle and the sun rises from behind it, lighting the room. Geometry is the
- * launcher icon's (ic_launcher_foreground.xml).
+ * The logo ([LogoMark]) drawn straight onto the charcoal, with the light it gives off. On first show its panels unfold
+ * from the middle, as a foldable opens, and light the room.
  */
-class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
+class LogoView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     private var p = if (risen || !ValueAnimator.areAnimatorsEnabled()) 1f else 0f
     private var played = p == 1f
-    /** Runs as the sun starts to rise (the words follow it). */
-    var onRise: (() -> Unit)? = null
-    private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SIGNAL }
+    /** Runs as the logo starts to open (the words follow it). */
+    var onOpen: (() -> Unit)? = null
+    private val mark = LogoMark(0xFFFFFFFF.toInt())
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val horizon =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFE9E7E2.toInt()
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    // Once the window is in front: on a cold start Android's opening transition would otherwise hide the sunrise.
+    // Once the window is in front: on a cold start Android's opening transition would otherwise hide the opening.
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (hasWindowFocus()) play()
@@ -1154,7 +1149,7 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     private fun play() {
         if (played) return
         played = true
-        onRise?.invoke()
+        onOpen?.invoke()
         ValueAnimator.ofFloat(0f, 1f)
             .apply {
                 duration = 2200
@@ -1171,44 +1166,27 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     override fun onDraw(c: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
-        // The icon's 108-unit canvas, its 72-unit visible circle across 54% of the view; the rest is room for the
-        // light.
-        val s = width * 0.54f / 72f
-        fun y(v: Float) = cy + (v - 54f) * s
-        val base = y(58.44f)
-        val sr = 23.92f * s
-        val t = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f)
-        val rise = 1 - (1 - t).pow(4) // a slow settle, not a pop
-
-        // The light comes up with the sun.
-        if (rise > 0f) {
-            val r = width / 2f
-            glow.shader =
-                RadialGradient(
-                    cx,
-                    base,
-                    r,
-                    intArrayOf(
-                        SIGNAL.withAlpha((26 * rise).roundToInt()),
-                        SIGNAL.withAlpha((8 * rise).roundToInt()),
-                        0,
-                    ),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            c.drawCircle(cx, base, r, glow)
-        }
-        val drawn = 1 - (1 - (p / 0.4f).coerceIn(0f, 1f)).pow(3)
-        if (drawn > 0.01f) {
-            horizon.strokeWidth = 5.06f * s
-            val half = 22.08f * s * drawn
-            c.drawLine(cx - half, y(66.72f), cx + half, y(66.72f), horizon)
-        }
-        val sy = base + sr * 1.05f * (1 - rise)
-        c.save()
-        c.clipRect(0f, 0f, width.toFloat(), base)
-        c.drawArc(cx - sr, sy - sr, cx + sr, sy + sr, 180f, 180f, true, sun)
-        c.restore()
+        val t = ((p - 0.05f) / 0.95f).coerceIn(0f, 1f)
+        if (t <= 0f) return
+        val open = 1 - (1 - t).pow(4) // a slow settle, not a pop
+        // The light comes up as it opens.
+        val r = width / 2f
+        glow.shader =
+            RadialGradient(
+                cx,
+                cy,
+                r,
+                intArrayOf(
+                    LOGO_LIME.withAlpha((26 * open).roundToInt()),
+                    LOGO_LIME.withAlpha((8 * open).roundToInt()),
+                    0,
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        c.drawCircle(cx, cy, r, glow)
+        // The icon's 72-unit visible circle across 54% of the view; the rest is room for the light.
+        mark.draw(c, cx, cy, width * 0.54f / 72f, open)
     }
 }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark for Android's themed icons: only its alpha is used, so the inner panels are paler. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#99FFFFFF"
+        android:pathData="M42.72,31.44 L54,46.48 L65.28,31.44 V50.24 L54,65.28 L42.72,50.24 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M31.44,37.08 L42.72,31.44 V70.92 L31.44,76.56 Z M65.28,31.44 L76.56,37.08 V76.56 L65.28,70.92 Z" />
+</vector>

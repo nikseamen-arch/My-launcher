@@ -87,7 +87,7 @@ F-Droid builds each version tag itself and checks it against the published APK, 
 
 ## Logo exports
 
-The approved sunset is shared by the app, settings and About, README, website, browser and Apple shortcuts, and store metadata. Its source is `app/src/main/res/drawable/ic_launcher_foreground.xml` with `ic_launcher_background.xml`. After editing those vectors, run `python3 tools/export-logo.py` (requires Pillow) to regenerate `docs/icon.svg`, `docs/icon.png`, `docs/favicon.ico`, `docs/apple-touch-icon.png`, and the Fastlane store icon together. The exports use the same central 72/108 crop as Android's adaptive icon; Android controls its native outer mask.
+My Launcher's icon has its source in `app/src/main/res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml` and `ic_launcher_monochrome.xml`; `ui/Logo.kt` draws the same mark in code. After editing the vectors, run `python3 tools/export-logo.py` (requires rsvg-convert) to regenerate `docs/my-launcher-icon.svg` and `.png`. `docs/icon.*`, the favicons and the Fastlane icon are Vulcan's own and stay as they were.
 
 ## Project docs
 

@@ -4,9 +4,16 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.28 (71)
+
+The new icon was not checked on a device yet.
+
+- My Launcher has its own icon, an M of panels like an opening foldable, instead of Vulcan's sunset: the app icon and its themed version, the app's shortcuts, Settings and About, the search bar's logo and the first-run screen.
+- Settings keys, permissions, package and signing are unchanged.
+
 ## 0.37.3.27 (70)
 
-Not checked on a device yet.
+The owner confirmed on 2026-12-30 that it works on his phone. Released as part of 0.37.3.28.
 
 - Add a separate search-bar visibility switch to the fallback page gear.
 - The Apps visibility switch hides both frequent apps and custom app groups.
@@ -14,7 +21,7 @@ Not checked on a device yet.
 
 ## 0.37.3.26 (69)
 
-Not checked on a device yet.
+Released as part of 0.37.3.28.
 
 - Cards / fallback side page gets the tested calendar in three sizes, local events, optional cards and widgets. Existing widget IDs and card order are kept.
 - News stays selectable with Premium News; the master Off setting still disables the page. No quick-settings tiles.
