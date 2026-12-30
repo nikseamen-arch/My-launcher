@@ -6,20 +6,20 @@
 
 ## 0.37.3.21 (64)
 
-Not checked on a device.
+The swipe list was seen working on the owner's Fold.
 
 - A swipe on an app's icon can open a list of that app's shortcuts (Edit → Swipe up or down action → "The app's shortcuts, as a list"), or any one of them, named with the app so its Search isn't taken for the launcher's.
 - The list of swipe actions starts with these, then an app shortcut, an app and a website; the launcher's own actions follow.
 
 ## 0.37.3.20 (63)
 
-Not checked on a device.
+Released as part of 0.37.3.21.
 
 - Ready themes leave the icons as they are; "Change the icons too" in a theme's sheet, off at first, gives them the theme's shape and one-colour icons. My themes are whole looks and bring their icons.
 
 ## 0.37.3.19 (62)
 
-Not checked on a device.
+Released as part of 0.37.3.21.
 
 - Settings → Look & feel → Ready themes: Dark, Smoke, Light, AMOLED, Wallpaper and Minimal set glass, colours, icon shape, folders, dock and labels at once, on both screens of a foldable. A sheet says what changes first, and home offers Undo after.
 - My themes: the current look saved by name; hold one to update, rename, share or delete it. The look you had is saved by itself before the first theme. They are in backups.
