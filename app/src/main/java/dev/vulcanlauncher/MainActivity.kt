@@ -248,6 +248,17 @@ class MainActivity : VulcanActivity() {
                     }
                 }
                 .apply { allowCoreThreadTimeOut(true) }
+        // Receiver and LauncherApps registration can block in system_server during a cold start.
+        private val listenWorker =
+            java.util.concurrent
+                .ThreadPoolExecutor(
+                    1,
+                    1,
+                    10L,
+                    java.util.concurrent.TimeUnit.SECONDS,
+                    java.util.concurrent.LinkedBlockingQueue(),
+                ) { r -> Thread(r, "vulcan-listen").apply { isDaemon = true } }
+                .apply { allowCoreThreadTimeOut(true) }
         private val wallpaperThread = android.os.HandlerThread("vulcan-wallpaper").apply { start() }
         private val wallpaperWorker = android.os.Handler(wallpaperThread.looper)
         @Volatile private var wallpaperZoomBroken = false
@@ -651,9 +662,7 @@ class MainActivity : VulcanActivity() {
         }
     }
 
-    private var receiversRegistered = false
-    private var packageFallbackRegistered = false
-    private var themeObserversRegistered = false
+    private val listening = dev.vulcanlauncher.home.BackgroundRegistration(listenWorker)
     private var alloyObserverRegistered = false
 
     private val alloyObserver =
@@ -765,20 +774,33 @@ class MainActivity : VulcanActivity() {
             }
         }
 
+    private fun registerListeners() {
+        if (isDestroyed) return
+        if (listening.start(register = ::addListeners, undo = ::removeListeners)) ensureAlloyObserver()
+    }
+
+    private val inOtherUser
+        get() = android.os.Process.myUserHandle().hashCode() != 0
+
+    /** Registration runs on the worker; delivery still uses the main thread. */
     @SuppressLint(
         "UnspecifiedRegisterReceiverFlag",
     ) // API 33+ passes RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED; older APIs have no flags overload.
-    private fun registerListeners() {
-        if (isDestroyed || receiversRegistered) return
-        receiversRegistered = true
-        launcherApps.registerCallback(appsCallback)
+    private fun addListeners() {
+        fun attempt(name: String, register: () -> Unit) {
+            runCatching(register).onFailure { android.util.Log.w("Vulcan", "can't register $name", it) }
+        }
+        attempt("apps") { launcherApps.registerCallback(appsCallback, mainHandler) }
         val dateFilter =
             android.content.IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
-        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(dateReceiver, dateFilter, RECEIVER_NOT_EXPORTED)
-        else registerReceiver(dateReceiver, dateFilter)
+        attempt("date") {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(dateReceiver, dateFilter, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(dateReceiver, dateFilter)
+        }
         // 34 and later report every kind of profile; before that only the work profile's own broadcasts exist.
         // PROFILE_AVAILABLE and _UNAVAILABLE exist from 35, not 34: asked for from 34, Android 14 heard of no pause or
         // resume at all. ACCESSIBLE / UNLOCKED: the profile's storage is open, so it answers shortcut queries again
@@ -803,27 +825,36 @@ class MainActivity : VulcanActivity() {
                         ))
                     .forEach(::addAction)
             }
-        if (android.os.Build.VERSION.SDK_INT >= 33)
-            registerReceiver(profileReceiver, profileFilter, RECEIVER_NOT_EXPORTED)
-        else registerReceiver(profileReceiver, profileFilter)
+        attempt("profile") {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(profileReceiver, profileFilter, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(profileReceiver, profileFilter)
+        }
         // AOSP RRO overlay changes carry a `package:<target>` data URI, so they need their own IntentFilter.
         val overlayFilter = android.content.IntentFilter(ACTION_OVERLAY_CHANGED).apply { addDataScheme("package") }
-        if (android.os.Build.VERSION.SDK_INT >= 33)
-            registerReceiver(overlayReceiver, overlayFilter, RECEIVER_NOT_EXPORTED)
-        else registerReceiver(overlayReceiver, overlayFilter)
+        attempt("overlay") {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(overlayReceiver, overlayFilter, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(overlayReceiver, overlayFilter)
+        }
         // OEM theme broadcasts (Samsung ThemeCenter's THEME_APPLY, MIUI/Huawei/ColorOS) come from system theme apps,
         // so Android 14+ requires RECEIVER_EXPORTED to deliver them (#270).
         val themeFilter =
             android.content.IntentFilter(ACTION_SAMSUNG_THEME_APPLY).apply {
                 OPAQUE_OEM_THEME_ACTIONS.forEach(::addAction)
             }
-        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(themeReceiver, themeFilter, RECEIVER_EXPORTED)
-        else registerReceiver(themeReceiver, themeFilter)
+        attempt("theme") {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(themeReceiver, themeFilter, RECEIVER_EXPORTED)
+            else registerReceiver(themeReceiver, themeFilter)
+        }
         val screenOffFilter = android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)
-        if (android.os.Build.VERSION.SDK_INT >= 33)
-            registerReceiver(screenOffReceiver, screenOffFilter, RECEIVER_NOT_EXPORTED)
-        else registerReceiver(screenOffReceiver, screenOffFilter)
-        if (android.os.Process.myUserHandle().hashCode() != 0 && !packageFallbackRegistered) {
+        attempt("screenOff") {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                registerReceiver(screenOffReceiver, screenOffFilter, RECEIVER_NOT_EXPORTED)
+            else registerReceiver(screenOffReceiver, screenOffFilter)
+        }
+        if (inOtherUser) {
             val pkgFilter =
                 android.content.IntentFilter().apply {
                     addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -832,28 +863,35 @@ class MainActivity : VulcanActivity() {
                     addAction(Intent.ACTION_PACKAGE_REPLACED)
                     addDataScheme("package")
                 }
-            if (android.os.Build.VERSION.SDK_INT >= 33)
-                registerReceiver(packageFallbackReceiver, pkgFilter, RECEIVER_NOT_EXPORTED)
-            else registerReceiver(packageFallbackReceiver, pkgFilter)
-            packageFallbackRegistered = true
-        }
-        if (!themeObserversRegistered) {
-            // Each on its own: one the phone doesn't have must not take the others with it.
-            for (uri in
-                listOf(
-                    Settings.System.getUriFor(SAMSUNG_APPICON_THEME_KEY),
-                    Settings.Global.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
-                    Settings.System.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
-                    Settings.Secure.getUriFor(AOSP_THEME_CUSTOMIZATION_KEY),
-                )) {
-                if (uri == null) continue
-                runCatching {
-                    contentResolver.registerContentObserver(uri, false, themeSettingsObserver)
-                    themeObserversRegistered = true
-                }
+            attempt("packages") {
+                if (android.os.Build.VERSION.SDK_INT >= 33)
+                    registerReceiver(packageFallbackReceiver, pkgFilter, RECEIVER_NOT_EXPORTED)
+                else registerReceiver(packageFallbackReceiver, pkgFilter)
             }
         }
-        ensureAlloyObserver()
+        // Each on its own: one the phone doesn't have must not take the others with it.
+        for (uri in
+            listOf(
+                Settings.System.getUriFor(SAMSUNG_APPICON_THEME_KEY),
+                Settings.Global.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
+                Settings.System.getUriFor(SAMSUNG_COLORTHEME_APP_ICON_KEY),
+                Settings.Secure.getUriFor(AOSP_THEME_CUSTOMIZATION_KEY),
+            )) {
+            if (uri == null) continue
+            attempt("theme observer") { contentResolver.registerContentObserver(uri, false, themeSettingsObserver) }
+        }
+    }
+
+    /** If destroyed during registration, the worker undoes it itself instead of leaking receivers. */
+    private fun removeListeners() {
+        runCatching { launcherApps.unregisterCallback(appsCallback) }
+        runCatching { unregisterReceiver(dateReceiver) }
+        runCatching { unregisterReceiver(profileReceiver) }
+        runCatching { unregisterReceiver(overlayReceiver) }
+        runCatching { unregisterReceiver(themeReceiver) }
+        runCatching { unregisterReceiver(screenOffReceiver) }
+        if (inOtherUser) runCatching { unregisterReceiver(packageFallbackReceiver) }
+        runCatching { contentResolver.unregisterContentObserver(themeSettingsObserver) }
     }
 
     private val screenOffReceiver =
@@ -1658,23 +1696,7 @@ class MainActivity : VulcanActivity() {
         if (window.decorView.viewTreeObserver.isAlive)
             window.decorView.viewTreeObserver.removeOnGlobalLayoutListener(coverDockListener)
         onPickedImage = null
-        if (receiversRegistered) {
-            receiversRegistered = false
-            launcherApps.unregisterCallback(appsCallback)
-            unregisterReceiver(dateReceiver)
-            unregisterReceiver(profileReceiver)
-            unregisterReceiver(overlayReceiver)
-            unregisterReceiver(themeReceiver)
-            unregisterReceiver(screenOffReceiver)
-        }
-        if (packageFallbackRegistered) {
-            packageFallbackRegistered = false
-            unregisterReceiver(packageFallbackReceiver)
-        }
-        if (themeObserversRegistered) {
-            themeObserversRegistered = false
-            runCatching { contentResolver.unregisterContentObserver(themeSettingsObserver) }
-        }
+        if (listening.cancel()) removeListeners()
         if (alloyObserverRegistered) {
             alloyObserverRegistered = false
             runCatching { contentResolver.unregisterContentObserver(alloyObserver) }
@@ -2178,6 +2200,7 @@ class MainActivity : VulcanActivity() {
             // Both write the layout: start from the stored one, which PinActivity may have changed while we were in the
             // background.
             override fun onPackageAdded(pkg: String, user: UserHandle) {
+                if (isDestroyed) return
                 cutTouch()
                 reloadItems()
                 reload(listOf(pkg))
@@ -2202,6 +2225,7 @@ class MainActivity : VulcanActivity() {
             // Uninstalled (an update is onPackageChanged): its icons go too, or they'd hold their cells invisibly. The
             // system has already deleted its widgets.
             override fun onPackageRemoved(pkg: String, user: UserHandle) {
+                if (isDestroyed) return
                 cutTouch()
                 reloadItems()
                 editLayout(redraw = false, automatic = true) { l ->
@@ -2232,6 +2256,7 @@ class MainActivity : VulcanActivity() {
 
             // An update or a component switched on or off (including disabling an app): clear a dead search widget too.
             override fun onPackageChanged(pkg: String, user: UserHandle) {
+                if (isDestroyed) return
                 widgetFlow.searchBarWidgetId.let { id ->
                     if (id <= 0) return@let
                     val info = awm.getAppWidgetInfo(id)
@@ -2266,6 +2291,7 @@ class MainActivity : VulcanActivity() {
             // Apps republish their shortcuts often (messaging apps on every message): redraw only for one pinned on
             // home.
             override fun onShortcutsChanged(pkg: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) {
+                if (isDestroyed) return
                 val s = repo.serial(user)
                 fun hit(i: Item) = i.isShortcut && i.pkg == pkg && i.user == s
                 if ((items + items.flatMap { it.children }).any(::hit)) reload(emptyList())
@@ -2318,6 +2344,7 @@ class MainActivity : VulcanActivity() {
             }
 
             private fun reload(pkgs: List<String>, homeOnly: Boolean = false, iconsChanged: Boolean = true) {
+                if (isDestroyed) return
                 if (iconsChanged) changed += pkgs else stateOnly += pkgs
                 if (!homeOnly) redraw = true
                 // Not pushed back by each new change: a steady stream still redraws every 100 ms.
@@ -2337,6 +2364,7 @@ class MainActivity : VulcanActivity() {
     private val dateReceiver =
         object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: Intent) {
+                if (isDestroyed) return
                 repo.changed() // the date is a model input (the Now page's day), with or without dated icons
                 val dated = repo.datedPackages
                 if (dated.isEmpty()) return
@@ -2353,6 +2381,7 @@ class MainActivity : VulcanActivity() {
     private val profileReceiver =
         object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: Intent) {
+                if (isDestroyed) return
                 cutTouch()
                 repo.loadApps()
                 drawerOrNull?.invalidate()

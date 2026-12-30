@@ -48,8 +48,11 @@ class PinActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val req = applicationContext.getSystemService(LauncherApps::class.java).getPinItemRequest(intent)
-        if (req == null || !req.isValid) {
+        val req = runCatching {
+            applicationContext.getSystemService(LauncherApps::class.java).getPinItemRequest(intent)
+        }
+            .getOrNull()
+        if (req == null || !runCatching { req.isValid }.getOrDefault(false)) {
             finish()
             return
         }
@@ -75,7 +78,7 @@ class PinActivity : Activity() {
                 .setTitle(R.string.menu_add)
                 .setMessage(label.ifEmpty { getString(R.string.app_name) })
                 .setPositiveButton(R.string.menu_add) { _, _ ->
-                    if (req.isValid) add(req) else finish()
+                    if (runCatching { req.isValid }.getOrDefault(false)) add(req) else finish()
                 }
                 .setNegativeButton(R.string.cancel) { _, _ -> finish() }
                 .setOnCancelListener { finish() }
@@ -168,7 +171,8 @@ class PinActivity : Activity() {
     private fun bound(ok: Boolean) {
         val (req, id) = binding ?: return
         binding = null
-        if (ok && req.isValid) addPinned(this, req, id) else runCatching { pinHost(this).deleteAppWidgetId(id) }
+        if (ok && runCatching { req.isValid }.getOrDefault(false)) addPinned(this, req, id)
+        else runCatching { pinHost(this).deleteAppWidgetId(id) }
         Companion.binding -= id
         finish()
     }

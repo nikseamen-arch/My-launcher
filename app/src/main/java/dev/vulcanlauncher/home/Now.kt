@@ -1009,10 +1009,10 @@ fun MainActivity.refreshNowMedia() {
 
 /** Builds the open Now page again in place (after play/pause or a card moved), keeping it open and scrolled. */
 fun MainActivity.reopenNow() {
-    val open = overlay?.view as? NowPanel
-    // Not the news or Wi-Fi page: this would put them back at the top, or the one in place of the other.
-    if (open?.showsCards == false) return
-    val savedY = open?.scrollView?.scrollY ?: 0
+    val open = overlay?.view as? NowPanel ?: return
+    // Not the news or Wi-Fi page: a late refresh must not bring back a closed page or jump to its top.
+    if (overlay?.kind != OverlayKind.NOW || open.isClosing || !open.showsCards) return
+    val savedY = open.scrollView?.scrollY ?: 0
     closeOverlay(animate = false)
     showNow(slide = false)
     (overlay?.view as? NowPanel)?.let { panel ->

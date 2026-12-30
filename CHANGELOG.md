@@ -4,6 +4,19 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.23 (66)
+
+Not checked on a device yet.
+
+- Protect the desktop layout when moving an already removed widget between layers.
+- Keep a confirmed backup file until the restore worker finishes, and keep Settings alive during the restore.
+- Ignore outdated widget setup results for IDs already in use, including on the other Fold display.
+- Compare folder backup snapshots by contents and source timestamp; retry failed reads and writes.
+- Ignore invalid Android pin requests safely, and do not reopen a closing side page.
+- Move system receiver and LauncherApps registrations off the UI thread, with lifecycle-safe cancellation.
+
+Selected fixes from Vulcan PRs #350 and #355, adapted for My Launcher's separate Fold layouts. App identity, signing, settings and UI stay unchanged.
+
 ## 0.37.3.22 (65)
 
 Device checks confirmed by the owner on 2026-12-30: direct dial on realme GT 7T (Android 17), permission grant, repeat call, dialler fallback on refusal, and ordinary shortcuts on Samsung.

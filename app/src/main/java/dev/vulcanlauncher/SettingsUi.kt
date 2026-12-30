@@ -271,6 +271,17 @@ class SettingsActivity : VulcanActivity() {
     private var leavingForChild = false
     private var userLeft = false
     internal var pendingBackup: Pair<String, String>? = null
+    private var activeIo = 0
+
+    /** Settings must survive Home/Recents while a confirmed asynchronous restore is running. */
+    internal fun beginIo() {
+        activeIo++
+    }
+
+    internal fun endIo() {
+        activeIo = (activeIo - 1).coerceAtLeast(0)
+    }
+
     /** The backup being made by hand, or how the last one went. */
     internal val copyNow = CopyNow()
 
@@ -396,7 +407,7 @@ class SettingsActivity : VulcanActivity() {
         // system sub-screen, finish it so its ViewRootImpl and view tree aren't retained alongside MainActivity.
         // Keep Settings alive if a dialog/sheet (ColorEditor, GroupEditor, StyleLink) is open so brief switches
         // (e.g. copying a hex color or style link) don't discard unsaved edits.
-        if (userLeft && !leavingForChild && !isChangingConfigurations && dialogs.isEmpty()) finish()
+        if (userLeft && !leavingForChild && !isChangingConfigurations && dialogs.isEmpty() && activeIo == 0) finish()
     }
 
     override fun onSaveInstanceState(out: android.os.Bundle) {
@@ -488,13 +499,16 @@ class SettingsActivity : VulcanActivity() {
             REQ_RESTORE -> confirmRestoreFile(uri)
             REQ_BACKUP_FOLDER -> folderPicked(uri)
             // The same review (and widget) steps as the first run, over home: settings closes onto them.
-            REQ_DOC ->
+            REQ_DOC -> {
+                beginIo()
                 h.readForReviewAsync(uri) { picked ->
+                    endIo()
                     if (picked != null && !isFinishing && !isDestroyed) {
                         h.showImport(picked)
                         finish()
                     }
                 }
+            }
         }
     }
 }
@@ -1527,23 +1541,27 @@ private fun SettingsActivity.openBackup(name: String, fileName: String) {
             val uri = android.net.Uri.fromFile(file)
             if (head?.let(::isJsonText) == true) {
                 pendingBackup = name to fileName
+                var restoring = false
                 dialog()
                     .setTitle(R.string.restore_from_file)
                     .setMessage(name)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.restore) { _, _ ->
+                        restoring = true
                         pendingBackup = null
-                        restoreBackup(uri, ::restartHome)
+                        restoreBackup(uri, ::restartHome, onDone = { EntryActivity.deleteAsync(app, fileName) })
                     }
                     .setOnDismissListener {
                         if (!isChangingConfigurations) {
-                            pendingBackup = null
-                            EntryActivity.deleteAsync(app, fileName)
+                            if (pendingBackup?.second == fileName) pendingBackup = null
+                            if (!restoring) EntryActivity.deleteAsync(app, fileName)
                         }
                     }
                     .show()
             } else {
+                beginIo()
                 home.readForReviewAsync(uri) { picked ->
+                    endIo()
                     if (picked != null && !isFinishing && !isDestroyed) {
                         home.showImport(picked)
                         finish()
@@ -1557,27 +1575,44 @@ private fun SettingsActivity.openBackup(name: String, fileName: String) {
 }
 
 /** Restores a backup or applies an older style file off the UI thread, then [restart] rebuilds home. */
-fun VulcanActivity.restoreBackup(uri: android.net.Uri, restart: () -> Unit) {
+fun VulcanActivity.restoreBackup(uri: android.net.Uri, restart: () -> Unit) =
+    restoreBackup(uri, restart, onDone = {})
+
+private fun VulcanActivity.restoreBackup(uri: android.net.Uri, restart: () -> Unit, onDone: () -> Unit) {
     val app = applicationContext
     val tooLarge = getString(R.string.backup_too_large)
     val s = store
     val h = home
+    val settings = this as? SettingsActivity
+    settings?.beginIo()
     backupIoWorker.execute {
-        val result = runCatching {
-            val stream = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open file")
-            s.import(stream.use { it.readAtMost(MAX_BACKUP_BYTES, tooLarge) }.decodeToString(), h.repo::mainActivity)
-        }
+        val result =
+            try {
+                runCatching {
+                    val stream = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open file")
+                    s.import(stream.use { it.readAtMost(MAX_BACKUP_BYTES, tooLarge) }.decodeToString(), h.repo::mainActivity)
+                }
+            } finally {
+                // A file opened from another app is ours until the worker has finished reading it.
+                onDone()
+            }
         runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
+            settings?.endIo()
+            val live = !isFinishing && !isDestroyed
             result
                 .onSuccess { res ->
+                    val current = MainActivity.running?.get()?.takeUnless { it.isDestroyed || it.isFinishing }
                     // Widget IDs this install doesn't own became spots in the restore itself (Store.import).
-                    toastRestored(res)
+                    if (live && current != null) toastRestored(res)
                     // Android opens a shortcut only for the launcher that pinned it: after a fresh install, none are.
-                    h.repinShortcuts()
-                    restart()
+                    current?.repinShortcuts()
+                    if (live) restart()
+                    else current?.let {
+                        it.stale = true
+                        it.recreate()
+                    }
                 }
-                .onFailure { toast(R.string.restore_failed, it.message) }
+                .onFailure { if (live) toast(R.string.restore_failed, it.message) }
         }
     }
 }

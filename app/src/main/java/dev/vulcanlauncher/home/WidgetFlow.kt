@@ -951,13 +951,17 @@ class WidgetFlow(private val a: MainActivity) {
      * widget is placed without it. One given up (no answer came) frees its ID; an imported spot then waits for a tap.
      */
     fun setupEnded(h: HandOff, end: HandOffEnd) {
-        val s =
-            decode(h.payload)
-                ?: return run {
-                    runCatching { JSONObject(h.payload).getInt("id") }.getOrNull()?.let(::dropWidget)
-                    a.store.edit { data.remove(RESTORING_WIDGETS) }
-                    a.refreshWelcome()
-                }
+        val s = decode(h.payload)
+        if (s == null) {
+            val id = runCatching { JSONObject(h.payload).getInt("id") }.getOrNull()
+            if (id != null && id > 0 && widgetPlaced(id)) return
+            id?.let(::dropWidget)
+            a.store.edit { data.remove(RESTORING_WIDGETS) }
+            a.refreshWelcome()
+            return
+        }
+        // A late result must not remove or add again a widget that already belongs to a layout.
+        if (widgetPlaced(s.id)) return
         when {
             end == HandOffEnd.EXPIRED -> cancelWidget(s)
             h.code == REQ_BIND -> if (end == HandOffEnd.DELIVERED) configureWidget(s) else cancelWidget(s)
@@ -965,6 +969,15 @@ class WidgetFlow(private val a: MainActivity) {
             else -> placeWidget(s)
         }
     }
+
+    /** Includes the saved layout and the other Fold display, even if home has not reloaded yet. */
+    private fun widgetPlaced(id: Int): Boolean =
+        a.items.any { id in it.widgetIds } ||
+            a.store.load(a.sub).items.any { id in it.widgetIds } ||
+            a.store.otherWidgetIds()?.contains(id) == true ||
+            a.nowCards().any { id in it.widgetIds } ||
+            id in undoWidgetIds ||
+            searchBarWidgetId == id
 
     /** [s] as a hand-off's payload: it must outlive the process while Android's screen is open. */
     private fun encode(s: WidgetSetup) =

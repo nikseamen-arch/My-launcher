@@ -1163,7 +1163,7 @@ class Store(private val context: Context) {
     val backupFolderName: String?
         get() = data.getString(BACKUP_FOLDER_NAME, null)
 
-    /** When [backupFolder] was last written (ms); -1 when the last try failed, 0 before the first. */
+    /** Newest source file's timestamp after a successful folder copy; -1 on failure, 0 before the first. */
     val backupFolderSaved: Long
         get() = data.getString(BACKUP_FOLDER_SAVED, null)?.toLongOrNull() ?: 0
 
@@ -1196,6 +1196,7 @@ class Store(private val context: Context) {
             data.putData(BACKUP_FOLDER_NAME, name)
             data.remove(BACKUP_FOLDER_SAVED)
             data.remove(BACKUP_FOLDER_LAST)
+            data.remove(BACKUP_FOLDER_DIGEST)
         }
     }
 
@@ -1210,15 +1211,29 @@ class Store(private val context: Context) {
     fun copyAutoBackupsToFolder(byHand: Boolean = false): Int? =
         synchronized(FOLDER_LOCK) {
             val started = System.currentTimeMillis()
-            val (folder, copies) =
+            val (folder, newestMtime, copies) =
                 synchronized(SAVED_LOCK) {
                     val folder = backupFolder?.takeIf { copiesToFolder(byHand, autoBackupsOn) } ?: return 0
                     val files = autoBackups.filter { it.exists() }
                     if (files.isEmpty()) return 0
-                    // Asked for by hand, the folder is looked at whatever its date: a file there may be gone.
-                    if (!byHand && backupFolderSaved >= files[0].lastModified()) return 0
-                    folder to files.map { it.name to it.readBytes() }
+                    // fallback: a failed snapshot copies nothing now; the next call retries from disk
+                    runCatching {
+                        Triple(folder, files.maxOf { it.lastModified() }, files.map { it.name to it.readBytes() })
+                    }
+                        .getOrElse {
+                            android.util.Log.w("Vulcan", "backup folder: can't read snapshot", it)
+                            return null
+                        }
                 }
+            // Hash the captured bytes outside the saved-state lock. A rotation in the same millisecond is still
+            // different, and a change to any slot (including adoption of an older backup) must be copied.
+            val digest = backupSnapshotDigest(copies)
+            if (
+                !byHand &&
+                    backupFolder == folder &&
+                    sameBackupSnapshot(backupFolderSaved, data.getString(BACKUP_FOLDER_DIGEST, null), newestMtime, digest)
+            )
+                return 0
             val tree = android.net.Uri.parse(folder)
             val cr = context.contentResolver
             // ponytail: each copy is written in place, so a write cut short leaves that one damaged until the next
@@ -1266,15 +1281,22 @@ class Store(private val context: Context) {
                 .onFailure { android.util.Log.w("Vulcan", "backup folder: not saved", it) }
                 .isSuccess
             // Not for a folder picked meanwhile: its copies are still to be written.
-            edit {
-                if (backupFolder == folder) {
-                    // The date a folder from before this key was last written, before "failed" takes its place.
-                    val last = if (ok) started else backupFolderLast
-                    data.putString(BACKUP_FOLDER_LAST, "$last")
-                    data.putString(BACKUP_FOLDER_SAVED, if (ok) "$started" else "-1")
+            // fallback: a failed watermark edit leaves it stale; a later copy retries
+            val saved =
+                runCatching {
+                    edit {
+                        if (backupFolder == folder) {
+                            // Preserve the actual time of the last successful copy for the settings screen.
+                            val last = if (ok) started else backupFolderLast
+                            data.putString(BACKUP_FOLDER_LAST, "$last")
+                            data.putString(BACKUP_FOLDER_SAVED, if (ok) "$newestMtime" else "-1")
+                            if (ok) data.putString(BACKUP_FOLDER_DIGEST, digest) else data.remove(BACKUP_FOLDER_DIGEST)
+                        }
+                    }
                 }
-            }
-            if (ok) copies.size else null
+                    .onFailure { android.util.Log.w("Vulcan", "backup folder: can't save snapshot marker", it) }
+                    .isSuccess
+            if (ok && saved) copies.size else null
         }
 
     /**
@@ -1589,6 +1611,18 @@ const val BACKUP_FOLDER = "backupFolder"
 const val BACKUP_FOLDER_NAME = "backupFolderName"
 const val BACKUP_FOLDER_SAVED = "backupFolderSaved"
 const val BACKUP_FOLDER_LAST = "backupFolderLast"
+const val BACKUP_FOLDER_DIGEST = "backupFolderDigest"
+
+/** The file names and contents of the exact snapshot, independent of filesystem timestamp resolution. */
+internal fun backupSnapshotDigest(copies: List<Pair<String, ByteArray>>): String =
+    copies.joinToString(":") { (name, bytes) ->
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        "$name=${java.util.Base64.getEncoder().encodeToString(hash)}"
+    }
+
+/** A missing marker (including a pre-upgrade install) or a failed copy always needs a new attempt. */
+internal fun sameBackupSnapshot(saved: Long, savedDigest: String?, mtime: Long, digest: String): Boolean =
+    saved >= 0 && saved >= mtime && savedDigest == digest
 
 /** data key: no backup is made by itself ([Store.autoBackupsOn]). A choice for this phone, not for a backup. */
 const val DAILY_BACKUPS_OFF = "dailyBackupsOff"
@@ -1597,7 +1631,8 @@ const val DAILY_BACKUPS_OFF = "dailyBackupsOff"
 const val BACKUP_EVERY = "backupEvery"
 
 /** data keys of the folder the automatic backups also go to: access this phone was given, so never in a backup. */
-val BACKUP_FOLDER_KEYS = setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED, BACKUP_FOLDER_LAST)
+val BACKUP_FOLDER_KEYS =
+    setOf(BACKUP_FOLDER, BACKUP_FOLDER_NAME, BACKUP_FOLDER_SAVED, BACKUP_FOLDER_LAST, BACKUP_FOLDER_DIGEST)
 
 /**
  * The readable backup document. [apps]: (label, package, activity) to profile serial of each installed app. [text]

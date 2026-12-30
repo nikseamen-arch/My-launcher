@@ -61,8 +61,13 @@ fun MainActivity.tintWidget(item: Item) {
 
 /** Draws [item] over ([front]) or under the items that share its cells. */
 fun MainActivity.restack(item: Item, front: Boolean) {
-    editItems { list ->
-        val next = restacked(list, item, front)
+    editItems { list -> restackInPlace(list, item, front) }
+}
+
+/** A missing item returns the original list; clearing that alias would erase the whole layout. */
+internal fun restackInPlace(list: MutableList<Item>, item: Item, front: Boolean) {
+    val next = restacked(list, item, front)
+    if (next !== list) {
         list.clear()
         list.addAll(next)
     }
