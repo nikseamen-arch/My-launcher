@@ -4,9 +4,21 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.31 (74)
+
+Not checked on a device yet. Eight more fixes from Vulcan's 0e042a69, adapted.
+
+- Icons in a folder set larger than everywhere else are drawn at that size, not stretched. Every icon is drawn anew once after the update.
+- Z to A keeps the phone's own alphabet first: Russian names, then Latin ones, each reversed.
+- An app with several icons that switched the one it opens by still opens.
+- Making room for a widget also finds spots between whole cells.
+- The dock's glass tint fades evenly on Samsung.
+- Icon pack previews follow a switch between System and Themed icons.
+- Reset gives back the access to the backup folder; a phone that can't open the uninstall screen says so.
+
 ## 0.37.3.30 (73)
 
-Not checked on a device yet.
+The owner confirmed on 2026-12-31, on both screens of his Fold: an icon leaves a folder without shrinking home, and goes back into the same folder.
 
 - An icon dragged out of a home or dock folder no longer shrinks the page unless "Zoom out while dragging" is on, as any other drag on home. Remove, App info and Uninstall come when it nears the top.
 

@@ -1120,7 +1120,7 @@ fun snapshot(w: Int, h: Int, draw: (Canvas) -> Unit): Bitmap {
  * Vulcan's APK mtime keeps the disk cache warm across ordinary app updates, avoiding a 15–30 MB `.apk mmap` burst from
  * re-opening every installed app's APK on the first launch after an update.
  */
-private const val ICON_CACHE_VERSION = 6
+private const val ICON_CACHE_VERSION = 7
 
 /** Samsung One UI icon theme constants matching Android framework's `SemAppIconSolution` / `SamsungThemeConstants`. */
 internal const val SAMSUNG_APPICON_THEME_KEY = "current_sec_appicon_theme_package"
@@ -1791,7 +1791,7 @@ class Icons(private val context: Context, private val looks: Looks, glass: Boole
 
     /** The largest size any surface shows an icon at, in px: every icon is drawn once at this size (see [flat]). */
     internal val size =
-        (listOf("iconSize", "dockIconSize", "drawerIconSize").maxOf { looks.iconDp(it) } *
+        (listOf("iconSize", "dockIconSize", "drawerIconSize", "folderIconSize").maxOf { looks.iconDp(it) } *
                 context.resources.displayMetrics.density)
             .toInt()
     /**

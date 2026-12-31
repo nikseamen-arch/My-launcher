@@ -65,12 +65,11 @@ fun MainActivity.launch(a: App, v: View?) {
         .isSuccess
     // If an app switched its dynamic <activity-alias> before onPackageChanged arrived (#200), resolve live and retry.
     if (!ok) {
-        val fresh = runCatching {
-            repo.activities(a.pkg, a.info.user)
-        }
-            .getOrNull()
-            ?.singleOrNull()
-            ?.takeIf { it.cls != a.cls }
+        val live = runCatching { repo.activities(a.pkg, a.info.user) }.getOrNull().orEmpty()
+        val others = live.filter { it.cls != a.cls }
+        // An app with several icons: the one Android opens it by, else any that is there.
+        val main = runCatching { packageManager.getLaunchIntentForPackage(a.pkg)?.component?.className }.getOrNull()
+        val fresh = others.firstOrNull { it.cls == main } ?: others.firstOrNull()
         if (fresh != null) {
             ok =
                 runCatching { launcherApps.startMainActivity(fresh.info.componentName, fresh.info.user, rect, opts) }

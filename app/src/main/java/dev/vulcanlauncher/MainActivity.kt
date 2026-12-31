@@ -2792,9 +2792,9 @@ class MainActivity : VulcanActivity() {
     }
 
     fun uninstall(a: App) {
-        startActivity(
-            Intent(Intent.ACTION_DELETE, Uri.parse("package:${a.pkg}")).putExtra(Intent.EXTRA_USER, a.info.user),
-        )
+        val app = Uri.parse("package:${a.pkg}")
+        val intent = Intent(Intent.ACTION_DELETE, app).putExtra(Intent.EXTRA_USER, a.info.user)
+        runCatching { startActivity(intent) }.onFailure { toast(R.string.no_app_handles) }
     }
 
     /** Puts an item on the first free spot, starting at the current page; on a new last page when they are all full. */

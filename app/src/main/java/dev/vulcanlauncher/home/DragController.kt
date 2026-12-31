@@ -1273,8 +1273,8 @@ class DragController(private val a: MainActivity) {
 
 /**
  * Make-space reorder solver for occupied drops: relocates every item on [page] that overlaps the target rectangle
- * `([x], [y], [w], [h])` to the nearest free spot on the same page (snapping by [step]), returning the updated list or
- * null if the page has no room.
+ * `([x], [y], [w], [h])` to the nearest free spot on the same page (by [step], else by 1), returning the updated list
+ * or null if the page has no room.
  */
 fun solveReorder(
     items: List<Item>,
@@ -1304,26 +1304,21 @@ fun solveReorder(
     val s = step.coerceAtLeast(1)
     for (idx in ordered) {
         val b = out[idx]
-        var bestX = -1
-        var bestY = -1
-        var bestDist = Int.MAX_VALUE
-        var cy = 0
-        while (cy + b.h <= rows) {
-            var cx = 0
-            while (cx + b.w <= cols) {
-                if (placed.none { hits(it, cx, cy, b.w, b.h) }) {
-                    val dist = kotlin.math.abs(cx - b.x) + kotlin.math.abs(cy - b.y)
-                    if (dist < bestDist) {
-                        bestDist = dist
-                        bestX = cx
-                        bestY = cy
-                    }
+        fun scan(by: Int): Pair<Int, Int>? {
+            var best: Pair<Int, Int>? = null
+            var bestDist = Int.MAX_VALUE
+            for (cy in 0..rows - b.h step by) for (cx in 0..cols - b.w step by) {
+                if (placed.any { hits(it, cx, cy, b.w, b.h) }) continue
+                val dist = kotlin.math.abs(cx - b.x) + kotlin.math.abs(cy - b.y)
+                if (dist < bestDist) {
+                    bestDist = dist
+                    best = cx to cy
                 }
-                cx += s
             }
-            cy += s
+            return best
         }
-        if (bestX < 0) return null
+        // Whole cells first; on a finer grid then every part of a cell, which an odd-sized widget may need.
+        val (bestX, bestY) = scan(s) ?: (if (s > 1) scan(1) else null) ?: return null
         val relocated = b.copy(x = bestX, y = bestY)
         out[idx] = relocated
         placed += relocated

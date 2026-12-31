@@ -1453,13 +1453,26 @@ class Store(private val context: Context) {
      * Clears everything in one edit, after saving what was there as an automatic backup. The reset was asked for, so it
      * goes on without one: why is returned (null: backed up). Files beside the preferences go once it is committed.
      */
-    fun reset(): Throwable? =
-        replace(backupRequired = false) {
+    fun reset(): Throwable? {
+        val folder = backupFolder
+        return replace(backupRequired = false) {
                 clearKeeping(FILES + "usage", KEPT_ON_RESET)
                 data.putBoolean(USER_RESET, true)
             }
             .second
-            .also { File(context.filesDir, "vulcan-cards.json").delete() }
+            .also {
+                File(context.filesDir, "vulcan-cards.json").delete()
+                // The folder was forgotten with the rest: its access goes back, unless Android already took it.
+                if (folder != null)
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(
+                            android.net.Uri.parse(folder),
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        )
+                    }
+            }
+    }
 
     companion object {
         val FILES = listOf("layout", "looks", "data")
