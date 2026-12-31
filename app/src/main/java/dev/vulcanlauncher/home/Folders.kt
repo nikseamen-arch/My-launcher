@@ -1467,8 +1467,10 @@ fun MainActivity.openFolderWindow(
                                     // Out of a drawer folder, into the app menu; from there the top edge leads home.
                                     if (carried is GroupChild && drawerOrNull?.visible == true) drag.stayInDrawer()
                                     else {
+                                        // Out of a home folder it's a drag on home, which shrinks only if asked to (trackDrag).
+                                        val shrink = looks.on("dragZoom") || drawerOrNull?.visible == true
                                         drawerOrNull?.hide(animate = false)
-                                        drag.liftDrag()
+                                        drag.liftDrag(shrink)
                                     }
                                 }
                     }

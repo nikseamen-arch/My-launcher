@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.30 (73)
+
+Not checked on a device yet.
+
+- An icon dragged out of a home or dock folder no longer shrinks the page unless "Zoom out while dragging" is on, as any other drag on home. Remove, App info and Uninstall come when it nears the top.
+
 ## 0.37.3.29 (72)
 
 Stage 1 only. Not checked on a device yet.
