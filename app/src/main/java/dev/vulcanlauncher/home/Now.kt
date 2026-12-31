@@ -33,6 +33,7 @@ import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.Surface
+import dev.vulcanlauncher.model.badgeMode
 import dev.vulcanlauncher.model.itemsFromJson
 import dev.vulcanlauncher.model.itemsToJson
 import dev.vulcanlauncher.settings.Reorder
@@ -295,6 +296,8 @@ fun MainActivity.showNow(slide: Boolean = true, toolsDay: java.time.LocalDate? =
             nowAhead.prepare()
         },
     )
+    // A prepared cards page may have been built before the latest notification arrived.
+    badges.updatePanel()
     // Slides in from the left, the way the swipe right that opened it points; a live pull (pullNow) moves it itself.
     panel.progress = 0f
     if (slide) panel.settle(true)
@@ -795,6 +798,7 @@ private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPan
                                 repo.badgeKey(app.pkg, app.serial),
                             )
                             .apply {
+                                if (looks.badgeMode().shows) badges.show(image, badgeKey)
                                 setOnClickListener { v -> launch(app, v) }
                                 onHold { whenTouchEnds { up -> if (up) menuAtFinger(appMenu(app)) } }
                             },
@@ -894,7 +898,10 @@ private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPan
                                             badgeStyle(),
                                             repo.badgeKey(child.pkg, child.user),
                                         )
-                                        .apply { setOnClickListener { v -> open(child, v) } },
+                                        .apply {
+                                            if (looks.badgeMode().shows) badges.show(image, badgeKey)
+                                            setOnClickListener { v -> open(child, v) }
+                                        },
                                     LinearLayout.LayoutParams(0, (st.sizePx + 40 * dp).toInt(), 1f),
                                 )
                             }

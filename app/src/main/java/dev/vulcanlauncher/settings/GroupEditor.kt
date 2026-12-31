@@ -381,7 +381,10 @@ fun VulcanActivity.arrangeApps(
         sheet()
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton(R.string.save) { _, _ -> onSave(order) }
+            .setPositiveButton(R.string.save) { _, _ ->
+                grid.finishPendingMove()
+                onSave(order)
+            }
             .setNegativeButton(R.string.cancel, null)
             .create()
     d.setOnDismissListener { open = false }
@@ -1296,6 +1299,7 @@ private fun VulcanActivity.chooseApps(
             .setMessage(resources.getQuantityString(R.plurals.move_apps_message, shared.size, shared.size))
             .setPositiveButton(R.string.move_apps_move) { _, _ -> onDone(apps, withoutApps(groups, shared, name)) }
             .setNegativeButton(R.string.move_apps_keep) { _, _ -> onDone(apps, groups) }
+            .setOnCancelListener { onDone(apps, groups) }
             .show()
     }
 }

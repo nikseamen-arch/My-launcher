@@ -432,6 +432,7 @@ class ReorderGrid(
     private var to = -1
     private var activeChild = -1
     private var settling = false
+    private var pendingMove: (() -> Unit)? = null
     private var grabOffsetX = 0f
     private var grabOffsetY = 0f
     private var lifted: View? = null
@@ -509,6 +510,7 @@ class ReorderGrid(
     }
 
     fun setItems(views: List<View>) {
+        pendingMove = null
         cancelHold()
         stopAutoScroll()
         clearOutlines()
@@ -649,6 +651,7 @@ class ReorderGrid(
     }
 
     override fun onDetachedFromWindow() {
+        pendingMove = null
         cancelHold()
         stopAutoScroll()
         clearOutlines()
@@ -822,6 +825,29 @@ class ReorderGrid(
         }
         val (baseL, baseT) = slotPosition(f, c, cellW, cellH, gapX, gapY, gridLeft, paddingTop, rtl)
         val (landL, landT) = slotPosition(t, c, cellW, cellH, gapX, gapY, gridLeft, paddingTop, rtl)
+        val finish: () -> Unit = {
+            settling = false
+            activeChild = -1
+            siblingTargets.clear()
+            for (i in 0 until childCount) {
+                getChildAt(i).apply {
+                    animate().cancel()
+                    translationX = 0f
+                    translationY = 0f
+                    scaleX = 1f
+                    scaleY = 1f
+                    translationZ = 0f
+                    alpha = 1f
+                }
+            }
+            if (lifted === dragged) {
+                dragged.background = liftedRestoreBg
+                liftedRestoreBg = null
+                lifted = null
+            }
+            if (t != f) commitMove(f, t) else invalidate()
+        }
+        pendingMove = finish
         dragged
             .animate()
             .translationX((landL - baseL).toFloat())
@@ -833,29 +859,16 @@ class ReorderGrid(
             .setDuration(160)
             .setInterpolator(EASE)
             .withEndAction {
-                if (!isAttachedToWindow) return@withEndAction
-                settling = false
-                activeChild = -1
-                siblingTargets.clear()
-                for (i in 0 until childCount) {
-                    getChildAt(i).apply {
-                        animate().cancel()
-                        translationX = 0f
-                        translationY = 0f
-                        scaleX = 1f
-                        scaleY = 1f
-                        translationZ = 0f
-                        alpha = 1f
-                    }
-                }
-                if (lifted === dragged) {
-                    dragged.background = liftedRestoreBg
-                    liftedRestoreBg = null
-                    lifted = null
-                }
-                if (t != f) commitMove(f, t) else invalidate()
+                if (isAttachedToWindow && pendingMove === finish) finishPendingMove()
             }
             .start()
+    }
+
+    /** The Save button can be pressed before the settling animation has finished. Commit exactly once. */
+    fun finishPendingMove() {
+        val finish = pendingMove ?: return
+        pendingMove = null
+        finish()
     }
 
     private fun commitMove(f: Int, t: Int) {

@@ -4,6 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.29 (72)
+
+Stage 1 only. Not checked on a device yet.
+
+- Dropping a folder child over its own folder leaves the layout unchanged, including in the dock.
+- Notification badges update in open folders and app cards, including a prebuilt side page.
+- A visible dock has touch-target priority over home icons; widget slots, including a stack reduced to one slot, are not hidden by the dock cover.
+- Saving an arranged app list finishes the pending move once. Back in the move-apps question keeps the selection and other groups.
+
 ## 0.37.3.28 (71)
 
 The new icon was not checked on a device yet.

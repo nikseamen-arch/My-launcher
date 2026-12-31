@@ -94,8 +94,11 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     private var dotDown = -1
     private val tapSlop = ViewConfiguration.get(a).scaledTouchSlop.toFloat()
 
-    /** The home or dock item under the point, and the point in the item's own coordinates. */
-    private fun item(x: Float, y: Float) = a.workspace.itemAt(this, x, y) ?: a.dock.itemAt(this, x, y)
+    /** The topmost dock or home item under the point, and the point in the item's own coordinates. */
+    private fun item(x: Float, y: Float): Pair<View, FloatArray>? {
+        if (a.chrome.dockShown) a.dock.itemAt(this, x, y)?.let { return it }
+        return a.workspace.itemAt(this, x, y)
+    }
 
     /**
      * The page whose dot under the pages is at the point, or -1. The strip is thin, so the empty space above and below

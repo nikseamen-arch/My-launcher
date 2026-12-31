@@ -5,10 +5,13 @@ import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
 import dev.vulcanlauncher.BadgeService
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.badgeCount
 import dev.vulcanlauncher.icons.IconImage
+import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.BadgeMode
 import dev.vulcanlauncher.model.badgeMode
 
@@ -22,13 +25,34 @@ fun <T : Any> badgeFace(vararg tries: () -> T?): T? = tries.firstNotNullOfOrNull
 class Badges(private val a: MainActivity) {
     /** [pkgs]: redraw only icons badged by these packages; null redraws all. */
     fun update(pkgs: Set<String>? = null) {
-        val on = a.looks.badgeMode().shows
         // Faces of notifications that are gone: their key and post time won't come back.
         val live = BadgeService.byPackage.values.flatMapTo(HashSet()) { list -> list.map(::faceKey) }
         icons.keys.retainAll(live)
         noFace.retainAll(live)
-        for (v in a.iconViews) if (pkgs == null || v.badgeKey.split("|").any { it.substringBefore('/') in pkgs })
+        val on = a.looks.badgeMode().shows
+        for (v in a.iconViews) updateIcon(v, pkgs, on)
+        updatePanel(pkgs)
+    }
+
+    private fun updateIcon(v: IconView, pkgs: Set<String>?, on: Boolean) {
+        if (pkgs == null || v.badgeKey.split("|").any { it.substringBefore('/') in pkgs })
             show(v.image, if (on) v.badgeKey else "")
+    }
+
+    /** Only the launcher's icons in the open folder or cards, not the contents of hosted widgets. */
+    fun updatePanel(pkgs: Set<String>? = null) {
+        val panel = a.overlays.panel ?: return
+        if (panel.kind != OverlayKind.FOLDER && panel.kind != OverlayKind.NOW) return
+        if (panel.kind == OverlayKind.NOW && (panel.view as? NowPanel)?.showsCards != true) return
+        val on = a.looks.badgeMode().shows
+        fun visit(v: View) {
+            when (v) {
+                is IconView -> updateIcon(v, pkgs, on)
+                is WidgetFrame -> Unit
+                is ViewGroup -> for (i in 0 until v.childCount) visit(v.getChildAt(i))
+            }
+        }
+        visit(panel.view)
     }
 
     /**

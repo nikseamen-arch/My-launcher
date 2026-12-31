@@ -240,7 +240,8 @@ class HomeChrome(private val a: MainActivity) {
             ) ?: return
         for (cell in a.pages) for (i in 0 until cell.childCount) {
             val child = cell.getChildAt(i)
-            if (child is WidgetFrame) continue
+            val item = a.viewItems[child]
+            if (child is WidgetFrame || item?.isWidget == true || item?.isWidgetSlot == true) continue
             if (dockTop == Int.MAX_VALUE || (cell.isLaidOut && child.isLaidOut)) {
                 child.visibility =
                     if (isIconCoveredByDock(a.workspace.top + cell.top + child.top + child.height / 2, dockTop))

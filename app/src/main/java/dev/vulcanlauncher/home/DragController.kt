@@ -427,6 +427,13 @@ class DragController(private val a: MainActivity) {
         when (e.action) {
             DragEvent.ACTION_DRAG_LOCATION -> {
                 edgeFlip(if (isDock(cell.page)) a.dock else a.workspace, e.x, cell.width)
+                if (dragMoved && ownFolder(cell, e.x, e.y, e.localState)) {
+                    dockInsert.reset()
+                    if (isDock(cell.page)) a.sizeDock()
+                    a.folderFx.hover(cell, null)
+                    cell.landing = null
+                    return@OnDragListener true
+                }
                 if (isDock(cell.page) && dragMoved) a.sizeDock(e.localState)
                 val dock = dockInsert.plan(cell, e.x, e.y, e.localState)
                 val merge = if (dock != null) dock.merge else a.mergeTarget(cell, e.x, e.y, e.localState)
@@ -1101,8 +1108,18 @@ class DragController(private val a: MainActivity) {
         return true
     }
 
+    /** Returning a folder child over its own folder is a no-op, including the folder's outer edge. */
+    private fun ownFolder(cell: CellLayout, px: Float, py: Float, payload: Any?): Boolean {
+        val child = payload as? FolderChild ?: return false
+        if (cell.page != child.page) return false
+        val folder = a.folderOf(child) ?: return false
+        val (x, y) = cell.cellAt(px, py)
+        return cell.viewAt(x, y)?.let { a.viewItems[it] } == folder
+    }
+
     /** Where dropping [payload] at ([px], [py]) would place it (grid units), or null when it can't go there. */
     private fun landing(cell: CellLayout, px: Float, py: Float, payload: Any?): Rect? {
+        if (ownFolder(cell, px, py, payload)) return null
         val moving = asItem(payload)
         if (moving == null && asChild(payload) == null) return null
         val toDock = isDock(cell.page)
@@ -1145,6 +1162,7 @@ class DragController(private val a: MainActivity) {
 
     private fun drop(cell: CellLayout, px: Float, py: Float, payload: Any?): Boolean {
         if (!dragMoved) return false
+        if (ownFolder(cell, px, py, payload)) return true
         val child = asChild(payload)
         val dock = dockInsert.plan(cell, px, py, payload)
         val target = if (dock != null) dock.merge else a.mergeTarget(cell, px, py, payload)
