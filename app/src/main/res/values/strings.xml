@@ -1864,4 +1864,9 @@
     <string name="slide_count">%1$d / %2$d slots</string>
     <string name="slide_limit">Select up to %1$d apps.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Panel notifications</string>
+    <string name="slide_notice_dot">Dot</string>
+    <string name="slide_notice_count">Total count</string>
+    <string name="slide_notice_mini">Mini icons</string>
+    <string name="slide_notice_hint">Uses existing notification badges and app exclusions. Shows only apps in the closed panel.</string>
 </resources>

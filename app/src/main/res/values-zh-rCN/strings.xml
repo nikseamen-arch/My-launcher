@@ -1474,4 +1474,9 @@
     <string name="slide_count">%1$d / %2$d 个位置</string>
     <string name="slide_limit">最多选择 %1$d 个应用。</string>
     <string name="slide_ms">%1$d 毫秒</string>
+    <string name="slide_notice">面板通知</string>
+    <string name="slide_notice_dot">圆点</string>
+    <string name="slide_notice_count">总数</string>
+    <string name="slide_notice_mini">迷你图标</string>
+    <string name="slide_notice_hint">使用现有通知角标和应用排除设置。仅显示收起面板中的应用。</string>
 </resources>

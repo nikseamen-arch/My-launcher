@@ -4,6 +4,13 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.35 (78)
+
+Not checked on a device yet.
+
+- Closed slide-out panel notifications: off, red dot, total count or up to three mini app icons with counts and overflow. Uses existing badge access and exclusions, with a separate setting for each Fold profile.
+- Single empty-space taps wait for a configured double-tap gesture; double taps no longer open the panel between taps.
+
 ## 0.37.3.34 (77)
 
 Not checked on a device yet.

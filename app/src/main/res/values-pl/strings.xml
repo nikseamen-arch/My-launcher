@@ -1601,4 +1601,9 @@
     <string name="slide_count">%1$d / %2$d miejsc</string>
     <string name="slide_limit">Wybierz do %1$d aplikacji.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Powiadomienia panelu</string>
+    <string name="slide_notice_dot">Kropka</string>
+    <string name="slide_notice_count">Suma</string>
+    <string name="slide_notice_mini">Miniikony</string>
+    <string name="slide_notice_hint">Używa istniejących plakietek i wykluczeń aplikacji. Tylko aplikacje z zamkniętego panelu.</string>
 </resources>

@@ -1517,4 +1517,9 @@
     <string name="slide_count">%1$d / %2$d espaços</string>
     <string name="slide_limit">Selecione até %1$d apps.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Notificações do painel</string>
+    <string name="slide_notice_dot">Ponto</string>
+    <string name="slide_notice_count">Total</string>
+    <string name="slide_notice_mini">Mini-ícones</string>
+    <string name="slide_notice_hint">Usa os emblemas e exclusões de apps existentes. Apenas apps do painel fechado.</string>
 </resources>

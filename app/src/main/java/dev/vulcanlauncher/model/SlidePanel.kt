@@ -37,3 +37,13 @@ fun slideBounds(
     val x = if (side) endX - width else left + (endX - left - width) / 2
     return SlideBounds(x, endY - h, width, h)
 }
+
+
+/** One count per package/profile, in panel order. Aliases never inflate the total. */
+fun <T> slideNotifications(apps: List<T>, key: (T) -> String, count: (String) -> Int): List<Pair<T, Int>> =
+    apps.distinctBy(key).mapNotNull { app -> count(key(app)).takeIf { it > 0 }?.let { app to it } }
+
+fun slideNoticeTotal(counts: List<Int>): Int =
+    counts.sumOf { it.toLong() }.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+fun slideNoticeNumber(count: Int): String = if (count > 99) "99+" else count.toString()

@@ -12,6 +12,7 @@ import dev.vulcanlauncher.model.slideKeys
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.listItem
+import dev.vulcanlauncher.ui.text
 
 const val SLIDE_PANEL_PAGE = "Slide panel"
 
@@ -78,6 +79,16 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
         sheetToggle(getString(R.string.slide_labels), checked = profile.on("slideLabels")) {
             set("slideLabels", if (it) "on" else "off")
         },
+    ))
+    val notices = listOf("off", "dot", "count", "mini")
+    panel(list, null, listOf(
+        wrappingChipsRow(
+            getString(R.string.slide_notice),
+            listOf(getString(R.string.off), getString(R.string.slide_notice_dot),
+                getString(R.string.slide_notice_count), getString(R.string.slide_notice_mini)),
+            notices.indexOf(profile.str("slideNotice")).coerceAtLeast(0),
+            footer = text(getString(R.string.slide_notice_hint), 13f, m3.onSurfaceVariant),
+        ) { set("slideNotice", notices[it]) },
     ))
     val styles = listOf("glass", "bare", "graphite")
     val style = profile.str("slideStyle")

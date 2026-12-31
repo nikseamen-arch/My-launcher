@@ -1626,6 +1626,7 @@ class MainActivity : VulcanActivity() {
             addView(content)
             // Over home's icons, under the drawer, folders and panels.
             addView(WeatherView(context).apply { tag = WEATHER_TAG }, FrameLayout.LayoutParams(-1, -1))
+            chrome.attachSlideNotice(this)
             solid.forEach { (v, g) -> addView(v, FrameLayout.LayoutParams(-1, 0, g)) }
             addView(drag.dropBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
             setOnApplyWindowInsetsListener { r, ins ->

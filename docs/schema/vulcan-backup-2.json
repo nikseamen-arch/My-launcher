@@ -141,7 +141,8 @@
             "slideLabels",
             "slideStyle",
             "slideAlpha",
-            "slideSpeed"
+            "slideSpeed",
+            "slideNotice"
           ],
           "title": "Advanced"
         }
@@ -3133,6 +3134,23 @@
           ],
           "description": "Dock. Panel animation duration (ms).",
           "title": "Panel animation duration (ms)"
+        },
+        "slideNotice": {
+          "default": "off",
+          "x-names": {
+            "off": "Off",
+            "dot": "Dot",
+            "count": "Total count",
+            "mini": "Mini icons"
+          },
+          "description": "Dock. Values: off (Off), dot (Dot), count (Total count), mini (Mini icons).",
+          "title": "Panel notifications",
+          "enum": [
+            "off",
+            "dot",
+            "count",
+            "mini"
+          ]
         },
         "dockAfterLaunch": {
           "default": "stay",

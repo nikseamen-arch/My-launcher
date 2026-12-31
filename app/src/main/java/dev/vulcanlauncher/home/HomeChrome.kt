@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.View
+import android.widget.FrameLayout
 import dev.vulcanlauncher.HomeState
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.drawer.EASE
@@ -147,6 +148,20 @@ class HomeChrome(private val a: MainActivity) {
     var barHidden = false
         private set
 
+    private var slideNotice: SlideNotice? = null
+
+    fun attachSlideNotice(root: FrameLayout) {
+        slideNotice = if (a.looks.on("slidePanel") && a.looks.str("slideNotice") != "off")
+            SlideNotice(a).also { root.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+        else null
+    }
+
+    fun refreshSlideNotice(force: Boolean) {
+        slideNotice?.refresh(force)
+    }
+
+    fun slideNoticeAt(root: HomeRoot, x: Float, y: Float) = slideNotice?.hits(root, x, y) == true
+
     private var nowProgress = 0f
     private var overviewChrome = 1f
     private var overviewChromeTarget = 1f
@@ -220,6 +235,7 @@ class HomeChrome(private val a: MainActivity) {
     }
 
     fun reset() {
+        slideNotice = null
         cancel()
         dockToggled = false
         nowProgress = 0f
@@ -239,6 +255,7 @@ class HomeChrome(private val a: MainActivity) {
                 a.dockBox.top,
                 a.dock.top,
             )
+        slideNotice?.anchorChanged()
         val hideHomeIcons = a.slideHomeIconsHidden()
         for (cell in a.pages) for (i in 0 until cell.childCount) {
             val child = cell.getChildAt(i)
@@ -346,6 +363,7 @@ class HomeChrome(private val a: MainActivity) {
         applyContent(
             state.contentAlpha, state.contentTranslationXRatio, state.contentTranslationYDp, state.depth, state.depthBlur,
         )
+        slideNotice?.syncVisibility()
         updateDockCover()
         if (becameVisible && a.looks.on("dockOverlay") && !a.landscape && !a.dockBox.isLaidOut) {
             a.afterLayout(a.dockBox) { updateDockCover() }

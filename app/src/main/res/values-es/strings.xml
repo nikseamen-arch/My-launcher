@@ -1524,4 +1524,9 @@
     <string name="slide_count">%1$d / %2$d espacios</string>
     <string name="slide_limit">Selecciona hasta %1$d apps.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Notificaciones del panel</string>
+    <string name="slide_notice_dot">Punto</string>
+    <string name="slide_notice_count">Total</string>
+    <string name="slide_notice_mini">Miniiconos</string>
+    <string name="slide_notice_hint">Usa las insignias y exclusiones de apps existentes. Solo apps del panel cerrado.</string>
 </resources>

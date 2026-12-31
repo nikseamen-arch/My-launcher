@@ -43,8 +43,11 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
                 item(x, y)?.let { (v, p) -> v is WidgetFrame && scrollsAt(v, p[0], p[1], dir) } == true
 
             // A page's dot takes its taps itself, so quick taps along the dots aren't a double tap.
-            override fun tapsHome(x: Float, y: Float) =
-                !a.slideHomeIconsHidden() && blankHome(x, y)
+            override fun tapsHome(x: Float, y: Float) = blankHome(x, y)
+
+            override fun tapsOverlay(x: Float, y: Float) =
+                a.overlays.panel?.kind == OverlayKind.SLIDE_PANEL &&
+                    a.looks.str("g_doubleTap") != "none" && panelTapAt(x, y)
 
             override fun pullsDrawer() = a.looks.str("g_swipeUp") == "drawer"
 
@@ -71,7 +74,12 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             override fun tabs(dx: Float, end: Boolean, vx: Float, cancelled: Boolean) =
                 a.drawer.followTabs(dx, end, vx, cancelled)
 
-            override fun gesture(name: String) = a.homeMenus.perform(a.looks.str("g_$name"))
+            override fun gesture(name: String) {
+                val action = a.looks.str("g_$name")
+                if (name == "doubleTap" && action != "none" && a.overlay?.kind == OverlayKind.SLIDE_PANEL)
+                    a.closeOverlay(animate = false)
+                a.homeMenus.perform(action)
+            }
         }
 
     val touch =
@@ -91,9 +99,35 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     private var lastDownTime = 0L
     private var tapOnHome = false
     private var tapPanel = false
+    private var panelSingleTap: Runnable? = null
+
+    private fun cancelPanelTap() {
+        a.cancelLater(panelSingleTap)
+        panelSingleTap = null
+    }
+
+    private fun panelTap(x: Float, y: Float) {
+        val delay = a.looks.str("g_doubleTap") != "none" ||
+            (a.overlay == null && (a.looks.str("g_doubleTapUp") != "none" ||
+                a.looks.str("g_doubleTapDown") != "none"))
+        if (!delay || touch.doubleTapPerformed) {
+            touch.clearTap()
+            a.toggleSlidePanel()
+            return
+        }
+        val panel = a.overlay
+        panelSingleTap = a.later(ViewConfiguration.getDoubleTapTimeout().toLong()) {
+            panelSingleTap = null
+            if (isAttachedToWindow && hasWindowFocus() && a.overlay === panel && panelTapAt(x, y)) {
+                touch.clearTap()
+                a.toggleSlidePanel()
+            }
+        }
+    }
 
     private fun blankHome(x: Float, y: Float) =
-        a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0
+        a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0 &&
+            !a.chrome.slideNoticeAt(this, x, y)
 
     private fun panelTapAt(x: Float, y: Float): Boolean {
         if (!a.slideHomeIconsHidden() || a.welcoming || a.overlays.menu != null || !blankHome(x, y)) return false
@@ -116,6 +150,7 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
      * it counts too, but never an icon or a widget there, nor the dots while the overview has them faded out.
      */
     private fun dotAt(x: Float, y: Float): Int {
+        if (a.chrome.slideNoticeAt(this, x, y)) return -1
         val dots = a.indicator
         if (!dots.isShown || dots.alpha < 0.5f || a.workspace.onPageTap != null) return -1
         dots.getLocationInWindow(at)
@@ -142,12 +177,13 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val action = ev.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
+            cancelPanelTap()
             velocity?.recycle()
             velocity = VelocityTracker.obtain()
             a.drawerOrNull?.prepareTouch(this, ev.x, ev.y)
             tapDownX = ev.x
             tapDownY = ev.y
-            tapOnHome = env.shows() == HomeShows.HOME && env.tapsHome(ev.x, ev.y)
+            tapOnHome = !a.slideHomeIconsHidden() && env.shows() == HomeShows.HOME && env.tapsHome(ev.x, ev.y)
             tapPanel = !inGestureStrip(ev) && panelTapAt(ev.x, ev.y)
             dotDown =
                 if (env.shows() == HomeShows.HOME && !inGestureStrip(ev) && !a.welcoming) dotAt(ev.x, ev.y) else -1
@@ -218,12 +254,13 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             val togglePanel = action == MotionEvent.ACTION_UP && tapPanel &&
                 !touch.arbiter.cut && !touch.arbiter.childOwns && touch.owner == null &&
                 ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout() &&
-                panelTapAt(ev.x, ev.y)
+                panelTapAt(ev.x, ev.y) &&
+                !(touch.doubleTapPerformed && a.looks.str("g_doubleTap") != "none")
             dotDown = -1
             tapOnHome = false
             tapPanel = false
             touch.arbiter.ended(action == MotionEvent.ACTION_UP)
-            if (togglePanel) a.toggleSlidePanel()
+            if (togglePanel) panelTap(ev.x, ev.y)
             velocity?.recycle()
             velocity = null
         }
@@ -239,6 +276,7 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
      * to return.
      */
     fun cutTouch() {
+        cancelPanelTap()
         if (!touch.arbiter.cut()) return
         if (dispatching) cancelOwed = true else cancelChildren()
     }
@@ -313,6 +351,7 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     }
 
     override fun onDetachedFromWindow() {
+        cancelPanelTap()
         viewTreeObserver.removeOnPreDrawListener(exclude)
         velocity?.recycle()
         velocity = null

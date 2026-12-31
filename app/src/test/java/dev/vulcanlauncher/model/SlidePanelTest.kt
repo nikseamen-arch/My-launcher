@@ -32,11 +32,24 @@ class SlidePanelTest {
     @Test
     fun everyPanelSettingHasItsOwnFoldProfile() {
         val keys = LOOKS.filter { it.key.startsWith("slide") }.map { it.key }
-        assertEquals(8, keys.size)
+        assertEquals(9, keys.size)
         for (key in keys) {
             assertEquals(key, screenKey(false, key))
             assertEquals("inner.$key", screenKey(true, key))
         }
+    }
+
+    @Test
+    fun countsOnlyDistinctNotifiedPanelAppsAndCapsDisplay() {
+        val apps = listOf("a/main", "a/alias", "b/main", "a#2/main", "c/main")
+        val notices = slideNotifications(apps, { it.substringBefore('/') }) {
+            mapOf("a" to 3, "a#2" to 2, "c" to 101)[it] ?: 0
+        }
+        assertEquals(listOf("a/main" to 3, "a#2/main" to 2, "c/main" to 101), notices)
+        assertEquals(106, slideNoticeTotal(notices.map { it.second }))
+        assertEquals("99+", slideNoticeNumber(106))
+        assertEquals("3", slideNoticeNumber(3))
+        assertEquals(Int.MAX_VALUE, slideNoticeTotal(listOf(Int.MAX_VALUE, 2)))
     }
 
     @Test

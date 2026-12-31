@@ -203,6 +203,9 @@ interface HomeTouchEnv {
     /** On the pages, the dock or the strips under them, and not on an item: where a tap counts toward a double tap. */
     fun tapsHome(x: Float, y: Float): Boolean
 
+    /** Only a slide-out panel lets the blank desktop outside it retain double taps, never its other gestures. */
+    fun tapsOverlay(x: Float, y: Float): Boolean = false
+
     /** Swipe up pulls the drawer with the finger. */
     fun pullsDrawer(): Boolean
 
@@ -258,6 +261,8 @@ class HomeTouch(
     private var lastTapX = 0f
     private var lastTapY = 0f
     private var doubleTapDown = false
+    var doubleTapPerformed = false
+        private set
     private var downOnHome = false
     private var tapMoved = false
 
@@ -268,17 +273,26 @@ class HomeTouch(
 
     fun feed(t: Touch, blocked: Boolean = false): Claimant? {
         if (t.action == MotionEvent.ACTION_DOWN) start(t, blocked)
-        else if (hypot(t.x - downX, t.y - downY) > slop) tapMoved = true
+        else if (t.action == MotionEvent.ACTION_POINTER_DOWN || hypot(t.x - downX, t.y - downY) > slop)
+            tapMoved = true
         return arbiter.feed(t, blocked)
     }
+
+    private fun tapAt(t: Touch) =
+        when (env.shows()) {
+            HomeShows.HOME -> env.tapsHome(t.x, t.y)
+            HomeShows.OVERLAY -> env.tapsOverlay(t.x, t.y)
+            else -> false
+        }
 
     private fun start(t: Touch, blocked: Boolean) {
         shows = env.shows()
         downX = t.x
         downY = t.y
         downTime = t.time
-        downOnHome = !blocked && shows == HomeShows.HOME && env.tapsHome(t.x, t.y)
+        downOnHome = !blocked && tapAt(t)
         tapMoved = false
+        doubleTapPerformed = false
         doubleTapDown =
             downOnHome &&
                 t.time - lastTapUp in 0 until doubleTapTimeout &&
@@ -556,22 +570,7 @@ class HomeTouch(
             MotionEvent.ACTION_UP ->
                 when (mode) {
                     // A tap, which no one else took: the first or second of a double tap.
-                    NONE ->
-                        if (
-                            !tapMoved &&
-                                hypot(t.x - downX, t.y - downY) <= slop &&
-                                downOnHome &&
-                                env.tapsHome(t.x, t.y) &&
-                                env.shows() == HomeShows.HOME &&
-                                t.time - downTime < longPress
-                        ) {
-                            if (doubleTapDown) env.gesture("doubleTap")
-                            else {
-                                lastTapUp = t.time
-                                lastTapX = t.x
-                                lastTapY = t.y
-                            }
-                        }
+                    NONE -> tap(t)
                     VERTICAL -> {
                         val dy = t.y - downY
                         if (dy < -slop * 3) env.gesture(if (doubleTapDown) "doubleTapUp" else "swipeUp")
@@ -582,8 +581,26 @@ class HomeTouch(
         return mode != NONE
     }
 
+    private fun tap(t: Touch) {
+        if (tapMoved || !downOnHome || !tapAt(t) || t.time - downTime >= longPress ||
+            hypot(t.x - downX, t.y - downY) > slop) return
+        if (doubleTapDown) {
+            doubleTapPerformed = true
+            env.gesture("doubleTap")
+        } else {
+            lastTapUp = t.time
+            lastTapX = t.x
+            lastTapY = t.y
+        }
+    }
+
+    private val overlayTap = Claimant("slide panel tap", { shows == HomeShows.OVERLAY && downOnHome }) {
+        if (it.action == MotionEvent.ACTION_UP) tap(it)
+        false
+    }
+
     private val claimants =
-        listOf(overlay, drag, drawerMoving, drawerClose, drawerTabs, iconSwipe, drawerPull, gestures)
+        listOf(overlay, drag, drawerMoving, drawerClose, drawerTabs, iconSwipe, drawerPull, gestures, overlayTap)
 
     private companion object {
         const val NONE = 0

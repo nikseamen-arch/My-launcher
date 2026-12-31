@@ -1515,4 +1515,9 @@
     <string name="slide_count">%1$d / %2$d plaatsen</string>
     <string name="slide_limit">Selecteer maximaal %1$d apps.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Paneelmeldingen</string>
+    <string name="slide_notice_dot">Stip</string>
+    <string name="slide_notice_count">Totaal</string>
+    <string name="slide_notice_mini">Mini-iconen</string>
+    <string name="slide_notice_hint">Gebruikt bestaande meldingsbadges en app-uitsluitingen. Alleen apps in het gesloten paneel.</string>
 </resources>

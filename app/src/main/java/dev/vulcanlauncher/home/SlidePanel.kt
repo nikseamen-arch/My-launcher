@@ -15,6 +15,7 @@ import dev.vulcanlauncher.showSettings
 import dev.vulcanlauncher.settings.SLIDE_PANEL_PAGE
 import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
+import dev.vulcanlauncher.model.App
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
 import dev.vulcanlauncher.model.slideBounds
@@ -25,6 +26,12 @@ import dev.vulcanlauncher.model.slideKeys
 fun MainActivity.slideHomeIconsHidden() =
     looks.on("slidePanel") && chrome.dockShown && drag.homeState == HomeState.NORMAL
 
+/** The exact visible selection, shared by the tray and its closed notification indicator. */
+fun MainActivity.slideApps(): List<App> =
+    slideKeys(looks.str("slideApps"), items).mapNotNull(repo::app)
+        .filterNot(repo.spaces::isPrivate).distinctBy { it.key }
+        .take(slideCapacity(looks.int("slideRows"), looks.int("slideCols")))
+
 fun MainActivity.toggleSlidePanel() {
     if (overlay?.kind == OverlayKind.SLIDE_PANEL) {
         closeOverlay()
@@ -34,9 +41,7 @@ fun MainActivity.toggleSlidePanel() {
         drawerOrNull?.visible == true || !dockBox.isShown || root.width == 0) return
     val rows = looks.int("slideRows")
     val cols = looks.int("slideCols")
-    val keys = slideKeys(looks.str("slideApps"), items)
-    val apps = keys.mapNotNull(repo::app).filterNot(repo.spaces::isPrivate).distinctBy { it.key }
-        .take(slideCapacity(rows, cols))
+    val apps = slideApps()
     if (apps.isEmpty()) {
         // With no apps selected, the first tap offers the editor rather than opening an empty tray.
         showSettings(SLIDE_PANEL_PAGE)

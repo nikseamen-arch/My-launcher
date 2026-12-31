@@ -32,7 +32,14 @@ class Badges(private val a: MainActivity) {
         val on = a.looks.badgeMode().shows
         for (v in a.iconViews) updateIcon(v, pkgs, on)
         updatePanel(pkgs)
+        a.chrome.refreshSlideNotice(pkgs == null)
     }
+
+    /** The same active, profile-specific notifications and exclusions as a normal app badge. */
+    fun appCount(key: String): Int =
+        if (!a.looks.badgeMode().shows || key.isEmpty() || key in a.repo.hiddenBadges) 0
+        else BadgeService.byPackage[key].orEmpty().sumOf { it.badgeCount().toLong() }
+            .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
     private fun updateIcon(v: IconView, pkgs: Set<String>?, on: Boolean) {
         if (pkgs == null || v.badgeKey.split("|").any { it.substringBefore('/') in pkgs })

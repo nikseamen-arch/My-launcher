@@ -1301,7 +1301,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                 if (looks.dockOn) dockBackgroundRow() else null
             "dockBehindNav" -> byKey[key]?.takeIf { looks.dockOn }?.let(::row)
             "dockAfterLaunch" -> dockAfterLaunchRow()
-            "slidePanel+slideApps+slideRows+slideCols+slideLabels+slideStyle+slideAlpha+slideSpeed" -> slidePanelLink()
+            "slidePanel+slideApps+slideRows+slideCols+slideLabels+slideStyle+slideAlpha+slideSpeed+slideNotice" -> slidePanelLink()
             // Consolidated App drawer rows (DrawerSheets.kt)
             "drawerStyle+drawerAlpha+drawerTheme" -> drawerStyleOpacityRow()
             "drawerCols+drawerRows+drawerGridLand" -> drawerGridIconsRow(icons = false)

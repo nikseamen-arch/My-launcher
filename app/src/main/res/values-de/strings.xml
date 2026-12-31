@@ -1509,4 +1509,9 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="slide_count">%1$d / %2$d Plätze</string>
     <string name="slide_limit">Bis zu %1$d Apps auswählen.</string>
     <string name="slide_ms">%1$d ms</string>
+    <string name="slide_notice">Panel-Benachrichtigungen</string>
+    <string name="slide_notice_dot">Punkt</string>
+    <string name="slide_notice_count">Gesamtzahl</string>
+    <string name="slide_notice_mini">Mini-Symbole</string>
+    <string name="slide_notice_hint">Verwendet vorhandene Benachrichtigungsabzeichen und App-Ausnahmen. Nur Apps im geschlossenen Panel.</string>
 </resources>
