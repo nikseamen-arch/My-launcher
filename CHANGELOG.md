@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.37 (80)
+
+Not checked on a device yet.
+
+- Hide the dock, page dots and slide-panel notification indicator before the launcher sends the lock action. Keep their space and restore them on unlocked home; the double-tap timeout and normal app launches are unchanged.
+
 ## 0.37.3.36 (79)
 
 Not checked on a device yet.

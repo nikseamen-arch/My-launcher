@@ -2,6 +2,7 @@ package dev.vulcanlauncher
 
 import dev.vulcanlauncher.home.HomeChromeInput
 import dev.vulcanlauncher.home.Lifetime
+import dev.vulcanlauncher.home.LockChromeTransition
 import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.dockCoverTop
 import dev.vulcanlauncher.home.drawerHomeProgress
@@ -98,6 +99,20 @@ class HomeStateTest {
         assertEquals(0f, s.contentTranslationXRatio)
         assertEquals(0f, s.contentTranslationYDp)
         assertEquals(0f, s.depth)
+    }
+
+    @Test
+    fun lockingHidesChromeWithoutChangingLayoutOrContent() {
+        for (enabled in listOf(false, true)) for (toggled in listOf(false, true)) {
+            val normal = baseChrome().copy(dockEnabled = enabled, dockToggled = toggled)
+            val before = reconcileHomeChrome(normal)
+            val locked = reconcileHomeChrome(normal.copy(lockChromeHidden = true))
+            assertEquals(0f, locked.dockAndIndicatorAlpha)
+            assertEquals(before.dockVisible, locked.dockVisible)
+            assertEquals(before.dockKeepSpace, locked.dockKeepSpace)
+            assertEquals(before.contentAlpha, locked.contentAlpha)
+            assertEquals(before, reconcileHomeChrome(normal))
+        }
     }
 
     @Test
@@ -252,5 +267,53 @@ class LifetimeTest {
         assertFalse(first())
         assertFalse(second())
         assertEquals(2, l.generation)
+    }
+}
+
+class LockChromeTransitionTest {
+    @Test
+    fun onlyOneOfFrameAndFallbackSendsTheAction() {
+        val lock = LockChromeTransition()
+        val id = lock.begin()!!
+        assertTrue(lock.hidden)
+        assertNull(lock.begin())
+        assertTrue(lock.send(id))
+        assertFalse(lock.send(id))
+        assertFalse(lock.restore(homeUnlocked = true))
+        lock.leftHome()
+        assertFalse(lock.restore(homeUnlocked = false, timeout = true))
+        lock.resetUnsent()
+        assertTrue(lock.hidden)
+        assertTrue(lock.restore(homeUnlocked = true))
+        assertFalse(lock.hidden)
+    }
+
+    @Test
+    fun rejectedLockAndMissingTransitionRestoreChrome() {
+        val lock = LockChromeTransition()
+        val first = lock.begin()!!
+        assertTrue(lock.send(first))
+        assertTrue(lock.failed(first))
+        assertFalse(lock.hidden)
+        val second = lock.begin()!!
+        assertFalse(lock.send(first))
+        assertFalse(lock.failed(first))
+        assertTrue(lock.send(second))
+        assertTrue(lock.restore(homeUnlocked = true, timeout = true))
+        assertFalse(lock.hidden)
+    }
+
+    @Test
+    fun rebuildAndDepartureInvalidateUnsentRequests() {
+        val lock = LockChromeTransition()
+        val first = lock.begin()!!
+        lock.resetUnsent()
+        assertFalse(lock.send(first))
+        assertFalse(lock.hidden)
+        val second = lock.begin()!!
+        lock.leftHome()
+        assertFalse(lock.send(second))
+        assertTrue(lock.hidden)
+        assertTrue(lock.restore(homeUnlocked = true))
     }
 }

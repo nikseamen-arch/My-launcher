@@ -1088,7 +1088,7 @@ class HomeMenus(private val a: MainActivity) {
                     "recents" -> global(AccessibilityService.GLOBAL_ACTION_RECENTS)
                     "lock" ->
                         if (android.os.Build.VERSION.SDK_INT >= 28)
-                            global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+                            lockScreen()
                         else a.toast(R.string.lock_needs_9)
                     "power" -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
                     "defaultpage" -> a.goDefaultPages()
@@ -1237,6 +1237,15 @@ class HomeMenus(private val a: MainActivity) {
             }
             .isSuccess
         if (!ok) global(fallback)
+    }
+
+    private fun lockScreen() {
+        val svc = ActionService.instance
+        if (svc == null) {
+            a.requestActionAccess()
+            return
+        }
+        a.chrome.lockScreen { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }
     }
 
     private fun global(action: Int) {

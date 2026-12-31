@@ -848,7 +848,9 @@ class MainActivity : VulcanActivity() {
                 registerReceiver(themeReceiver, themeFilter, RECEIVER_EXPORTED)
             else registerReceiver(themeReceiver, themeFilter)
         }
-        val screenOffFilter = android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)
+        val screenOffFilter = android.content.IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
         attempt("screenOff") {
             if (android.os.Build.VERSION.SDK_INT >= 33)
                 registerReceiver(screenOffReceiver, screenOffFilter, RECEIVER_NOT_EXPORTED)
@@ -898,6 +900,11 @@ class MainActivity : VulcanActivity() {
         object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (!viewsReady || isDestroyed) return
+                if (intent.action == Intent.ACTION_USER_PRESENT) {
+                    chrome.restoreAfterLock()
+                    return
+                }
+                chrome.lockLeftHome()
                 cutTouch()
                 overlays.closeAll()
                 drawerOrNull?.hide(animate = false)
@@ -1827,6 +1834,7 @@ class MainActivity : VulcanActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        chrome.restoreAfterLock()
         chrome.backHome()
         prefetchWifi()
         wifiWarnings.start()
@@ -1923,6 +1931,7 @@ class MainActivity : VulcanActivity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        chrome.lockLeftHome()
         wifiWarnings.stop()
         stopWeather()
         setClockHidden(false)
@@ -1934,8 +1943,11 @@ class MainActivity : VulcanActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!viewsReady) return
-        if (!hasFocus) cutTouch(cancelDrag = false)
-        else {
+        if (!hasFocus) {
+            chrome.lockLeftHome()
+            cutTouch(cancelDrag = false)
+        } else {
+            chrome.restoreAfterLock()
             chrome.reconcile(snapAnimations = true)
             depth.applySystemBarAppearance(force = true)
             // The first build scrolls to its page before the window has a token, so that offset was dropped, and a

@@ -3,6 +3,9 @@ package dev.vulcanlauncher.home
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.KeyguardManager
+import android.os.Build
+import android.os.PowerManager
 import android.view.View
 import android.widget.FrameLayout
 import dev.vulcanlauncher.HomeState
@@ -22,6 +25,7 @@ data class HomeChromeInput(
     val drawerHandover: Boolean,
     val dragActive: Boolean,
     val menuOpen: Boolean,
+    val lockChromeHidden: Boolean = false,
 )
 
 /** Reconciled visual state for home's surfaces, derived purely from [HomeChromeInput]. */
@@ -58,7 +62,7 @@ fun reconcileHomeChrome(input: HomeChromeInput): HomeChromeState {
             else -> input.homeState
         }
     val dockVisible = dockShown(input.dockEnabled, input.dockToggled)
-    val dockAndIndicatorAlpha = if (reconciledState == HomeState.OVERVIEW) 0f else 1f
+    val dockAndIndicatorAlpha = if (input.lockChromeHidden || reconciledState == HomeState.OVERVIEW) 0f else 1f
     // Negative: the page comes from the right.
     val nowP = kotlin.math.abs(input.nowProgress).coerceAtMost(1f)
     val drawerHome = if (input.drawerVisible) drawerHomeProgress(input.drawerProgress) else 0f
@@ -133,6 +137,52 @@ fun dockCoverTop(
 fun isIconCoveredByDock(iconCenterY: Int, dockTop: Int): Boolean = iconCenterY > dockTop
 
 /**
+ * Transient visual lock handoff, not a dock setting. A frame callback and its timeout may race; only the current
+ * PREPARING request may send the system action. Keep the chrome hidden after leaving until home is unlocked again.
+ */
+internal class LockChromeTransition {
+    private enum class Phase { IDLE, PREPARING, SENT, AWAY }
+
+    private var phase = Phase.IDLE
+    var request = 0
+        private set
+    val hidden get() = phase != Phase.IDLE
+    val sentOrAway get() = phase == Phase.SENT || phase == Phase.AWAY
+
+    fun begin(): Int? {
+        if (hidden) return null
+        phase = Phase.PREPARING
+        return ++request
+    }
+
+    fun send(id: Int): Boolean {
+        if (id != request || phase != Phase.PREPARING) return false
+        phase = Phase.SENT
+        return true
+    }
+
+    fun leftHome() {
+        if (hidden) phase = Phase.AWAY
+    }
+
+    fun resetUnsent() {
+        if (phase == Phase.PREPARING) phase = Phase.IDLE
+    }
+
+    fun failed(id: Int): Boolean {
+        if (id != request || !hidden) return false
+        phase = Phase.IDLE
+        return true
+    }
+
+    fun restore(homeUnlocked: Boolean, timeout: Boolean = false): Boolean {
+        if (!homeUnlocked || (phase != Phase.AWAY && !(timeout && phase == Phase.SENT))) return false
+        phase = Phase.IDLE
+        return true
+    }
+}
+
+/**
  * Single owner of home chrome visibility and surface state (`dockBox`, `indicator`, `content`, `coverDock`,
  * `barHidden`) so transitions, toggles, overlays, drawer motion and activity lifecycle returns always reconcile to one
  * canonical visual state.
@@ -166,6 +216,61 @@ class HomeChrome(private val a: MainActivity) {
     private var overviewChrome = 1f
     private var overviewChromeTarget = 1f
     private var overviewChromeAnim: ValueAnimator? = null
+
+    private val lockChrome = LockChromeTransition()
+    private var lockWatchGeneration = -1
+    private var lockWatchRequest = -1
+
+    /** Hide only the lock handoff chrome, then give the compositor a frame before asking Android to lock. */
+    fun lockScreen(action: () -> Boolean) {
+        if (lockChrome.hidden) return
+        if (!a.viewsReady || !a.resumed || !a.hasWindowFocus()) {
+            action()
+            return
+        }
+        val id = lockChrome.begin() ?: return
+        if (a.overlay?.kind == OverlayKind.SLIDE_PANEL) a.closeOverlay(animate = false)
+        reconcile(snapAnimations = true)
+        val alive = a.lifetime.token()
+        val send = Runnable {
+            if (!alive() || a.isDestroyed || !lockChrome.send(id)) return@Runnable
+            val accepted = runCatching(action).getOrDefault(false)
+            if (!accepted) {
+                if (lockChrome.failed(id)) reconcile(snapAnimations = true)
+            } else armLockWatch()
+        }
+        // API 29+ can confirm that a hidden frame was submitted. If rendering stops (or on API 28), the bounded
+        // fallback still locks. Both paths use the same request ID and the old view's lifetime.
+        val observer = a.root.viewTreeObserver
+        if (Build.VERSION.SDK_INT >= 29 && a.root.isHardwareAccelerated && observer.isAlive) {
+            observer.registerFrameCommitCallback { a.later { send.run() } }
+        }
+        a.root.invalidate()
+        a.later(64) { send.run() }
+    }
+
+    fun lockLeftHome() = lockChrome.leftHome()
+
+    fun restoreAfterLock(timeout: Boolean = false) {
+        if (!lockChrome.sentOrAway || !a.viewsReady || !a.resumed || !a.hasWindowFocus()) return
+        val interactive = a.getSystemService(PowerManager::class.java).isInteractive
+        val locked = a.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (lockChrome.restore(interactive && !locked, timeout)) reconcile(snapAnimations = true)
+    }
+
+    // A service may report success without a visible lock on some devices. Recover on still-unlocked home rather
+    // than strand its dock. Rearm only once if a Fold rebuild replaced the old lifetime while the lock was in flight.
+    private fun armLockWatch() {
+        if (!lockChrome.sentOrAway) return
+        val id = lockChrome.request
+        val generation = a.lifetime.generation
+        if (lockWatchRequest == id && lockWatchGeneration == generation) return
+        lockWatchRequest = id
+        lockWatchGeneration = generation
+        a.later(1000) {
+            if (lockChrome.request == id) restoreAfterLock(timeout = true)
+        }
+    }
 
     fun initBar(hidden: Boolean) {
         barHidden = hidden
@@ -235,6 +340,7 @@ class HomeChrome(private val a: MainActivity) {
     }
 
     fun reset() {
+        lockChrome.resetUnsent()
         slideNotice = null
         cancel()
         dockToggled = false
@@ -250,7 +356,7 @@ class HomeChrome(private val a: MainActivity) {
             dockCoverTop(
                 a.looks.on("dockOverlay"),
                 a.landscape,
-                a.dockBox.visibility == View.VISIBLE,
+                a.dockBox.visibility == View.VISIBLE || (lockChrome.hidden && dockShown),
                 laidOut,
                 a.dockBox.top,
                 a.dock.top,
@@ -298,6 +404,7 @@ class HomeChrome(private val a: MainActivity) {
                     drawerHandover = a.drawerOrNull?.handover == true,
                     dragActive = a.drag.dragging,
                     menuOpen = a.overlays.menu != null,
+                    lockChromeHidden = lockChrome.hidden,
                 ),
             )
 
@@ -307,15 +414,15 @@ class HomeChrome(private val a: MainActivity) {
 
         val wantDockVisibility =
             when {
-                state.dockVisible -> View.VISIBLE
-                state.dockKeepSpace -> View.INVISIBLE
+                state.dockVisible && !lockChrome.hidden -> View.VISIBLE
+                state.dockVisible || state.dockKeepSpace -> View.INVISIBLE
                 else -> View.GONE
             }
         val becameVisible = a.dockBox.visibility != View.VISIBLE && wantDockVisibility == View.VISIBLE
         if (a.dockBox.visibility != wantDockVisibility) a.dockBox.visibility = wantDockVisibility
 
         val wantAlpha = state.dockAndIndicatorAlpha
-        if (snapAnimations) {
+        if (snapAnimations || lockChrome.hidden) {
             cancel()
             overviewChrome = wantAlpha
             overviewChromeTarget = wantAlpha
@@ -369,6 +476,7 @@ class HomeChrome(private val a: MainActivity) {
             a.afterLayout(a.dockBox) { updateDockCover() }
         }
         a.syncBar()
+        armLockWatch()
     }
 
     private fun applyContent(alpha: Float, txRatio: Float, tyDp: Float, depth: Float, blur: Boolean) {
