@@ -103,9 +103,9 @@ fun MainActivity.toggleSlidePanel() {
             ).apply {
                 if (looks.badgeMode().shows) badges.show(image, badgeKey)
                 setOnClickListener {
-                    if (overlay?.view !== wrapper) return@setOnClickListener
+                    if (this@toggleSlidePanel.overlay?.view !== wrapper) return@setOnClickListener
                     launch(app, this)
-                    if (overlay?.view === wrapper) closeOverlay()
+                    if (this@toggleSlidePanel.overlay?.view === wrapper) closeOverlay()
                 }
             }
             row.addView(v, LinearLayout.LayoutParams(0, -1, 1f))
