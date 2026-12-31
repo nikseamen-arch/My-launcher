@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.33 (76)
+
+Not checked on a device yet.
+
+- Optional dock slide-out panel: tap empty home space to reveal selected apps, tap again or launch to close. Widgets and saved home items stay in place. Configure rows, columns, labels, style, transparency and motion per Fold layout.
+
 ## 0.37.3.32 (75)
 
 The app order was not checked on a device yet; released at the owner's word.

@@ -1498,4 +1498,23 @@
     <string name="tools_size_medium">Médio</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Configure o tamanho do calendário e os cartões visíveis na engrenagem da página. Mantenha um cartão pressionado para movê-lo.</string>
+    <string name="slide_title">Painel deslizante</string>
+    <string name="slide_enable">Ativar painel</string>
+    <string name="slide_hint">Toque num espaço vazio do ecrã inicial para abrir ou fechar o painel. Os ícones ficam guardados.</string>
+    <string name="slide_apps">Apps do painel</string>
+    <string name="slide_rows">Linhas</string>
+    <string name="slide_cols">Ícones por linha</string>
+    <string name="slide_labels">Mostrar nomes</string>
+    <string name="slide_style">Estilo</string>
+    <string name="slide_glass">Vidro</string>
+    <string name="slide_bare">Sem moldura</string>
+    <string name="slide_graphite">Grafite</string>
+    <string name="slide_transparency">Transparência</string>
+    <string name="slide_speed">Duração da animação</string>
+    <string name="slide_profile">Perfil Fold</string>
+    <string name="slide_outer">Externo</string>
+    <string name="slide_inner">Interno</string>
+    <string name="slide_count">%1$d / %2$d espaços</string>
+    <string name="slide_limit">Selecione até %1$d apps.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

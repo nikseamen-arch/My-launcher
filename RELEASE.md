@@ -1,14 +1,8 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.32
+### Что нового в 0.37.3.33
 
-- Порядок программ в папке: по алфавиту или частые сначала. Откройте папку, нажмите кнопку сетки и выберите «Порядок программ».
-- Значок, отпущенный над своей папкой, возвращается в неё, а при выносе из папки рабочий стол больше не уменьшается.
-- Цифры уведомлений обновляются в открытой папке и на боковой странице.
-- Нажатие на док, лежащий поверх сетки, больше не попадает на значок под ним.
-- Крупные значки в папках стали чёткими, порядок Я–А начинается с русских названий.
-- Перенос виджета на тесную страницу чаще находит место, оттенок дока гаснет ровно.
-- Быстрое «Сохранить» не теряет последнюю перестановку программ.
+- Выдвижная панель приложений из дока: по касанию свободного места рабочего стола. Настройки → Док → Выдвижная панель. Выбор программ и порядка, размеры сетки, три стиля, прозрачность, скорость появления, отдельные параметры экранов Fold. Выключена по умолчанию. Значки стола и виджеты сохраняются.
 
 ### Установка
 
@@ -18,4 +12,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.32: sort the apps in a folder by name or by use, plus folder, badge, dock and widget fixes. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.33: an optional slide-out dock panel with customizable app selection and separate Fold profiles. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

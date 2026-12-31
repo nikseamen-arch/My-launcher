@@ -1896,4 +1896,23 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="tools_size_medium">Медиум</string>
     <string name="tools_size_maxi">Макси</string>
     <string name="tools_page_hint">Размер календаря и видимые карточки настраиваются шестерёнкой на странице. Удерживайте карточку, чтобы переместить её.</string>
+    <string name="slide_title">Выдвижная панель</string>
+    <string name="slide_enable">Включить панель</string>
+    <string name="slide_hint">Нажатие на свободное место стола открывает или закрывает панель. Значки стола сохраняются.</string>
+    <string name="slide_apps">Приложения панели</string>
+    <string name="slide_rows">Рядов</string>
+    <string name="slide_cols">Значков в ряду</string>
+    <string name="slide_labels">Подписи</string>
+    <string name="slide_style">Стиль</string>
+    <string name="slide_glass">Стекло</string>
+    <string name="slide_bare">Без рамки</string>
+    <string name="slide_graphite">Графит</string>
+    <string name="slide_transparency">Прозрачность</string>
+    <string name="slide_speed">Длительность анимации</string>
+    <string name="slide_profile">Профиль Fold</string>
+    <string name="slide_outer">Внешний</string>
+    <string name="slide_inner">Внутренний</string>
+    <string name="slide_count">%1$d / %2$d мест</string>
+    <string name="slide_limit">Выберите не более %1$d приложений.</string>
+    <string name="slide_ms">%1$d мс</string>
 </resources>

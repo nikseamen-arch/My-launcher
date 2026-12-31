@@ -42,7 +42,8 @@ class Badges(private val a: MainActivity) {
     /** Only the launcher's icons in the open folder or cards, not the contents of hosted widgets. */
     fun updatePanel(pkgs: Set<String>? = null) {
         val panel = a.overlays.panel ?: return
-        if (panel.kind != OverlayKind.FOLDER && panel.kind != OverlayKind.NOW) return
+        if (panel.kind != OverlayKind.FOLDER && panel.kind != OverlayKind.NOW &&
+            panel.kind != OverlayKind.SLIDE_PANEL) return
         if (panel.kind == OverlayKind.NOW && (panel.view as? NowPanel)?.showsCards != true) return
         val on = a.looks.badgeMode().shows
         fun visit(v: View) {

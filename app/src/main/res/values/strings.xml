@@ -1845,4 +1845,23 @@
     <string name="tools_size_medium">Medium</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Use the gear on the page to set the calendar size and visible cards. Hold a card to move it.</string>
+    <string name="slide_title">Slide-out panel</string>
+    <string name="slide_enable">Enable panel</string>
+    <string name="slide_hint">Tap empty home space to open or close the panel. Home icons stay saved.</string>
+    <string name="slide_apps">Panel apps</string>
+    <string name="slide_rows">Rows</string>
+    <string name="slide_cols">Icons per row</string>
+    <string name="slide_labels">Show labels</string>
+    <string name="slide_style">Style</string>
+    <string name="slide_glass">Glass</string>
+    <string name="slide_bare">No frame</string>
+    <string name="slide_graphite">Graphite</string>
+    <string name="slide_transparency">Transparency</string>
+    <string name="slide_speed">Animation duration</string>
+    <string name="slide_profile">Fold profile</string>
+    <string name="slide_outer">Outer</string>
+    <string name="slide_inner">Inner</string>
+    <string name="slide_count">%1$d / %2$d slots</string>
+    <string name="slide_limit">Select up to %1$d apps.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

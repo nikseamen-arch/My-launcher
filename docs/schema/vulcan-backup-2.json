@@ -133,7 +133,15 @@
             "swipeIndicator",
             "dockOverlay",
             "dockInfinite",
-            "dockAfterLaunch"
+            "dockAfterLaunch",
+            "slidePanel",
+            "slideApps",
+            "slideRows",
+            "slideCols",
+            "slideLabels",
+            "slideStyle",
+            "slideAlpha",
+            "slideSpeed"
           ],
           "title": "Advanced"
         }
@@ -3021,6 +3029,110 @@
           ],
           "description": "Dock. Values: on (On), off (Off).",
           "title": "Infinite scroll"
+        },
+        "slidePanel": {
+          "default": "off",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "description": "Dock. Enable slide-out panel.",
+          "title": "Enable slide-out panel"
+        },
+        "slideApps": {
+          "default": "auto",
+          "description": "Dock. App keys, or auto (apps already on the home screen).",
+          "title": "App keys, or auto (apps already on the home screen)",
+          "anyOf": [
+            {
+              "enum": [
+                "auto"
+              ]
+            },
+            {
+              "type": "string",
+              "maxLength": 16384,
+              "pattern": "^([^/,]+/[^/,]+/\\d+(,[^/,]+/[^/,]+/\\d+){0,26})?$"
+            }
+          ]
+        },
+        "slideRows": {
+          "default": "2",
+          "enum": [
+            "1",
+            "2",
+            "3"
+          ],
+          "description": "Dock. Panel rows.",
+          "title": "Panel rows"
+        },
+        "slideCols": {
+          "default": "5",
+          "enum": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9"
+          ],
+          "description": "Dock. Panel icons per row.",
+          "title": "Panel icons per row"
+        },
+        "slideLabels": {
+          "default": "on",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "description": "Dock. Panel labels.",
+          "title": "Panel labels"
+        },
+        "slideStyle": {
+          "default": "bare",
+          "enum": [
+            "glass",
+            "bare",
+            "graphite"
+          ],
+          "description": "Dock. Panel style.",
+          "title": "Panel style"
+        },
+        "slideAlpha": {
+          "default": "60",
+          "enum": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ],
+          "description": "Dock. Panel transparency.",
+          "title": "Panel transparency"
+        },
+        "slideSpeed": {
+          "default": "250",
+          "enum": [
+            "100",
+            "150",
+            "200",
+            "250",
+            "300",
+            "350",
+            "400",
+            "450",
+            "500"
+          ],
+          "description": "Dock. Panel animation duration (ms).",
+          "title": "Panel animation duration (ms)"
         },
         "dockAfterLaunch": {
           "default": "stay",

@@ -51,6 +51,9 @@ import dev.vulcanlauncher.model.ALL_SETTINGS
 import dev.vulcanlauncher.model.BADGES
 import dev.vulcanlauncher.model.Choice
 import dev.vulcanlauncher.model.DOCK_GROUP
+import dev.vulcanlauncher.settings.slidePanelLink
+import dev.vulcanlauncher.settings.slidePanelPage
+import dev.vulcanlauncher.settings.SLIDE_PANEL_PAGE
 import dev.vulcanlauncher.model.DRAWER
 import dev.vulcanlauncher.model.DRAWER_FOLDERS
 import dev.vulcanlauncher.model.FOCUS_FALLBACK
@@ -218,6 +221,7 @@ private val PARENT =
         ICON_PACK_PAGE to LOOK,
         TABS_GROUP to DRAWER,
         DRAWER_FOLDERS to DRAWER,
+        SLIDE_PANEL_PAGE to DOCK_GROUP,
     )
 
 private fun depth(page: String) =
@@ -264,6 +268,7 @@ class SettingsActivity : VulcanActivity() {
 
     /** The page showing ("" for settings home), its panel and its scroll. */
     var page: String? = null
+    var slideProfile: Boolean? = null
     var panel: View? = null
     var scroll: ScrollView? = null
     /** Holds the page panels, inside the system bars. */
@@ -526,6 +531,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
             setPadding(0, 0, 0, (16 * dp).toInt())
         }
     var search: ((String) -> Unit)? = null
+    if (page == SLIDE_PANEL_PAGE && this.page != page) slideProfile = looks.inner
     when (page) {
         "" -> search = settingsHome(list)
         BADGES -> badgesPage(list)
@@ -539,6 +545,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
         DRAWER_FOLDERS -> foldersPage(list)
         SMART_FOLDERS -> smartFoldersPage(list)
         WEATHER_PAGE -> weatherPage(list)
+        SLIDE_PANEL_PAGE -> slidePanelPage(list)
         CONTRIBUTORS_PAGE -> contributorsPage(list)
         else -> settingsCategory(page, list)
     }
@@ -574,6 +581,7 @@ fun SettingsActivity.showPage(page: String, scroll: Int = 0, restoring: Boolean 
                         CONTRIBUTORS_PAGE -> R.string.contributors
                         SMART_FOLDERS -> R.string.smart_title
                         WEATHER_PAGE -> R.string.weather_title
+                        SLIDE_PANEL_PAGE -> R.string.slide_title
                         else -> GROUP_TITLES.getValue(page)
                     },
                 ),
@@ -1293,6 +1301,7 @@ private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout)
                 if (looks.dockOn) dockBackgroundRow() else null
             "dockBehindNav" -> byKey[key]?.takeIf { looks.dockOn }?.let(::row)
             "dockAfterLaunch" -> dockAfterLaunchRow()
+            "slidePanel+slideApps+slideRows+slideCols+slideLabels+slideStyle+slideAlpha+slideSpeed" -> slidePanelLink()
             // Consolidated App drawer rows (DrawerSheets.kt)
             "drawerStyle+drawerAlpha+drawerTheme" -> drawerStyleOpacityRow()
             "drawerCols+drawerRows+drawerGridLand" -> drawerGridIconsRow(icons = false)

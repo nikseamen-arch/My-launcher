@@ -1505,4 +1505,23 @@
     <string name="tools_size_medium">Mediano</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Configura el tamaño del calendario y las tarjetas visibles desde el engranaje de la página. Mantén pulsada una tarjeta para moverla.</string>
+    <string name="slide_title">Panel desplegable</string>
+    <string name="slide_enable">Activar panel</string>
+    <string name="slide_hint">Toca una zona vacía del inicio para abrir o cerrar el panel. Los iconos del inicio se conservan.</string>
+    <string name="slide_apps">Apps del panel</string>
+    <string name="slide_rows">Filas</string>
+    <string name="slide_cols">Iconos por fila</string>
+    <string name="slide_labels">Mostrar nombres</string>
+    <string name="slide_style">Estilo</string>
+    <string name="slide_glass">Cristal</string>
+    <string name="slide_bare">Sin marco</string>
+    <string name="slide_graphite">Grafito</string>
+    <string name="slide_transparency">Transparencia</string>
+    <string name="slide_speed">Duración de animación</string>
+    <string name="slide_profile">Perfil Fold</string>
+    <string name="slide_outer">Exterior</string>
+    <string name="slide_inner">Interior</string>
+    <string name="slide_count">%1$d / %2$d espacios</string>
+    <string name="slide_limit">Selecciona hasta %1$d apps.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

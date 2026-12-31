@@ -1490,4 +1490,23 @@
     <string name="tools_size_medium">Moyen</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Réglez la taille du calendrier et les cartes visibles avec la roue dentée de la page. Maintenez une carte pour la déplacer.</string>
+    <string name="slide_title">Panneau escamotable</string>
+    <string name="slide_enable">Activer le panneau</string>
+    <string name="slide_hint">Touchez un espace vide de l’accueil pour ouvrir ou fermer le panneau. Les icônes de l’accueil sont conservées.</string>
+    <string name="slide_apps">Apps du panneau</string>
+    <string name="slide_rows">Lignes</string>
+    <string name="slide_cols">Icônes par ligne</string>
+    <string name="slide_labels">Afficher les noms</string>
+    <string name="slide_style">Style</string>
+    <string name="slide_glass">Verre</string>
+    <string name="slide_bare">Sans cadre</string>
+    <string name="slide_graphite">Graphite</string>
+    <string name="slide_transparency">Transparence</string>
+    <string name="slide_speed">Durée de l’animation</string>
+    <string name="slide_profile">Profil Fold</string>
+    <string name="slide_outer">Externe</string>
+    <string name="slide_inner">Interne</string>
+    <string name="slide_count">%1$d / %2$d places</string>
+    <string name="slide_limit">Sélectionnez jusqu’à %1$d apps.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

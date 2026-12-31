@@ -44,7 +44,7 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
 
             // A page's dot takes its taps itself, so quick taps along the dots aren't a double tap.
             override fun tapsHome(x: Float, y: Float) =
-                a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0
+                !a.slideHomeIconsHidden() && blankHome(x, y)
 
             override fun pullsDrawer() = a.looks.str("g_swipeUp") == "drawer"
 
@@ -90,6 +90,17 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
     private var lastY = 0f
     private var lastDownTime = 0L
     private var tapOnHome = false
+    private var tapPanel = false
+
+    private fun blankHome(x: Float, y: Float) =
+        a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0
+
+    private fun panelTapAt(x: Float, y: Float): Boolean {
+        if (!a.slideHomeIconsHidden() || a.welcoming || a.overlays.menu != null || !blankHome(x, y)) return false
+        val panel = a.overlays.panel
+        return if (panel == null) env.shows() == HomeShows.HOME
+        else panel.kind == OverlayKind.SLIDE_PANEL && !hits(panel.view, x, y)
+    }
     /** The page whose dot the finger went down on, until it moves off or a second finger comes; else -1. */
     private var dotDown = -1
     private val tapSlop = ViewConfiguration.get(a).scaledTouchSlop.toFloat()
@@ -137,12 +148,15 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             tapDownX = ev.x
             tapDownY = ev.y
             tapOnHome = env.shows() == HomeShows.HOME && env.tapsHome(ev.x, ev.y)
+            tapPanel = !inGestureStrip(ev) && panelTapAt(ev.x, ev.y)
             dotDown =
                 if (env.shows() == HomeShows.HOME && !inGestureStrip(ev) && !a.welcoming) dotAt(ev.x, ev.y) else -1
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
             tapOnHome = false
+            tapPanel = false
             dotDown = -1
-        } else if (dotDown >= 0 && kotlin.math.hypot(ev.x - tapDownX, ev.y - tapDownY) > tapSlop) {
+        } else if (kotlin.math.hypot(ev.x - tapDownX, ev.y - tapDownY) > tapSlop) {
+            tapPanel = false
             dotDown = -1
         }
         velocity?.addMovement(ev)
@@ -201,9 +215,15 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
             ) {
                 a.workspace.snapTo(dotDown)
             }
+            val togglePanel = action == MotionEvent.ACTION_UP && tapPanel &&
+                !touch.arbiter.cut && !touch.arbiter.childOwns && touch.owner == null &&
+                ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout() &&
+                panelTapAt(ev.x, ev.y)
             dotDown = -1
             tapOnHome = false
+            tapPanel = false
             touch.arbiter.ended(action == MotionEvent.ACTION_UP)
+            if (togglePanel) a.toggleSlidePanel()
             velocity?.recycle()
             velocity = null
         }

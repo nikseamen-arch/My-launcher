@@ -1490,4 +1490,23 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="tools_size_medium">Medium</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Kalendergröße und sichtbare Karten über das Zahnrad auf der Seite einstellen. Karten gedrückt halten, um sie zu verschieben.</string>
+    <string name="slide_title">Ausziehbares Panel</string>
+    <string name="slide_enable">Panel aktivieren</string>
+    <string name="slide_hint">Auf eine freie Stelle tippen, um das Panel zu öffnen oder zu schließen. Startbildschirm-Symbole bleiben gespeichert.</string>
+    <string name="slide_apps">Panel-Apps</string>
+    <string name="slide_rows">Zeilen</string>
+    <string name="slide_cols">Symbole pro Zeile</string>
+    <string name="slide_labels">Beschriftungen</string>
+    <string name="slide_style">Stil</string>
+    <string name="slide_glass">Glas</string>
+    <string name="slide_bare">Ohne Rahmen</string>
+    <string name="slide_graphite">Graphit</string>
+    <string name="slide_transparency">Transparenz</string>
+    <string name="slide_speed">Animationsdauer</string>
+    <string name="slide_profile">Fold-Profil</string>
+    <string name="slide_outer">Außen</string>
+    <string name="slide_inner">Innen</string>
+    <string name="slide_count">%1$d / %2$d Plätze</string>
+    <string name="slide_limit">Bis zu %1$d Apps auswählen.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

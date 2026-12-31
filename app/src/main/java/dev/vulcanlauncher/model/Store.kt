@@ -695,6 +695,13 @@ class Store(private val context: Context) {
     /** The layout in use, under the usual keys. */
     private fun stored(): Map<String, Any?> = prefs.all.let { if (inner) innerOf(it) else it }
 
+    /** Read-only preview for the slide-out panel editor; never switches the live layout or repairs it. */
+    fun slideHomeItems(screenInner: Boolean): List<Item> {
+        val all = prefs.all
+        val selected = if (screenInner) innerOf(all).takeIf { it.containsKey("items") } ?: all else all
+        return decodeLayout(selected["items"], selected["version"], selected["sub"]).value?.items.orEmpty()
+    }
+
     /** Widget IDs the layout not in use holds, which nothing may free; null when it can't be read. */
     fun otherWidgetIds(): Set<Int>? {
         val all = prefs.all.let { if (inner) it else innerOf(it) }
@@ -1598,6 +1605,7 @@ fun Choice.accepts(v: String) =
         (key == "searchEngine" && searchTemplate(v) != null) ||
         (COLOR_VALUES[0] in values && Regex("#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})").matches(v)) ||
         (key == "popupItems" && popupItemsValid(v)) ||
+        (key == "slideApps" && slideAppsValid(v)) ||
         (key == "glassParts" && glassPartsValid(v)) ||
         (action &&
             (Regex("page:[0-8]").matches(v) ||

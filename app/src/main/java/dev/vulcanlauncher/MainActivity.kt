@@ -1925,6 +1925,7 @@ class MainActivity : VulcanActivity() {
         setClockHidden(false)
         depth.watchWallpaper(false)
         cutTouch()
+        if (overlay?.kind == OverlayKind.SLIDE_PANEL) closeOverlay(animate = false)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

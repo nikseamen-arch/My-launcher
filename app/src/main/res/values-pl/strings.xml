@@ -1582,4 +1582,23 @@
     <string name="tools_size_medium">Średni</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Ustaw rozmiar kalendarza i widoczne karty ikoną koła zębatego na stronie. Przytrzymaj kartę, aby ją przenieść.</string>
+    <string name="slide_title">Wysuwany panel</string>
+    <string name="slide_enable">Włącz panel</string>
+    <string name="slide_hint">Dotknij pustego miejsca ekranu głównego, aby otworzyć lub zamknąć panel. Ikony ekranu pozostają zapisane.</string>
+    <string name="slide_apps">Aplikacje panelu</string>
+    <string name="slide_rows">Wiersze</string>
+    <string name="slide_cols">Ikony w wierszu</string>
+    <string name="slide_labels">Pokaż etykiety</string>
+    <string name="slide_style">Styl</string>
+    <string name="slide_glass">Szkło</string>
+    <string name="slide_bare">Bez ramki</string>
+    <string name="slide_graphite">Grafit</string>
+    <string name="slide_transparency">Przezroczystość</string>
+    <string name="slide_speed">Czas animacji</string>
+    <string name="slide_profile">Profil Fold</string>
+    <string name="slide_outer">Zewnętrzny</string>
+    <string name="slide_inner">Wewnętrzny</string>
+    <string name="slide_count">%1$d / %2$d miejsc</string>
+    <string name="slide_limit">Wybierz do %1$d aplikacji.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

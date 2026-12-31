@@ -1496,4 +1496,23 @@
     <string name="tools_size_medium">中</string>
     <string name="tools_size_maxi">最大</string>
     <string name="tools_page_hint">ページの歯車でカレンダーのサイズと表示するカードを設定します。カードを長押しして移動できます。</string>
+    <string name="slide_title">スライドパネル</string>
+    <string name="slide_enable">パネルを有効にする</string>
+    <string name="slide_hint">ホーム画面の空白をタップしてパネルを開閉します。ホームのアイコンは保存されます。</string>
+    <string name="slide_apps">パネルのアプリ</string>
+    <string name="slide_rows">行数</string>
+    <string name="slide_cols">1行のアイコン数</string>
+    <string name="slide_labels">ラベルを表示</string>
+    <string name="slide_style">スタイル</string>
+    <string name="slide_glass">ガラス</string>
+    <string name="slide_bare">枠なし</string>
+    <string name="slide_graphite">グラファイト</string>
+    <string name="slide_transparency">透明度</string>
+    <string name="slide_speed">アニメーション時間</string>
+    <string name="slide_profile">Fold プロファイル</string>
+    <string name="slide_outer">外側</string>
+    <string name="slide_inner">内側</string>
+    <string name="slide_count">%1$d / %2$d 枠</string>
+    <string name="slide_limit">最大%1$d個のアプリを選択してください。</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

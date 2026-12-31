@@ -164,6 +164,7 @@ class HomeChrome(private val a: MainActivity) {
 
     fun toggleDock() {
         dockToggled = !dockToggled
+        if (!dockShown && a.overlay?.kind == OverlayKind.SLIDE_PANEL) a.closeOverlay(animate = false)
         reconcile()
     }
 
@@ -237,11 +238,21 @@ class HomeChrome(private val a: MainActivity) {
                 laidOut,
                 a.dockBox.top,
                 a.dock.top,
-            ) ?: return
+            )
+        val hideHomeIcons = a.slideHomeIconsHidden()
         for (cell in a.pages) for (i in 0 until cell.childCount) {
             val child = cell.getChildAt(i)
             val item = a.viewItems[child]
             if (child is WidgetFrame || item?.isWidget == true || item?.isWidgetSlot == true) continue
+            if (item?.isClock == true && hideHomeIcons) {
+                child.visibility = View.VISIBLE
+                continue
+            }
+            if (hideHomeIcons) {
+                child.visibility = View.INVISIBLE
+                continue
+            }
+            if (dockTop == null) continue
             if (dockTop == Int.MAX_VALUE || (cell.isLaidOut && child.isLaidOut)) {
                 child.visibility =
                     if (isIconCoveredByDock(a.workspace.top + cell.top + child.top + child.height / 2, dockTop))

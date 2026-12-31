@@ -1497,4 +1497,23 @@
     <string name="tools_size_medium">Medio</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Regola le dimensioni del calendario e le schede visibili con l’ingranaggio della pagina. Tieni premuta una scheda per spostarla.</string>
+    <string name="slide_title">Pannello a scomparsa</string>
+    <string name="slide_enable">Attiva pannello</string>
+    <string name="slide_hint">Tocca uno spazio vuoto della home per aprire o chiudere il pannello. Le icone della home restano salvate.</string>
+    <string name="slide_apps">App del pannello</string>
+    <string name="slide_rows">Righe</string>
+    <string name="slide_cols">Icone per riga</string>
+    <string name="slide_labels">Mostra nomi</string>
+    <string name="slide_style">Stile</string>
+    <string name="slide_glass">Vetro</string>
+    <string name="slide_bare">Senza cornice</string>
+    <string name="slide_graphite">Grafite</string>
+    <string name="slide_transparency">Trasparenza</string>
+    <string name="slide_speed">Durata animazione</string>
+    <string name="slide_profile">Profilo Fold</string>
+    <string name="slide_outer">Esterno</string>
+    <string name="slide_inner">Interno</string>
+    <string name="slide_count">%1$d / %2$d posti</string>
+    <string name="slide_limit">Seleziona fino a %1$d app.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>

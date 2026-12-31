@@ -1,0 +1,50 @@
+package dev.vulcanlauncher.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SlidePanelTest {
+    @Test
+    fun automaticSelectionIsReadOnlyAndExcludesDockAndWidgets() {
+        val a = Item(0, 0, 2, pkg = "a", cls = "A")
+        val b = Item(0, 1, 1, pkg = "b", cls = "B")
+        val items = listOf(a, b, Item(-1, 0, 0, pkg = "dock", cls = "D"), Item(0, 0, 0, widgetId = 4))
+        assertEquals(listOf(b.appKey, a.appKey), slideKeys("auto", items))
+        assertEquals(listOf(a.appKey), slideKeys(a.appKey, items))
+        assertEquals(emptyList<String>(), slideKeys("", items))
+        assertEquals(4, items.size)
+    }
+
+    @Test
+    fun validatesRestoredSelectionAndLimitsGrid() {
+        assertTrue(slideAppsValid("auto"))
+        assertTrue(slideAppsValid("a/A/0,b/B/0"))
+        assertFalse(slideAppsValid("a/A/0,a/A/0"))
+        assertFalse(slideAppsValid("bad"))
+        assertFalse(slideAppsValid((0..27).joinToString(",") { "a/A$it/0" }))
+        assertEquals(10, slideCapacity(2, 5))
+        assertEquals(27, slideCapacity(999, 999))
+    }
+
+    @Test
+    fun everyPanelSettingHasItsOwnFoldProfile() {
+        val keys = LOOKS.filter { it.key.startsWith("slide") }.map { it.key }
+        assertEquals(8, keys.size)
+        for (key in keys) {
+            assertEquals(key, screenKey(false, key))
+            assertEquals("inner.$key", screenKey(true, key))
+        }
+    }
+
+    @Test
+    fun panelFitsAboveBottomDockAndBesideSideDock() {
+        assertEquals(SlideBounds(10, 516, 380, 180),
+            slideBounds(10, 30, 390, 790, 0, 700, false, 640, 180, 4))
+        assertEquals(SlideBounds(56, 210, 640, 180),
+            slideBounds(10, 30, 790, 390, 700, 0, true, 640, 180, 4))
+        assertNull(slideBounds(10, 30, 390, 790, 0, 20, false, 640, 180, 4))
+    }
+}

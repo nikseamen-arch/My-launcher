@@ -1455,4 +1455,23 @@
     <string name="tools_size_medium">中等</string>
     <string name="tools_size_maxi">最大</string>
     <string name="tools_page_hint">通过页面上的齿轮设置日历大小和可见卡片。长按卡片即可移动。</string>
+    <string name="slide_title">滑出面板</string>
+    <string name="slide_enable">启用面板</string>
+    <string name="slide_hint">点按主屏幕空白处打开或关闭面板。主屏幕图标将保留。</string>
+    <string name="slide_apps">面板应用</string>
+    <string name="slide_rows">行数</string>
+    <string name="slide_cols">每行图标数</string>
+    <string name="slide_labels">显示名称</string>
+    <string name="slide_style">样式</string>
+    <string name="slide_glass">玻璃</string>
+    <string name="slide_bare">无边框</string>
+    <string name="slide_graphite">石墨</string>
+    <string name="slide_transparency">透明度</string>
+    <string name="slide_speed">动画时长</string>
+    <string name="slide_profile">Fold 屏幕配置</string>
+    <string name="slide_outer">外屏</string>
+    <string name="slide_inner">内屏</string>
+    <string name="slide_count">%1$d / %2$d 个位置</string>
+    <string name="slide_limit">最多选择 %1$d 个应用。</string>
+    <string name="slide_ms">%1$d 毫秒</string>
 </resources>

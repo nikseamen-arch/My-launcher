@@ -96,6 +96,7 @@ fun MainActivity.launch(a: App, v: View?) {
  */
 internal fun MainActivity.leftForApp() {
     if (drawerOrNull?.visible == true) drawerOrNull?.hide()
+    if (overlay?.kind == OverlayKind.SLIDE_PANEL) closeOverlay()
     chrome.launched()
 }
 

@@ -1496,4 +1496,23 @@
     <string name="tools_size_medium">Medium</string>
     <string name="tools_size_maxi">Maxi</string>
     <string name="tools_page_hint">Stel de kalendergrootte en zichtbare kaarten in via het tandwiel op de pagina. Houd een kaart ingedrukt om die te verplaatsen.</string>
+    <string name="slide_title">Uitschuifpaneel</string>
+    <string name="slide_enable">Paneel inschakelen</string>
+    <string name="slide_hint">Tik op een lege plek op het startscherm om het paneel te openen of sluiten. De startschermpictogrammen blijven bewaard.</string>
+    <string name="slide_apps">Paneelapps</string>
+    <string name="slide_rows">Rijen</string>
+    <string name="slide_cols">Pictogrammen per rij</string>
+    <string name="slide_labels">Labels tonen</string>
+    <string name="slide_style">Stijl</string>
+    <string name="slide_glass">Glas</string>
+    <string name="slide_bare">Geen kader</string>
+    <string name="slide_graphite">Grafiet</string>
+    <string name="slide_transparency">Transparantie</string>
+    <string name="slide_speed">Animatieduur</string>
+    <string name="slide_profile">Fold-profiel</string>
+    <string name="slide_outer">Buiten</string>
+    <string name="slide_inner">Binnen</string>
+    <string name="slide_count">%1$d / %2$d plaatsen</string>
+    <string name="slide_limit">Selecteer maximaal %1$d apps.</string>
+    <string name="slide_ms">%1$d ms</string>
 </resources>
