@@ -52,21 +52,27 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
         getString(R.string.slide_count, keys.size, capacity),
         trailing = pageArrow(),
     ) {
-        // Existing searchable picker and reorder grid: both respect the selected Fold profile.
-        appSwitches(getString(R.string.slide_apps), keys) { picked ->
+        // One confirmation saves this profile directly, keeping the previous order of retained apps.
+        appSwitches(getString(R.string.slide_apps), keys, focusSearchOnOpen = false) { picked ->
             val keep = keys.filter { it in picked } + picked.filter { it !in keys }
             if (keep.size > SLIDE_MAX_APPS) {
                 toast(R.string.slide_limit, SLIDE_MAX_APPS)
                 return@appSwitches
             }
-            fun save(order: List<String>) = set("slideApps", (order + keep.filter { it !in order }).joinToString(","))
-            if (keep.size > 1 && keep.any { home.repo.app(it) != null })
-                arrangeApps(getString(R.string.slide_apps), keep, columns = cols, onSave = ::save)
-            else save(keep)
+            set("slideApps", keep.joinToString(","))
         }
     }
-    panel(list, null, listOf(
+    // Reordering is optional and never opened automatically after saving the picker.
+    val orderRow = if (keys.count { home.repo.app(it) != null } > 1) listItem(
+        null, getString(R.string.arrange_apps), trailing = pageArrow(),
+    ) {
+        arrangeApps(getString(R.string.slide_apps), keys, columns = cols) { order ->
+            set("slideApps", (order + keys.filter { it !in order }).joinToString(","))
+        }
+    } else null
+    panel(list, null, listOfNotNull(
         choose,
+        orderRow,
         stepperRow(getString(R.string.slide_rows), null, rows, 1, 3) { set("slideRows", it.toString()) },
         stepperRow(getString(R.string.slide_cols), null, cols, 2, 9) { set("slideCols", it.toString()) },
         sheetToggle(getString(R.string.slide_labels), checked = profile.on("slideLabels")) {

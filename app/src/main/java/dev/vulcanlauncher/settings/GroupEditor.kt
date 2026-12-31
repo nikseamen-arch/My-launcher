@@ -111,6 +111,7 @@ fun VulcanActivity.appSwitches(
     on: Collection<String>,
     others: Map<String, List<String>> = emptyMap(),
     includePrivate: Boolean = false,
+    focusSearchOnOpen: Boolean = true,
     onSave: (List<String>) -> Unit,
 ) {
     // Ticked apps first, as Supernova's app checklist: what's chosen is in view without searching.
@@ -202,6 +203,11 @@ fun VulcanActivity.appSwitches(
     val box =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            if (!focusSearchOnOpen) {
+                isFocusableInTouchMode = true
+                descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                requestFocus()
+            }
             addView(
                 search,
                 LinearLayout.LayoutParams(-1, -2).apply {
@@ -212,12 +218,28 @@ fun VulcanActivity.appSwitches(
             // was.
             addView(lv, LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.62f).toInt()))
         }
-    sheet()
+    val dialog = sheet()
         .setTitle(title)
         .setView(box)
-        .setPositiveButton(R.string.save) { _, _ -> onSave(pickerResult(all.map { it.key }, chosen)) }
+        .setPositiveButton(R.string.save) { _, _ ->
+            if (!focusSearchOnOpen) {
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    .hideSoftInputFromWindow(search.windowToken, 0)
+                box.requestFocus()
+            }
+            onSave(pickerResult(all.map { it.key }, chosen))
+        }
         .setNegativeButton(R.string.cancel, null)
-        .show()
+        .create()
+    if (!focusSearchOnOpen) {
+        box.requestFocus()
+        dialog.window?.let { window ->
+            val mask = android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+            val hidden = android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            window.setSoftInputMode((window.attributes.softInputMode and mask.inv()) or hidden)
+        }
+    }
+    dialog.show()
 }
 
 /**

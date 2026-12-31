@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.34 (77)
+
+Not checked on a device yet.
+
+- Save the slide-out panel app selection in one step. Reordering is optional; the keyboard no longer opens with the picker.
+
 ## 0.37.3.33 (76)
 
 Not checked on a device yet.
