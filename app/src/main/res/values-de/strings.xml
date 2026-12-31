@@ -1437,7 +1437,13 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="folder_view_over_info">Aus: Ordner im Vollbild</string>
     <string name="folder_view_icon">Raster auf dem Symbol</string>
     <string name="folder_view_icon_info">Wie viele Apps ein Ordner zeigt</string>
-    <string name="folder_view_note">Für alle Ordner. Änderungen sind sofort sichtbar.</string>
+    <string name="folder_view_order">App-Reihenfolge</string>
+    <string name="folder_view_order_here">Nur in diesem Ordner</string>
+    <string name="folder_view_order_own">Eigene</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Meistgenutzte zuerst</string>
+    <string name="folder_view_order_info">Wird einmal gesetzt, danach lassen sich die Apps von Hand verschieben</string>
+    <string name="folder_view_note">Alles außer der Reihenfolge gilt für alle Ordner. Änderungen sind sofort sichtbar.</string>
     <string name="folder_picker">Apps auswählen</string>
     <string name="folder_picker_in">In „%1$s“</string>
     <string name="folder_picker_now">jetzt in „%1$s“</string>

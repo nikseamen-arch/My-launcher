@@ -1445,7 +1445,13 @@
     <string name="folder_view_over_info">Desligado: pasta em tela cheia</string>
     <string name="folder_view_icon">Grade no ícone</string>
     <string name="folder_view_icon_info">Quantos apps a pasta mostra</string>
-    <string name="folder_view_note">Para todas as pastas. As mudanças aparecem na hora.</string>
+    <string name="folder_view_order">Ordem dos apps</string>
+    <string name="folder_view_order_here">Só nesta pasta</string>
+    <string name="folder_view_order_own">Própria</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Mais usados primeiro</string>
+    <string name="folder_view_order_info">Aplicada uma vez; depois você pode mover os apps à mão</string>
+    <string name="folder_view_note">Tudo, menos a ordem, vale para todas as pastas. As mudanças aparecem na hora.</string>
     <string name="folder_picker">Escolher apps</string>
     <string name="folder_picker_in">Em “%1$s”</string>
     <string name="folder_picker_now">agora em “%1$s”</string>

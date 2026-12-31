@@ -43,6 +43,7 @@ import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
 import dev.vulcanlauncher.model.isDock
 import dev.vulcanlauncher.model.labelOrder
+import dev.vulcanlauncher.model.shortcutCode
 import dev.vulcanlauncher.model.takeFromFolder
 import dev.vulcanlauncher.ui.confirm
 import dev.vulcanlauncher.ui.iconButton
@@ -848,6 +849,27 @@ fun MainActivity.openFolder(item: Item, still: Boolean = false) {
                         }
                     },
                     reopen = { reopen() },
+                    arrange = {
+                        val own = (items.getOrNull(folderIndex(folder)) ?: folder).children
+                        val put: (FolderOrder) -> Unit = { by ->
+                            val live = items.getOrNull(folderIndex(folder)) ?: folder
+                            val launches = store.launches()
+                            fun used(i: Item) =
+                                launches.optInt(if (i.isShortcut) shortcutCode(i.pkg, i.shortcutId, i.user) else i.appKey)
+                            // It renders, which fills the open folder again in place.
+                            setFolderChildren(
+                                live,
+                                folderArranged(
+                                    live.children,
+                                    own,
+                                    by,
+                                    { resolve(it)?.first?.toString().orEmpty() },
+                                    ::used,
+                                ),
+                            )
+                        }
+                        put
+                    },
                 )
             },
         reload = {
@@ -1356,7 +1378,7 @@ fun MainActivity.openFolderWindow(
             isFocusableInTouchMode = true
             addView(name, LinearLayout.LayoutParams(0, -2, 1f))
             if (tools != null) {
-                addView(iconButton("gridView", getString(R.string.folder_view), ink) { folderView(tools.reopen) })
+                addView(iconButton("gridView", getString(R.string.folder_view), ink) { folderView(tools) })
                 addView(iconButton("addCircle", getString(R.string.folder_select_apps), ink) { tools.add() })
             }
         }

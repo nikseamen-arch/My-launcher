@@ -49,8 +49,33 @@ import dev.vulcanlauncher.ui.text
 
 // What an open folder's two buttons do: pick its apps, and set how folders look.
 
-/** An open folder's buttons: [add] picks its apps, [reopen] shows it again at once after its look changed. */
-class FolderTools(val add: () -> Unit, val reopen: () -> Unit)
+/**
+ * An open folder's buttons: [add] picks its apps, [reopen] shows it again at once after its look changed. [arrange]
+ * notes the order its apps have now and gives back what puts them in another, or in that one again.
+ */
+class FolderTools(val add: () -> Unit, val reopen: () -> Unit, val arrange: () -> (FolderOrder) -> Unit)
+
+/** What a folder's apps can be put in order by, once: OWN is the order they had before. */
+enum class FolderOrder {
+    OWN,
+    AZ,
+    USED,
+}
+
+/** [now] put in order [by]; the most launched first, and equal ones by name. What wasn't in [own] goes to the end. */
+fun <T> folderArranged(
+    now: List<T>,
+    own: List<T>,
+    by: FolderOrder,
+    label: (T) -> String,
+    launches: (T) -> Int,
+    names: Comparator<String> = labelOrder(),
+): List<T> =
+    when (by) {
+        FolderOrder.OWN -> now.sortedBy { t -> own.indexOf(t).let { if (it < 0) own.size else it } }
+        FolderOrder.AZ -> now.sortedWith(compareBy(names, label))
+        FolderOrder.USED -> now.sortedWith(compareByDescending(launches).thenBy(names, label))
+    }
 
 /** The columns of a folder with none set: as wide as a phone holds, more on a wide screen. */
 fun folderAutoCols(wide: Boolean) = if (wide) 6 else 4
@@ -64,10 +89,14 @@ fun folderGrids(wide: Boolean): List<Pair<Int, Int>> =
     listOf(3 to 3, 4 to 3, 4 to 4, 5 to 4, 5 to 5) + if (wide) listOf(6 to 4, 6 to 5) else emptyList()
 
 /**
- * How folders look, over the open one: each change shows on it at once. For all folders. A low sheet in the menus'
- * glass, as One UI's; what each row means is behind the "i". A tap outside closes it.
+ * How folders look, over the open one: each change shows on it at once. For all folders, but the last row: it puts
+ * this one's apps in order, once. A low sheet in the menus' glass, as One UI's; what each row means is behind the "i".
+ * A tap outside closes it.
  */
-fun MainActivity.folderView(reopen: () -> Unit) {
+fun MainActivity.folderView(tools: FolderTools) {
+    val reopen = tools.reopen
+    val arrange = tools.arrange()
+    var order = FolderOrder.OWN
     val preview = looks.str("folderPreview")
     val glass = glassFor("menu")
     val ink = glass?.ink ?: m3.onSurface
@@ -82,13 +111,22 @@ fun MainActivity.folderView(reopen: () -> Unit) {
         }
     var told = false // the "i" is open
 
-    fun row(title: String, trailing: View, click: (View) -> Unit) =
+    fun row(title: String, trailing: View, info: String? = null, click: (View) -> Unit) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * dp).toInt()
             setPadding(side, 0, side, 0)
             background = pressable(null, 0f, ink)
-            addView(text(title, 16f, ink), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = side / 2 })
+            val words =
+                if (info == null) text(title, 16f, ink)
+                else
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
+                        addView(text(title, 16f, ink))
+                        addView(text(info, 13f, quiet))
+                    }
+            addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = side / 2 })
             addView(trailing)
             setOnClickListener { click(trailing) }
         }
@@ -158,6 +196,7 @@ fun MainActivity.folderView(reopen: () -> Unit) {
             if (twoScreens) tell(R.string.folder_view_grid, R.string.folder_view_screens_info)
             tell(R.string.folder_view_over, R.string.folder_view_over_info)
             tell(R.string.folder_view_icon, R.string.folder_view_icon_info)
+            tell(R.string.folder_view_order, R.string.folder_view_order_info)
             about.append(getString(R.string.folder_view_note))
             body.addView(
                 text(about, 13.5f, quiet).apply {
@@ -216,6 +255,23 @@ fun MainActivity.folderView(reopen: () -> Unit) {
             row(getString(R.string.folder_view_icon), pill(shown)) { v ->
                 dropDown(v, sizes.map { it.second }, sizes.indexOfFirst { it.first == style }) { i ->
                     looks["folderPreview"] = sizes[i].first
+                    fill()
+                }
+            },
+        )
+        body.addView(divider())
+        val orders =
+            listOf(R.string.folder_view_order_own, R.string.folder_view_order_az, R.string.folder_view_order_used)
+                .map(::getString)
+        body.addView(
+            row(
+                getString(R.string.folder_view_order),
+                pill(orders[order.ordinal]),
+                getString(R.string.folder_view_order_here),
+            ) { v ->
+                dropDown(v, orders, order.ordinal) { i ->
+                    order = FolderOrder.entries[i]
+                    arrange(order)
                     fill()
                 }
             },

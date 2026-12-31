@@ -1437,7 +1437,13 @@
     <string name="folder_view_over_info">Désactivé : dossier en plein écran</string>
     <string name="folder_view_icon">Grille sur l’icône</string>
     <string name="folder_view_icon_info">Nombre d’applis visibles sur le dossier</string>
-    <string name="folder_view_note">Pour tous les dossiers. Les changements sont visibles aussitôt.</string>
+    <string name="folder_view_order">Ordre des applis</string>
+    <string name="folder_view_order_here">Dans ce dossier seulement</string>
+    <string name="folder_view_order_own">Le mien</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Plus utilisées d’abord</string>
+    <string name="folder_view_order_info">Appliqué une fois : les applis restent déplaçables à la main</string>
+    <string name="folder_view_note">Tout sauf l’ordre vaut pour tous les dossiers. Les changements sont visibles aussitôt.</string>
     <string name="folder_picker">Choisir des applis</string>
     <string name="folder_picker_in">Dans « %1$s »</string>
     <string name="folder_picker_now">actuellement dans « %1$s »</string>

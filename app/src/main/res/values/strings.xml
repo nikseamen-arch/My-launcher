@@ -1786,7 +1786,13 @@
     <string name="folder_view_over_info">Off: a folder takes the whole screen</string>
     <string name="folder_view_icon">Grid on the icon</string>
     <string name="folder_view_icon_info">How many apps a folder shows</string>
-    <string name="folder_view_note">For all folders. Changes show at once.</string>
+    <string name="folder_view_order">App order</string>
+    <string name="folder_view_order_here">Only in this folder</string>
+    <string name="folder_view_order_own">Own</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Most used first</string>
+    <string name="folder_view_order_info">Set once: the apps can be moved by hand afterwards</string>
+    <string name="folder_view_note">All but the app order is for every folder. Changes show at once.</string>
     <string name="folder_picker">Choose apps</string>
     <string name="folder_picker_in">In “%1$s”</string>
     <string name="folder_picker_now">now in “%1$s”</string>

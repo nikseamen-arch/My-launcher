@@ -1402,7 +1402,13 @@
     <string name="folder_view_over_info">关闭：文件夹全屏显示</string>
     <string name="folder_view_icon">图标网格</string>
     <string name="folder_view_icon_info">文件夹上显示多少个应用</string>
-    <string name="folder_view_note">适用于所有文件夹，更改立即生效。</string>
+    <string name="folder_view_order">应用顺序</string>
+    <string name="folder_view_order_here">仅限此文件夹</string>
+    <string name="folder_view_order_own">自定义</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">最常用优先</string>
+    <string name="folder_view_order_info">只排列一次，之后仍可手动移动应用</string>
+    <string name="folder_view_note">除顺序外，其他设置适用于所有文件夹，更改立即生效。</string>
     <string name="folder_picker">选择应用</string>
     <string name="folder_picker_in">在“%1$s”中</string>
     <string name="folder_picker_now">目前在“%1$s”中</string>

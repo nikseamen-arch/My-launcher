@@ -1529,7 +1529,13 @@
     <string name="folder_view_over_info">Wyłączone: folder na całym ekranie</string>
     <string name="folder_view_icon">Siatka na ikonie</string>
     <string name="folder_view_icon_info">Ile aplikacji widać na folderze</string>
-    <string name="folder_view_note">Dla wszystkich folderów. Zmiany widać od razu.</string>
+    <string name="folder_view_order">Kolejność aplikacji</string>
+    <string name="folder_view_order_here">Tylko w tym folderze</string>
+    <string name="folder_view_order_own">Własna</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Najpierw najczęstsze</string>
+    <string name="folder_view_order_info">Ustawiana raz, potem aplikacje można przesuwać ręcznie</string>
+    <string name="folder_view_note">Wszystko poza kolejnością dotyczy wszystkich folderów. Zmiany widać od razu.</string>
     <string name="folder_picker">Wybierz aplikacje</string>
     <string name="folder_picker_in">W folderze „%1$s”</string>
     <string name="folder_picker_now">teraz w folderze „%1$s”</string>

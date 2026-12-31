@@ -19,6 +19,7 @@ import dev.vulcanlauncher.GroupChild
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.home.CellLayout
+import dev.vulcanlauncher.home.FolderOrder
 import dev.vulcanlauncher.home.FolderTools
 import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.HomeRoot
@@ -30,6 +31,7 @@ import dev.vulcanlauncher.home.Workspace
 import dev.vulcanlauncher.home.closeOverlay
 import dev.vulcanlauncher.home.drawerShortcutLabel
 import dev.vulcanlauncher.home.drawerShortcutMenu
+import dev.vulcanlauncher.home.folderArranged
 import dev.vulcanlauncher.home.folderFace
 import dev.vulcanlauncher.home.folderLabelShadow
 import dev.vulcanlauncher.home.folderPreview
@@ -2720,6 +2722,28 @@ class Drawer(private val a: MainActivity) {
                         }
                     },
                     reopen = ::reopen,
+                    arrange = {
+                        val own = folderApps(now() ?: group).map { it.key }
+                        val put: (FolderOrder) -> Unit = put@{ by ->
+                            val live = now() ?: return@put
+                            val launches = a.store.launches()
+                            val shownApps = folderApps(live)
+                            val byKey = shownApps.associateBy { it.key }
+                            val keys =
+                                folderArranged(
+                                    shownApps.map { it.key },
+                                    own,
+                                    by,
+                                    { key -> byKey[key]?.let(a.repo::label).orEmpty() },
+                                    { key -> launches.optInt(key) },
+                                )
+                            // As a move by hand: apps that don't show keep their place at the end.
+                            val next = live.copy(apps = keys + (live.apps - keys.toSet()))
+                            a.saveGroups(groups().map { if (it.name == live.name && it.type == live.type) next else it })
+                            a.refreshOverlay()
+                        }
+                        put
+                    },
                 ),
             reload = {
                 // None of its apps left (all uninstalled or hidden): it closes, as a home folder does, not an empty

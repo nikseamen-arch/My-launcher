@@ -1444,7 +1444,13 @@
     <string name="folder_view_over_info">Disattivato: cartella a schermo intero</string>
     <string name="folder_view_icon">Griglia sull’icona</string>
     <string name="folder_view_icon_info">Quante app mostra la cartella</string>
-    <string name="folder_view_note">Per tutte le cartelle. Le modifiche si vedono subito.</string>
+    <string name="folder_view_order">Ordine delle app</string>
+    <string name="folder_view_order_here">Solo in questa cartella</string>
+    <string name="folder_view_order_own">Personale</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Prima le più usate</string>
+    <string name="folder_view_order_info">Si applica una volta, poi puoi spostare le app a mano</string>
+    <string name="folder_view_note">Tutto tranne l’ordine vale per tutte le cartelle. Le modifiche si vedono subito.</string>
     <string name="folder_picker">Scegli app</string>
     <string name="folder_picker_in">In «%1$s»</string>
     <string name="folder_picker_now">ora in «%1$s»</string>

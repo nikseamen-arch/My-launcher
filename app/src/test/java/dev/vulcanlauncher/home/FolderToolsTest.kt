@@ -6,12 +6,29 @@ import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.appsInFoldersOnly
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.filledFolder
+import dev.vulcanlauncher.model.labelOrder
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FolderToolsTest {
+    @Test
+    fun appsArePutInOrderOnceAndBack() {
+        val own = listOf("Zoom", "Почта", "Банк", "Alpha")
+        val used = mapOf("Alpha" to 9, "Банк" to 2, "Zoom" to 2)
+        fun put(now: List<String>, by: FolderOrder) =
+            folderArranged(now, own, by, { it }, { used[it] ?: 0 }, labelOrder(Locale("ru")))
+        val az = put(own, FolderOrder.AZ)
+        assertEquals(listOf("Банк", "Почта", "Alpha", "Zoom"), az)
+        // The most launched first, equal ones by name, never launched ones last.
+        assertEquals(listOf("Alpha", "Банк", "Zoom", "Почта"), put(az, FolderOrder.USED))
+        assertEquals(own, put(az, FolderOrder.OWN))
+        // One added meanwhile stays, one gone meanwhile stays gone.
+        assertEquals(listOf("Zoom", "Банк", "New"), put(listOf("New", "Банк", "Zoom"), FolderOrder.OWN))
+    }
+
     private fun app(name: String, page: Int = 0, x: Int = 0, y: Int = 0) = Item(page, x, y, pkg = name, cls = "M")
 
     private fun folder(name: String, x: Int, vararg apps: String) =

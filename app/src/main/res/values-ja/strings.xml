@@ -1443,7 +1443,13 @@
     <string name="folder_view_over_info">オフ: フォルダを全画面で表示</string>
     <string name="folder_view_icon">アイコンのグリッド</string>
     <string name="folder_view_icon_info">フォルダに表示するアプリの数</string>
-    <string name="folder_view_note">すべてのフォルダに適用されます。変更はすぐに反映されます。</string>
+    <string name="folder_view_order">アプリの順序</string>
+    <string name="folder_view_order_here">このフォルダのみ</string>
+    <string name="folder_view_order_own">自分の順</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">よく使う順</string>
+    <string name="folder_view_order_info">一度だけ並べ替えます。その後は手動で動かせます</string>
+    <string name="folder_view_note">順序以外はすべてのフォルダに適用されます。変更はすぐに反映されます。</string>
     <string name="folder_picker">アプリを選択</string>
     <string name="folder_picker_in">「%1$s」内</string>
     <string name="folder_picker_now">現在「%1$s」内</string>

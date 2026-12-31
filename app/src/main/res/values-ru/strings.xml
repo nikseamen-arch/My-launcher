@@ -1843,7 +1843,13 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="folder_view_over_info">Выключено: папка на весь экран</string>
     <string name="folder_view_icon">Сетка на значке</string>
     <string name="folder_view_icon_info">Сколько программ видно на папке</string>
-    <string name="folder_view_note">Для всех папок. Изменения видны сразу.</string>
+    <string name="folder_view_order">Порядок программ</string>
+    <string name="folder_view_order_here">Только в этой папке</string>
+    <string name="folder_view_order_own">Свой</string>
+    <string name="folder_view_order_az">А–Я</string>
+    <string name="folder_view_order_used">Частые сначала</string>
+    <string name="folder_view_order_info">Встаёт один раз, дальше программы можно переставлять</string>
+    <string name="folder_view_note">Всё, кроме порядка, для всех папок. Изменения видны сразу.</string>
     <string name="folder_picker">Выбор приложений</string>
     <string name="folder_picker_in">В папке «%1$s»</string>
     <string name="folder_picker_now">сейчас в папке «%1$s»</string>

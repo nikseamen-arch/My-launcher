@@ -1452,7 +1452,13 @@
     <string name="folder_view_over_info">Desactivado: carpeta a pantalla completa</string>
     <string name="folder_view_icon">Cuadrícula del icono</string>
     <string name="folder_view_icon_info">Cuántas aplicaciones muestra la carpeta</string>
-    <string name="folder_view_note">Para todas las carpetas. Los cambios se ven al momento.</string>
+    <string name="folder_view_order">Orden de las aplicaciones</string>
+    <string name="folder_view_order_here">Solo en esta carpeta</string>
+    <string name="folder_view_order_own">Propio</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Más usadas primero</string>
+    <string name="folder_view_order_info">Se aplica una vez; después puedes mover las aplicaciones a mano</string>
+    <string name="folder_view_note">Todo salvo el orden vale para todas las carpetas. Los cambios se ven al momento.</string>
     <string name="folder_picker">Elegir aplicaciones</string>
     <string name="folder_picker_in">En «%1$s»</string>
     <string name="folder_picker_now">ahora en «%1$s»</string>

@@ -4,9 +4,15 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.32 (75)
+
+The app order was not checked on a device yet; released at the owner's word.
+
+- Folder view (an open folder's grid button) has App order for that folder, on home and in the app menu: its own, A to Z or the most used first. It is put once and the apps can be moved by hand afterwards; Own takes it back while the sheet is open.
+
 ## 0.37.3.31 (74)
 
-Not checked on a device yet. Eight more fixes from Vulcan's 0e042a69, adapted.
+The owner confirmed on 2026-12-31 the Z to A order. Released as part of 0.37.3.32. Eight more fixes from Vulcan's 0e042a69, adapted.
 
 - Icons in a folder set larger than everywhere else are drawn at that size, not stretched. Every icon is drawn anew once after the update.
 - Z to A keeps the phone's own alphabet first: Russian names, then Latin ones, each reversed.

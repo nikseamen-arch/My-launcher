@@ -1443,7 +1443,13 @@
     <string name="folder_view_over_info">Uit: map op het volledige scherm</string>
     <string name="folder_view_icon">Rooster op het pictogram</string>
     <string name="folder_view_icon_info">Hoeveel apps een map toont</string>
-    <string name="folder_view_note">Voor alle mappen. Wijzigingen zijn meteen zichtbaar.</string>
+    <string name="folder_view_order">Volgorde van apps</string>
+    <string name="folder_view_order_here">Alleen in deze map</string>
+    <string name="folder_view_order_own">Eigen</string>
+    <string name="folder_view_order_az">A–Z</string>
+    <string name="folder_view_order_used">Meest gebruikt eerst</string>
+    <string name="folder_view_order_info">Eenmalig: daarna kun je de apps met de hand verplaatsen</string>
+    <string name="folder_view_note">Alles behalve de volgorde geldt voor alle mappen. Wijzigingen zijn meteen zichtbaar.</string>
     <string name="folder_picker">Apps kiezen</string>
     <string name="folder_picker_in">In ‘%1$s’</string>
     <string name="folder_picker_now">nu in ‘%1$s’</string>
