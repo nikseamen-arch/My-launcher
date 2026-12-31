@@ -102,6 +102,14 @@ import kotlin.math.roundToInt
  */
 fun pickerResult(shown: List<String>, chosen: Set<String>) = shown.filter { it in chosen } + (chosen - shown.toSet())
 
+/** A rejected new tick does not alter any of the chosen keys, including temporarily unavailable ones. */
+fun pickerToggle(chosen: MutableSet<String>, key: String, limit: Int? = null): Boolean {
+    if (chosen.remove(key)) return true
+    if (limit != null && chosen.size >= limit) return false
+    chosen += key
+    return true
+}
+
 /**
  * [others]: each app's other groups, shown under its name so a tab's apps can be picked from those not yet sorted
  * (#55).
@@ -112,6 +120,7 @@ fun VulcanActivity.appSwitches(
     others: Map<String, List<String>> = emptyMap(),
     includePrivate: Boolean = false,
     focusSearchOnOpen: Boolean = true,
+    maxSelected: Int? = null,
     onSave: (List<String>) -> Unit,
 ) {
     // Ticked apps first, as Supernova's app checklist: what's chosen is in view without searching.
@@ -156,8 +165,8 @@ fun VulcanActivity.appSwitches(
                         trailing = box,
                         appIcon = true,
                     ) {
-                        box.isChecked = !box.isChecked
-                        if (box.isChecked) chosen += app.key else chosen -= app.key
+                        if (pickerToggle(chosen, app.key, maxSelected)) box.isChecked = app.key in chosen
+                        else toast(R.string.slide_limit, maxSelected)
                     }
                     .apply {
                         accessibilityDelegate =

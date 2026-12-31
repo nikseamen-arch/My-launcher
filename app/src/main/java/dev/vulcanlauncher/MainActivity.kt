@@ -1399,6 +1399,8 @@ class MainActivity : VulcanActivity() {
 
     /** The pages with what sits under them: indicator, swipe arrow, and in portrait the dock. */
     private var arrowStrip: View? = null
+    internal val drawerArrow: View?
+        get() = (arrowStrip as? android.view.ViewGroup)?.getChildAt(0)
 
     /**
      * The dock's icon size as it shows, in dp: no more than fits across one of [cols] dock cells ([fitIcon]'s air), so

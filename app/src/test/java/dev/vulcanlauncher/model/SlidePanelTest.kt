@@ -19,6 +19,33 @@ class SlidePanelTest {
     }
 
     @Test
+    fun autoFitsCapacityAndSkipsUnavailableButManualSelectionSurvivesResize() {
+        val items = (0 until 30).map { Item(0, it, 0, pkg = "app$it", cls = "A") }
+        val candidates = items.map { it.appKey }
+        val chosen = slideKeys("auto", items, 10) { it != candidates[1] }
+        assertEquals(candidates.filterNot { it == candidates[1] }.take(10), chosen)
+        assertEquals(27, slideKeys("auto", items, 99).size)
+        val saved = candidates.take(20).joinToString(",")
+        assertEquals(candidates.take(20), slideKeys(saved, items, 5) { false })
+        assertEquals(candidates.take(20), slideKeys(saved, items, 20))
+        assertEquals(30, items.size)
+    }
+
+    @Test
+    fun savedIconsRemainVisibleDuringDragAndResizeEvenWithoutZoom() {
+        for (enabled in listOf(false, true))
+            for (dock in listOf(false, true))
+                for (normal in listOf(false, true))
+                    for (dragging in listOf(false, true))
+                        for (resizing in listOf(false, true)) {
+                            assertEquals(
+                                enabled && dock && normal && !dragging && !resizing,
+                                slideHidesIcons(enabled, dock, normal, dragging, resizing),
+                            )
+                        }
+    }
+
+    @Test
     fun validatesRestoredSelectionAndLimitsGrid() {
         assertTrue(slideAppsValid("auto"))
         assertTrue(slideAppsValid("a/A/0,b/B/0"))

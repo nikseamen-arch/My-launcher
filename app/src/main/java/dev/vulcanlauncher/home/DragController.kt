@@ -311,6 +311,7 @@ class DragController(private val a: MainActivity) {
             return
         }
         sway = shadow
+        if (a.looks.on("slidePanel")) a.chrome.reconcile()
         if (payload is Item) v.alpha = 0f
         if (a.looks.on("wiggle") && Motion.full)
             wiggles =
@@ -394,6 +395,7 @@ class DragController(private val a: MainActivity) {
         // Every drag, shrunk or not, strokes its drop outline in the accent: unset it drew black (#106).
         (a.pages + a.dockPages).forEach { it.outlineColor = workspaceAccent() }
         if (shrink) setHomeState(HomeState.DRAG)
+        else if (a.looks.on("slidePanel")) a.chrome.reconcile()
         addDragPage()
     }
 
@@ -690,6 +692,7 @@ class DragController(private val a: MainActivity) {
         sway = null
         // A drag that never shrank home doesn't go through springLoad's cleanup: its last outline stayed (#106).
         (a.pages + a.dockPages).forEach { it.landing = null }
+        val alreadyNormal = homeState == HomeState.NORMAL
         setHomeState(HomeState.NORMAL)
         src.alpha = 1f
         val moved = dragMoved
@@ -701,6 +704,8 @@ class DragController(private val a: MainActivity) {
         // A drag that never moved already shows its menu (startDrag); it stays open.
         a.later {
             a.sizeDock()
+            // A non-zoom drag never changed HomeState; refresh the slide panel's visibility after ENDED dispatch.
+            if (alreadyNormal && a.looks.on("slidePanel")) a.chrome.reconcile()
             if (!moved && src.isAttachedToWindow) {
                 if (a.homeMenus.menu == null) a.homeMenus.showPopup(src, payload)
                 // The finger shifted enough to lift the widget, not enough to move it: still a hold.

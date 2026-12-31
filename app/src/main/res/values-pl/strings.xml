@@ -1606,4 +1606,5 @@
     <string name="slide_notice_count">Suma</string>
     <string name="slide_notice_mini">Miniikony</string>
     <string name="slide_notice_hint">Używa istniejących plakietek i wykluczeń aplikacji. Tylko aplikacje z zamkniętego panelu.</string>
+    <string name="slide_overflow">Pokazuje do %1$d dostępnych aplikacji. Pozostałe pozostają wybrane.</string>
 </resources>

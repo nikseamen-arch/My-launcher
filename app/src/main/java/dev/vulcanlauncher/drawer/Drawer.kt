@@ -25,6 +25,7 @@ import dev.vulcanlauncher.home.GlyphIcon
 import dev.vulcanlauncher.home.HomeRoot
 import dev.vulcanlauncher.home.HomeShows
 import dev.vulcanlauncher.home.Indicator
+import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.MAX_FOLDER_PREVIEW
 import dev.vulcanlauncher.home.PullFrom
 import dev.vulcanlauncher.home.Workspace
@@ -1423,6 +1424,8 @@ class Drawer(private val a: MainActivity) {
 
     /** Clears search and resets position, ready to open. */
     internal fun prepare() {
+        // The slide panel allows taps on the dock beneath it. Never open the drawer behind that panel.
+        if (a.overlay?.kind == OverlayKind.SLIDE_PANEL) a.closeOverlay(animate = false)
         // Not while it's open and at rest; a close still animating is fair game, so the next open lands at the top.
         if (visible && motion.progress >= 1f) return
         // Once it has had time to open: a folder for a newly installed app is offered over it.

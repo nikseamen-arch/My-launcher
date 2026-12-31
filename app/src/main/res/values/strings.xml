@@ -1869,4 +1869,5 @@
     <string name="slide_notice_count">Total count</string>
     <string name="slide_notice_mini">Mini icons</string>
     <string name="slide_notice_hint">Uses existing notification badges and app exclusions. Shows only apps in the closed panel.</string>
+    <string name="slide_overflow">Shows up to %1$d available apps. The rest stay selected.</string>
 </resources>

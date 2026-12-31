@@ -11,15 +11,26 @@ fun slideAppsValid(value: String): Boolean {
     return keys.size <= SLIDE_MAX_APPS && keys.all { parseAppKey(it) != null } && keys.distinct().size == keys.size
 }
 
-fun slideKeys(value: String, items: List<Item>): List<String> =
+/** Automatic selection follows the available cells; explicitly saved keys are never truncated. */
+fun slideKeys(
+    value: String,
+    items: List<Item>,
+    autoLimit: Int = SLIDE_MAX_APPS,
+    available: (String) -> Boolean = { true },
+): List<String> =
     if (value == "auto")
         items.asSequence().filter { it.page >= 0 && it.isApp }
             .sortedWith(compareBy<Item> { it.page }.thenBy { it.y }.thenBy { it.x })
-            .map { it.appKey }.distinct().take(SLIDE_MAX_APPS).toList()
+            .map { it.appKey }.distinct().filter(available)
+            .take(autoLimit.coerceIn(0, SLIDE_MAX_APPS)).toList()
     else if (slideAppsValid(value) && value.isNotEmpty()) value.split(',')
     else emptyList()
 
 fun slideCapacity(rows: Int, cols: Int): Int = rows.coerceIn(1, 3) * cols.coerceIn(2, 9)
+
+/** Editing must show the saved cells even when a drag does not zoom home. */
+fun slideHidesIcons(enabled: Boolean, dockVisible: Boolean, normal: Boolean, dragging: Boolean, resizing: Boolean) =
+    enabled && dockVisible && normal && !dragging && !resizing
 
 /** Bounds in root coordinates, respecting the visible bottom or side dock and system inset margins. */
 data class SlideBounds(val left: Int, val top: Int, val width: Int, val height: Int)

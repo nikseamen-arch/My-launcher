@@ -1920,4 +1920,5 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="slide_notice_count">Общий счётчик</string>
     <string name="slide_notice_mini">Мини-значки</string>
     <string name="slide_notice_hint">Используются метки уведомлений и исключения приложений. Только для приложений закрытой панели.</string>
+    <string name="slide_overflow">Показывается до %1$d приложений. Остальные остаются выбранными.</string>
 </resources>

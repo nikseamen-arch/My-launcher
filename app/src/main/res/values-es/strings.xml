@@ -1529,4 +1529,5 @@
     <string name="slide_notice_count">Total</string>
     <string name="slide_notice_mini">Miniiconos</string>
     <string name="slide_notice_hint">Usa las insignias y exclusiones de apps existentes. Solo apps del panel cerrado.</string>
+    <string name="slide_overflow">Muestra hasta %1$d apps disponibles. Las demás siguen seleccionadas.</string>
 </resources>

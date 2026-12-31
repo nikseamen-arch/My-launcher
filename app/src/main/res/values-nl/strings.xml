@@ -1520,4 +1520,5 @@
     <string name="slide_notice_count">Totaal</string>
     <string name="slide_notice_mini">Mini-iconen</string>
     <string name="slide_notice_hint">Gebruikt bestaande meldingsbadges en app-uitsluitingen. Alleen apps in het gesloten paneel.</string>
+    <string name="slide_overflow">Toont maximaal %1$d beschikbare apps. De rest blijft geselecteerd.</string>
 </resources>

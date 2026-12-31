@@ -4,11 +4,11 @@ import android.view.View
 import android.widget.LinearLayout
 import dev.vulcanlauncher.R
 import dev.vulcanlauncher.SettingsActivity
+import dev.vulcanlauncher.home.slideSelection
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.SLIDE_MAX_APPS
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.slideCapacity
-import dev.vulcanlauncher.model.slideKeys
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
 import dev.vulcanlauncher.ui.listItem
@@ -37,7 +37,7 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
     val cols = profile.int("slideCols")
     val capacity = slideCapacity(rows, cols)
     val items = if (inner == store.inner) home.items else store.slideHomeItems(inner)
-    val keys = slideKeys(profile.str("slideApps"), items)
+    val keys = home.slideSelection(profile.str("slideApps"), items, capacity)
     val on = mutableListOf<View>()
     if (separate) on += segmentedRow(
         getString(R.string.slide_profile),
@@ -48,18 +48,18 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
         set("slidePanel", if (it) "on" else "off")
     }
     panel(list, null, on)
+    val selectionSummary = getString(R.string.slide_count, keys.size, capacity) +
+        if (keys.size > capacity) "\n" + getString(R.string.slide_overflow, capacity) else ""
     val choose = listItem(
         null, getString(R.string.slide_apps),
-        getString(R.string.slide_count, keys.size, capacity),
+        selectionSummary,
         trailing = pageArrow(),
     ) {
         // One confirmation saves this profile directly, keeping the previous order of retained apps.
-        appSwitches(getString(R.string.slide_apps), keys, focusSearchOnOpen = false) { picked ->
+        appSwitches(
+            getString(R.string.slide_apps), keys, focusSearchOnOpen = false, maxSelected = SLIDE_MAX_APPS,
+        ) { picked ->
             val keep = keys.filter { it in picked } + picked.filter { it !in keys }
-            if (keep.size > SLIDE_MAX_APPS) {
-                toast(R.string.slide_limit, SLIDE_MAX_APPS)
-                return@appSwitches
-            }
             set("slideApps", keep.joinToString(","))
         }
     }

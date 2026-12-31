@@ -1522,4 +1522,5 @@
     <string name="slide_notice_count">Total</string>
     <string name="slide_notice_mini">Mini-ícones</string>
     <string name="slide_notice_hint">Usa os emblemas e exclusões de apps existentes. Apenas apps do painel fechado.</string>
+    <string name="slide_overflow">Mostra até %1$d apps disponíveis. As restantes continuam selecionadas.</string>
 </resources>

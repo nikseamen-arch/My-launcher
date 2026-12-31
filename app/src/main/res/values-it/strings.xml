@@ -1521,4 +1521,5 @@
     <string name="slide_notice_count">Totale</string>
     <string name="slide_notice_mini">Mini icone</string>
     <string name="slide_notice_hint">Usa i badge e le esclusioni delle app esistenti. Solo app del pannello chiuso.</string>
+    <string name="slide_overflow">Mostra fino a %1$d app disponibili. Le altre restano selezionate.</string>
 </resources>

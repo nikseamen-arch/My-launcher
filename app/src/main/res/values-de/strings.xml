@@ -1514,4 +1514,5 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="slide_notice_count">Gesamtzahl</string>
     <string name="slide_notice_mini">Mini-Symbole</string>
     <string name="slide_notice_hint">Verwendet vorhandene Benachrichtigungsabzeichen und App-Ausnahmen. Nur Apps im geschlossenen Panel.</string>
+    <string name="slide_overflow">Zeigt bis zu %1$d verfügbare Apps. Die übrigen bleiben ausgewählt.</string>
 </resources>

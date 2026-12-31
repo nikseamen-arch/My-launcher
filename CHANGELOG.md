@@ -4,6 +4,14 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.36 (79)
+
+Not checked on a device yet.
+
+- Show saved desktop icons during drag and widget resize, even without home zoom.
+- Close the slide-out tray before opening the drawer or search; the drawer arrow no longer toggles the tray.
+- Automatic selection fits the panel. Keep explicit selections when reducing its capacity and explain overflow. Reject a 28th selection in place, without losing the list.
+
 ## 0.37.3.35 (78)
 
 Not checked on a device yet.

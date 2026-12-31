@@ -127,7 +127,8 @@ class HomeRoot(private val a: MainActivity) : FrameLayout(a) {
 
     private fun blankHome(x: Float, y: Float) =
         a.homeTaps.any { hits(it, x, y) } && item(x, y) == null && dotAt(x, y) < 0 &&
-            !a.chrome.slideNoticeAt(this, x, y)
+            !a.chrome.slideNoticeAt(this, x, y) &&
+            (!a.slideHomeIconsHidden() || a.drawerArrow?.let { hits(it, x, y) } != true)
 
     private fun panelTapAt(x: Float, y: Float): Boolean {
         if (!a.slideHomeIconsHidden() || a.welcoming || a.overlays.menu != null || !blankHome(x, y)) return false

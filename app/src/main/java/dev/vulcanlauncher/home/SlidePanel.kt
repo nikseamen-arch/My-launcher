@@ -16,19 +16,31 @@ import dev.vulcanlauncher.settings.SLIDE_PANEL_PAGE
 import dev.vulcanlauncher.icons.IconStyle
 import dev.vulcanlauncher.icons.IconView
 import dev.vulcanlauncher.model.App
+import dev.vulcanlauncher.model.Item
 import dev.vulcanlauncher.model.Motion
 import dev.vulcanlauncher.model.badgeMode
 import dev.vulcanlauncher.model.slideBounds
 import dev.vulcanlauncher.model.slideCapacity
 import dev.vulcanlauncher.model.slideKeys
+import dev.vulcanlauncher.model.slideHidesIcons
 
 /** Normal home hides regular icons only while a dock is visible; overview and drag still show the saved layout. */
 fun MainActivity.slideHomeIconsHidden() =
-    looks.on("slidePanel") && chrome.dockShown && drag.homeState == HomeState.NORMAL
+    slideHidesIcons(
+        looks.on("slidePanel"), chrome.dockShown, drag.homeState == HomeState.NORMAL,
+        drag.dragging && !drag.waiting, overlay?.kind == OverlayKind.RESIZE,
+    )
+
+/** Both the editor and home use the same available automatic selection, including the other Fold profile. */
+fun MainActivity.slideSelection(value: String, source: List<Item>, capacity: Int): List<String> =
+    slideKeys(value, source, capacity) { key ->
+        repo.app(key)?.let { !repo.spaces.isPrivate(it) } == true
+    }
 
 /** The exact visible selection, shared by the tray and its closed notification indicator. */
 fun MainActivity.slideApps(): List<App> =
-    slideKeys(looks.str("slideApps"), items).mapNotNull(repo::app)
+    slideSelection(looks.str("slideApps"), items, slideCapacity(looks.int("slideRows"), looks.int("slideCols")))
+        .mapNotNull(repo::app)
         .filterNot(repo.spaces::isPrivate).distinctBy { it.key }
         .take(slideCapacity(looks.int("slideRows"), looks.int("slideCols")))
 

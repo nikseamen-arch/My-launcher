@@ -1520,4 +1520,5 @@
     <string name="slide_notice_count">合計件数</string>
     <string name="slide_notice_mini">ミニアイコン</string>
     <string name="slide_notice_hint">既存の通知バッジとアプリの除外設定を使用します。閉じたパネル内のアプリのみ表示します。</string>
+    <string name="slide_overflow">最大%1$d個の利用可能なアプリを表示します。残りは選択されたままです。</string>
 </resources>

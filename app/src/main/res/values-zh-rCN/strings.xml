@@ -1479,4 +1479,5 @@
     <string name="slide_notice_count">总数</string>
     <string name="slide_notice_mini">迷你图标</string>
     <string name="slide_notice_hint">使用现有通知角标和应用排除设置。仅显示收起面板中的应用。</string>
+    <string name="slide_overflow">最多显示 %1$d 个可用应用。其余应用保持选中。</string>
 </resources>
