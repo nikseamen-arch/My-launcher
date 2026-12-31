@@ -26,6 +26,13 @@ fun slideKeys(
     else if (slideAppsValid(value) && value.isNotEmpty()) value.split(',')
     else emptyList()
 
+/** Only confirmed removals are pruned. Paused, disabled, locked and otherwise unavailable apps keep their keys. */
+fun pruneSlideKeys(keys: List<String>, uninstalled: (Item) -> Boolean): List<String> =
+    keys.filterNot { key ->
+        val (pkg, cls, serial) = parseAppKey(key) ?: return@filterNot false
+        uninstalled(Item(0, 0, 0, pkg = pkg, cls = cls, user = serial))
+    }
+
 fun slideCapacity(rows: Int, cols: Int): Int = rows.coerceIn(1, 3) * cols.coerceIn(2, 9)
 
 /** Editing must show the saved cells even when a drag does not zoom home. */

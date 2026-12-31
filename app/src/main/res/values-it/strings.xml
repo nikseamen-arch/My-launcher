@@ -1522,4 +1522,6 @@
     <string name="slide_notice_mini">Mini icone</string>
     <string name="slide_notice_hint">Usa i badge e le esclusioni delle app esistenti. Solo app del pannello chiuso.</string>
     <string name="slide_overflow">Mostra fino a %1$d app disponibili. Le altre restano selezionate.</string>
+    <string name="slide_auto">Come nella schermata Home (auto)</string>
+    <string name="slide_auto_hint">Sostituisci la selezione manuale con le app della schermata Home che entrano nel pannello.</string>
 </resources>

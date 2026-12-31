@@ -1515,4 +1515,6 @@
     <string name="slide_notice_mini">Mini-icônes</string>
     <string name="slide_notice_hint">Utilise les badges et exclusions existants. Uniquement les applications du panneau fermé.</string>
     <string name="slide_overflow">Affiche au plus %1$d applications disponibles. Les autres restent sélectionnées.</string>
+    <string name="slide_auto">Comme sur l’écran d’accueil (auto)</string>
+    <string name="slide_auto_hint">Remplacer la sélection manuelle par les applications de l’écran d’accueil qui tiennent dans le panneau.</string>
 </resources>

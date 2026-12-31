@@ -1607,4 +1607,6 @@
     <string name="slide_notice_mini">Miniikony</string>
     <string name="slide_notice_hint">Używa istniejących plakietek i wykluczeń aplikacji. Tylko aplikacje z zamkniętego panelu.</string>
     <string name="slide_overflow">Pokazuje do %1$d dostępnych aplikacji. Pozostałe pozostają wybrane.</string>
+    <string name="slide_auto">Jak na ekranie głównym (auto)</string>
+    <string name="slide_auto_hint">Zastąp ręczny wybór aplikacjami z ekranu głównego, które mieszczą się w panelu.</string>
 </resources>

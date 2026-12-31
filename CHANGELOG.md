@@ -4,6 +4,14 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.38 (81)
+
+The owner approved release; not checked on a device yet.
+
+- Free panel-picker slots for confirmed uninstalled apps without forgetting apps that are temporarily unavailable.
+- Add As on home (auto) to return to automatic selection for the chosen Fold profile.
+- Consolidate the slide-out panel guide.
+
 ## 0.37.3.37 (80)
 
 Not checked on a device yet.

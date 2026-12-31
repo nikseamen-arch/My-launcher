@@ -1515,4 +1515,6 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="slide_notice_mini">Mini-Symbole</string>
     <string name="slide_notice_hint">Verwendet vorhandene Benachrichtigungsabzeichen und App-Ausnahmen. Nur Apps im geschlossenen Panel.</string>
     <string name="slide_overflow">Zeigt bis zu %1$d verfügbare Apps. Die übrigen bleiben ausgewählt.</string>
+    <string name="slide_auto">Wie auf dem Startbildschirm (auto)</string>
+    <string name="slide_auto_hint">Die manuelle Auswahl durch Apps vom Startbildschirm ersetzen, die in das Panel passen.</string>
 </resources>

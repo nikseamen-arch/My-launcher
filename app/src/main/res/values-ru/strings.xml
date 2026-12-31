@@ -1921,4 +1921,6 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="slide_notice_mini">Мини-значки</string>
     <string name="slide_notice_hint">Используются метки уведомлений и исключения приложений. Только для приложений закрытой панели.</string>
     <string name="slide_overflow">Показывается до %1$d приложений. Остальные остаются выбранными.</string>
+    <string name="slide_auto">Как на рабочем столе (авто)</string>
+    <string name="slide_auto_hint">Заменить ручной выбор приложениями рабочего стола в пределах числа мест панели.</string>
 </resources>

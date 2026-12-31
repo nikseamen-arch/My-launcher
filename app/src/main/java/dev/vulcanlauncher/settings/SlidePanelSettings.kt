@@ -8,6 +8,7 @@ import dev.vulcanlauncher.home.slideSelection
 import dev.vulcanlauncher.model.Looks
 import dev.vulcanlauncher.model.SLIDE_MAX_APPS
 import dev.vulcanlauncher.model.foldable
+import dev.vulcanlauncher.model.pruneSlideKeys
 import dev.vulcanlauncher.model.slideCapacity
 import dev.vulcanlauncher.panel
 import dev.vulcanlauncher.showPage
@@ -37,7 +38,13 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
     val cols = profile.int("slideCols")
     val capacity = slideCapacity(rows, cols)
     val items = if (inner == store.inner) home.items else store.slideHomeItems(inner)
-    val keys = home.slideSelection(profile.str("slideApps"), items, capacity)
+    val automatic = profile.str("slideApps") == "auto"
+    // The repo checks actual package installation in the specific Android profile. Missing launcher activities
+    // alone are not proof: keep locked/paused profiles and anything Android cannot reliably answer.
+    fun prune(keys: List<String>) = pruneSlideKeys(keys) { item ->
+        runCatching { home.repo.uninstalled(item) }.getOrDefault(false)
+    }
+    val keys = prune(home.slideSelection(profile.str("slideApps"), items, capacity))
     val on = mutableListOf<View>()
     if (separate) on += segmentedRow(
         getString(R.string.slide_profile),
@@ -48,19 +55,23 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
         set("slidePanel", if (it) "on" else "off")
     }
     panel(list, null, on)
-    val selectionSummary = getString(R.string.slide_count, keys.size, capacity) +
-        if (keys.size > capacity) "\n" + getString(R.string.slide_overflow, capacity) else ""
+    val selectionSummary = buildString {
+        append(getString(R.string.slide_count, keys.size, capacity))
+        if (automatic) append("\n").append(getString(R.string.slide_auto))
+        if (keys.size > capacity) append("\n").append(getString(R.string.slide_overflow, capacity))
+    }
     val choose = listItem(
         null, getString(R.string.slide_apps),
         selectionSummary,
         trailing = pageArrow(),
     ) {
         // One confirmation saves this profile directly, keeping the previous order of retained apps.
+        val current = prune(keys)
         appSwitches(
-            getString(R.string.slide_apps), keys, focusSearchOnOpen = false, maxSelected = SLIDE_MAX_APPS,
+            getString(R.string.slide_apps), current, focusSearchOnOpen = false, maxSelected = SLIDE_MAX_APPS,
         ) { picked ->
-            val keep = keys.filter { it in picked } + picked.filter { it !in keys }
-            set("slideApps", keep.joinToString(","))
+            val keep = current.filter { it in picked } + picked.filter { it !in current }
+            set("slideApps", prune(keep).joinToString(","))
         }
     }
     // Reordering is optional and never opened automatically after saving the picker.
@@ -68,12 +79,15 @@ fun SettingsActivity.slidePanelPage(list: LinearLayout) {
         null, getString(R.string.arrange_apps), trailing = pageArrow(),
     ) {
         arrangeApps(getString(R.string.slide_apps), keys, columns = cols) { order ->
-            set("slideApps", (order + keys.filter { it !in order }).joinToString(","))
+            set("slideApps", prune(order + keys.filter { it !in order }).joinToString(","))
         }
     } else null
     panel(list, null, listOfNotNull(
         choose,
         orderRow,
+        if (!automatic) listItem(
+            null, getString(R.string.slide_auto), getString(R.string.slide_auto_hint),
+        ) { set("slideApps", "auto") } else null,
         stepperRow(getString(R.string.slide_rows), null, rows, 1, 3) { set("slideRows", it.toString()) },
         stepperRow(getString(R.string.slide_cols), null, cols, 2, 9) { set("slideCols", it.toString()) },
         sheetToggle(getString(R.string.slide_labels), checked = profile.on("slideLabels")) {

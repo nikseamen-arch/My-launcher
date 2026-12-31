@@ -1530,4 +1530,6 @@
     <string name="slide_notice_mini">Miniiconos</string>
     <string name="slide_notice_hint">Usa las insignias y exclusiones de apps existentes. Solo apps del panel cerrado.</string>
     <string name="slide_overflow">Muestra hasta %1$d apps disponibles. Las demás siguen seleccionadas.</string>
+    <string name="slide_auto">Como en la pantalla de inicio (auto)</string>
+    <string name="slide_auto_hint">Sustituye la selección manual por las aplicaciones de inicio que caben en el panel.</string>
 </resources>

@@ -32,6 +32,19 @@ class SlidePanelTest {
     }
 
     @Test
+    fun onlyConfirmedRemovalsFreePickerSlotsAndKeepProfileAndOrder() {
+        val keys = listOf("first/A/0", "removed/A/0", "removed/A/10", "paused/A/10", "last/A/0")
+        val kept = pruneSlideKeys(keys) { it.pkg == "removed" && it.user == 0L }
+        assertEquals(listOf("first/A/0", "removed/A/10", "paused/A/10", "last/A/0"), kept)
+        assertEquals(keys, pruneSlideKeys(keys) { false })
+        val full = (0 until SLIDE_MAX_APPS).map { "app$it/A/0" }
+        val room = pruneSlideKeys(full) { it.pkg == "app7" }
+        assertEquals(SLIDE_MAX_APPS - 1, room.size)
+        assertEquals(full.filterNot { it == "app7/A/0" }, room)
+        assertTrue(slideAppsValid((room + "new/A/0").joinToString(",")))
+    }
+
+    @Test
     fun savedIconsRemainVisibleDuringDragAndResizeEvenWithoutZoom() {
         for (enabled in listOf(false, true))
             for (dock in listOf(false, true))

@@ -1523,4 +1523,6 @@
     <string name="slide_notice_mini">Mini-ícones</string>
     <string name="slide_notice_hint">Usa os emblemas e exclusões de apps existentes. Apenas apps do painel fechado.</string>
     <string name="slide_overflow">Mostra até %1$d apps disponíveis. As restantes continuam selecionadas.</string>
+    <string name="slide_auto">Como no ecrã inicial (auto)</string>
+    <string name="slide_auto_hint">Substitui a seleção manual pelas aplicações do ecrã inicial que cabem no painel.</string>
 </resources>

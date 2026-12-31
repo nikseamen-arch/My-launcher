@@ -1521,4 +1521,6 @@
     <string name="slide_notice_mini">Mini-iconen</string>
     <string name="slide_notice_hint">Gebruikt bestaande meldingsbadges en app-uitsluitingen. Alleen apps in het gesloten paneel.</string>
     <string name="slide_overflow">Toont maximaal %1$d beschikbare apps. De rest blijft geselecteerd.</string>
+    <string name="slide_auto">Zoals op het startscherm (auto)</string>
+    <string name="slide_auto_hint">Vervang de handmatige selectie door apps van het startscherm die in het paneel passen.</string>
 </resources>

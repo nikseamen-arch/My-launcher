@@ -1870,4 +1870,6 @@
     <string name="slide_notice_mini">Mini icons</string>
     <string name="slide_notice_hint">Uses existing notification badges and app exclusions. Shows only apps in the closed panel.</string>
     <string name="slide_overflow">Shows up to %1$d available apps. The rest stay selected.</string>
+    <string name="slide_auto">As on home (auto)</string>
+    <string name="slide_auto_hint">Replace the manual selection with apps from the home screen that fit the panel.</string>
 </resources>
