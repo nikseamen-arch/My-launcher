@@ -351,6 +351,8 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="set_dockLabels">Подписи</string>
     <string name="set_dockOverlay">Док поверх сетки</string>
     <string name="set_dockOverlay_info">Сетка главного экрана продолжается под доком</string>
+    <string name="set_dockGlass">Значки как на столе</string>
+    <string name="set_dockGlass_info">Стеклянная подложка и в доке</string>
     <string name="set_dockPages">Страницы дока</string>
     <string name="set_dockShadow">Тень фона</string>
     <string name="set_drawerAlpha">Непрозрачность фона</string>

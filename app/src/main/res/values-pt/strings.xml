@@ -95,6 +95,8 @@
     <string name="set_dockShadow">Sombra de fundo</string>
     <string name="set_dockOverlay">Exibir como sobreposição</string>
     <string name="set_dockOverlay_info">A grade da tela inicial continua atrás da dock</string>
+    <string name="set_dockGlass">Ícones como na tela inicial</string>
+    <string name="set_dockGlass_info">O mesmo vidro atrás dos ícones da dock</string>
     <string name="set_drawerStyle">Estilo da gaveta de aplicativos</string>
     <string name="drawerStyle_housing">Grade em invólucro</string>
     <string name="drawerStyle_glass">Grade de vidro</string>

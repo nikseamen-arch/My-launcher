@@ -4,6 +4,12 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.42 (85)
+
+Not built, not released.
+
+- Dock: Icons as on home keeps the glass behind the icons in the dock too. Off by default; shown only while app icons stand on glass.
+
 ## 0.37.3.41 (84)
 
 - Smart folders work with Gemma 4, as Premium News 1.13 can hand it over: the model is asked not to think, or its answer comes empty.

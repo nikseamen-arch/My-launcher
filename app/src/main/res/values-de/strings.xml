@@ -330,6 +330,8 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="set_dockLabels">Beschriftungen</string>
     <string name="set_dockOverlay">Dock über dem Raster</string>
     <string name="set_dockOverlay_info">Startbildschirm-Raster läuft hinter dem Dock weiter</string>
+    <string name="set_dockGlass">Symbole wie auf dem Startbildschirm</string>
+    <string name="set_dockGlass_info">Das gleiche Glas hinter den Symbolen im Dock</string>
     <string name="set_dockPages">Dock-Seiten</string>
     <string name="set_dockShadow">Hintergrundschatten</string>
     <string name="set_drawerAlpha">Hintergrunddeckkraft</string>

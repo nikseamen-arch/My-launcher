@@ -94,6 +94,8 @@
     <string name="set_dockShadow">Cień tła</string>
     <string name="set_dockOverlay">Wyświetlaj jako nakładkę</string>
     <string name="set_dockOverlay_info">Siatka ekranu głównego rozciąga się za dockiem</string>
+    <string name="set_dockGlass">Ikony jak na ekranie głównym</string>
+    <string name="set_dockGlass_info">To samo szkło za ikonami w docku</string>
     <string name="set_drawerStyle">Styl szuflady aplikacji</string>
     <string name="drawerStyle_housing">Siatka z ramką</string>
     <string name="drawerStyle_glass">Siatka szklana</string>

@@ -95,6 +95,8 @@
     <string name="set_dockShadow">背景の影</string>
     <string name="set_dockOverlay">オーバーレイとして表示</string>
     <string name="set_dockOverlay_info">ホームグリッドがドックの背面まで続く</string>
+    <string name="set_dockGlass">アイコンをホームと同じにする</string>
+    <string name="set_dockGlass_info">ドックのアイコンの背景にも同じガラスを表示</string>
     <string name="set_drawerStyle">アプリドロワーのスタイル</string>
     <string name="drawerStyle_housing">ハウジンググリッド</string>
     <string name="drawerStyle_glass">ガラスグリッド</string>

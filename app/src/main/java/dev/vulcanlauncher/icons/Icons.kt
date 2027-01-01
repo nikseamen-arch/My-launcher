@@ -1736,8 +1736,10 @@ class Icons(private val context: Context, private val looks: Looks, glass: Boole
     @Volatile private var cachedPack: IconPack? = null
     @Volatile private var packLoaded = false
 
-    /** These icons without the glass backing, for the dock, which is a pane of glass itself. */
-    val plain: Icons by lazy { if (backing == null) this else Icons(context, looks, glass = false) }
+    /** The dock's icons: without the glass backing, as it is a pane of glass itself, unless "dockGlass" wants it. */
+    val plain: Icons by lazy {
+        if (backing == null || looks.on("dockGlass")) this else Icons(context, looks, glass = false)
+    }
 
     /**
      * Active icon pack, parsed lazily on first disk-cache miss and released on [trim]. Eagerly parsing large packs

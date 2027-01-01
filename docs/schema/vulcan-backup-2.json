@@ -110,6 +110,7 @@
             "dockCols",
             "dockPages",
             "dockIconSize",
+            "dockGlass",
             "dockLabels",
             "dockPadding"
           ],
@@ -2597,6 +2598,26 @@
           ],
           "description": "Look & feel. Values: on (On), off (Off).",
           "title": "App shortcuts in long-press menu"
+        },
+        "dockGlass": {
+          "default": "off",
+          "x-names": {
+            "off": "Off",
+            "on": "On"
+          },
+          "anyOf": [
+            {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "Dock. The same glass behind the icons in the dock Values: on (On), off (Off).",
+          "title": "Icons as on home"
         },
         "dockOverlay": {
           "default": "off",

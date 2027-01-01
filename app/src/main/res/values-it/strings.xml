@@ -85,6 +85,8 @@
     <string name="set_dockShadow">Ombra dello sfondo</string>
     <string name="set_dockOverlay">Visualizza come sovrapposizione</string>
     <string name="set_dockOverlay_info">La griglia della Home continua dietro il dock</string>
+    <string name="set_dockGlass">Icone come nella Home</string>
+    <string name="set_dockGlass_info">Lo stesso vetro dietro le icone del dock</string>
     <string name="set_drawerStyle">Stile del drawer delle app</string>
     <string name="drawerStyle_housing">Griglia contenitore</string>
     <string name="drawerStyle_glass">Griglia glass</string>

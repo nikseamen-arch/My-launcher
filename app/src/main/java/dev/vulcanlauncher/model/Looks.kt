@@ -571,6 +571,8 @@ val LOOKS =
         Choice(DOCK_GROUP, "dockCols", R.string.set_dockCols, "5", range(2, 9)),
         Choice(DOCK_GROUP, "dockPages", R.string.set_dockPages, "1", range(1, 5)),
         sizes(DOCK_GROUP, "dockIconSize", R.string.set_dockIconSize, "home", home = true),
+        // The icons' glass in the dock too; off, they are plain there, as the dock is a pane itself (Icons.plain).
+        onOff(DOCK_GROUP, "dockGlass", R.string.set_dockGlass, false, R.string.set_dockGlass_info),
         // Off, the home screen's label size ("on", the old switch's value) or the dock's own (Nova's dock label size).
         range(8, 24).let {
             Choice(
@@ -1155,6 +1157,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                     listOf(
                         "dock",
                         "dockCols+dockPages+dockIconSize+dockLabels+dockPadding",
+                        "dockGlass",
                         "dockBg+dockColor+dockAlpha+dockShadow+dockRadius+dockBlur+dockHeight",
                         "dockBehindNav",
                         "slidePanel+slideApps+slideRows+slideCols+slideLabels+slideStyle+slideAlpha+slideSpeed+slideNotice",

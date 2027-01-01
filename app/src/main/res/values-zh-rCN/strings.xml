@@ -85,6 +85,8 @@
     <string name="set_dockShadow">背景阴影</string>
     <string name="set_dockOverlay">悬浮显示</string>
     <string name="set_dockOverlay_info">主屏幕网格延伸至底栏下方</string>
+    <string name="set_dockGlass">图标与主屏幕一致</string>
+    <string name="set_dockGlass_info">底栏图标也使用相同的玻璃背景</string>
     <string name="set_drawerStyle">应用抽屉样式</string>
     <string name="drawerStyle_housing">外壳网格</string>
     <string name="drawerStyle_glass">玻璃网格</string>

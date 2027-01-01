@@ -90,6 +90,7 @@ import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
+import dev.vulcanlauncher.model.iconGlassStyle
 import dev.vulcanlauncher.model.groupsToJson
 import dev.vulcanlauncher.model.importedLayout
 import dev.vulcanlauncher.model.innerScreen
@@ -1222,7 +1223,12 @@ private fun SettingsActivity.shows(c: Choice) =
     c.key !in HIDDEN_SETTINGS &&
         offered(c.key) &&
         (c.key != "hideClock" || android.os.Build.VERSION.SDK_INT < 37) &&
-        (c.key !in NEWS_SETTINGS || home.newsAvailable())
+        (c.key !in NEWS_SETTINGS || home.newsAvailable()) &&
+        (c.key != "dockGlass" || looks.dockOn && glassBehindIcons())
+
+/** Whether app icons stand on glass now: the dock's switch for it has nothing to do otherwise. */
+private fun SettingsActivity.glassBehindIcons() =
+    looks.iconPack.isEmpty() && iconGlassStyle(looks.str("iconGlass"), looks.str("glassTheme")) { looks.str(it) } != null
 
 private fun SettingsActivity.settingsCategory(group: String, list: LinearLayout) {
     val choices = LOOKS.filter { it.group == group && shows(it) }

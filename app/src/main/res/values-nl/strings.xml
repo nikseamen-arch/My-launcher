@@ -94,6 +94,8 @@
     <string name="set_dockShadow">Achtergrondschaduw</string>
     <string name="set_dockOverlay">Tonen als overlay</string>
     <string name="set_dockOverlay_info">Laat het startscherm doorlopen achter het dock</string>
+    <string name="set_dockGlass">Iconen zoals op het startscherm</string>
+    <string name="set_dockGlass_info">Hetzelfde glas achter de iconen in het dock</string>
     <string name="set_drawerStyle">Stijl App-overzicht</string>
     <string name="drawerStyle_housing">Omheind raster</string>
     <string name="drawerStyle_glass">Glazen raster</string>

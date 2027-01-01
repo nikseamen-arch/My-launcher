@@ -90,6 +90,8 @@
     <string name="set_dockShadow">Sombra del fondo</string>
     <string name="set_dockOverlay">Mostrar superpuesto</string>
     <string name="set_dockOverlay_info">La cuadrícula de inicio continúa detrás del dock</string>
+    <string name="set_dockGlass">Iconos como en inicio</string>
+    <string name="set_dockGlass_info">El mismo cristal detrás de los iconos del dock</string>
     <string name="set_drawerStyle">Estilo del cajón</string>
     <string name="drawerStyle_housing">Cuadrícula con carcasa</string>
     <string name="drawerStyle_glass">Cuadrícula de cristal</string>

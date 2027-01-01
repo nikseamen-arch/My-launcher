@@ -99,6 +99,8 @@
     <string name="set_dockShadow">Background shadow</string>
     <string name="set_dockOverlay">Display as overlay</string>
     <string name="set_dockOverlay_info">Home grid continues behind the dock</string>
+    <string name="set_dockGlass">Icons as on home</string>
+    <string name="set_dockGlass_info">The same glass behind the icons in the dock</string>
     <string name="set_drawerStyle">App drawer style</string>
     <string name="drawerStyle_housing">Housing grid</string>
     <string name="drawerStyle_glass">Glass grid</string>
