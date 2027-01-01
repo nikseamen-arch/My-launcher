@@ -1,7 +1,9 @@
 package dev.vulcanlauncher.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every page edit keeps the items, the page count and the default page in step (PageLayout). */
@@ -161,6 +163,26 @@ class PagesTest {
         val (unpinned, m) = withoutCustomIcons(listOf(pinned))
         assertEquals(0, m)
         assertEquals("", unpinned.single().icon)
+        // An icon picked for the night alone counts and goes too, in a folder as well.
+        val night = Item(0, 4, 0, pkg = "e", cls = "E", nightIcon = "pack:x/n")
+        val (day, k) = withoutCustomIcons(listOf(night, Item(0, 5, 0, folder = true, children = listOf(night))))
+        assertEquals(2, k)
+        assertEquals(listOf("", ""), listOf(day[0].nightIcon, day[1].children[0].nightIcon))
+    }
+
+    @Test
+    fun undoingIconsKeepsTheNameAndTheBadgeSwitch() {
+        val all = org.json.JSONObject("""{"icon":"pack:x/y","night":"pack:x/n","label":"Mine","badge":false}""")
+        assertTrue(hasCustomIcon(all))
+        assertFalse(dropCustomIcon(all))
+        assertFalse(hasCustomIcon(all))
+        assertEquals("Mine", all.getString("label"))
+        assertFalse(all.getBoolean("badge"))
+        val badge = org.json.JSONObject("""{"icon":"pack:x/y","label":"","badge":false}""")
+        assertFalse(dropCustomIcon(badge))
+        assertEquals(1, badge.length())
+        assertTrue(dropCustomIcon(org.json.JSONObject("""{"icon":"pack:x/y","label":""}""")))
+        assertFalse(hasCustomIcon(null))
     }
 
     @Test

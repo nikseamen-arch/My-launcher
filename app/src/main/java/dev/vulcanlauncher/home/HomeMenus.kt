@@ -175,7 +175,7 @@ class HomeMenus(private val a: MainActivity) {
                 if (!locked && item.isBlock && a.touchExploring)
                     tile("resize", a.getString(R.string.resize)) { a.widgetFlow.resizeWidget(item) }
                 // A widget's own settings change what it shows, not where it is, so a locked layout keeps them.
-                val widget = if (item.isWidget) a.awm.getAppWidgetInfo(a.widgetFlow.shownWidget(item)) else null
+                val widget = if (item.isWidget) a.widgetInfo(a.widgetFlow.shownWidget(item)) else null
                 val reconfigurable =
                     widget?.configure != null &&
                         (android.os.Build.VERSION.SDK_INT < 28 ||

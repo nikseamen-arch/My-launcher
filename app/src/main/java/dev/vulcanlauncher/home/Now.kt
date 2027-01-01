@@ -145,10 +145,11 @@ const val NOW_CARD_MIN = 48
 const val NOW_CARD_MAX = 960
 
 /** The steps of a widget card [dp] tall: the nearest, clamped to [minDp]..[maxDp]. */
-fun nowCardSteps(dp: Float, minDp: Int, maxDp: Int = NOW_CARD_MAX) =
-    (dp / NOW_CARD_STEP)
-        .roundToInt()
-        .coerceIn((minDp + NOW_CARD_STEP - 1) / NOW_CARD_STEP, maxOf(minDp, maxDp) / NOW_CARD_STEP)
+fun nowCardSteps(dp: Float, minDp: Int, maxDp: Int = NOW_CARD_MAX): Int {
+    // Rounded up, a minimum past the maximum is the larger of the two: an empty range would throw.
+    val least = (minDp + NOW_CARD_STEP - 1) / NOW_CARD_STEP
+    return (dp / NOW_CARD_STEP).roundToInt().coerceIn(least, maxOf(least, maxDp / NOW_CARD_STEP))
+}
 
 /**
  * Adds a card of apps picked from a list, of a widget (through the widget picker, see placeWidget), or the search bar
@@ -843,7 +844,7 @@ private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPan
                 menus[this] = listOf(remove)
             }
         if (c.isWidget) {
-            val info = awm.getAppWidgetInfo(c.widgetId) ?: return null
+            val info = widgetInfo(c.widgetId) ?: return null
             val frame = widgetFlow.widgetView(c) ?: return null
             val targetRows = if (Build.VERSION.SDK_INT >= 31) info.targetCellHeight else 0
             frame.layoutParams =

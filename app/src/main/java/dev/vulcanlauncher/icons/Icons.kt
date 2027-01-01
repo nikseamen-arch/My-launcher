@@ -1489,6 +1489,7 @@ class AppCache(context: Context, private val looks: String) {
         packIconTarget(custom)?.let { pkg ->
             return "|pack:$pkg@${packageVersion(pm, pkg).orEmpty()}"
         }
+        if (imageIcon(custom) != null) return "|upright" // drawn anew once: photos were kept as the sensor saw them
         return ""
     }
 
@@ -1698,6 +1699,19 @@ class AppCache(context: Context, private val looks: String) {
 
 /** The largest power-of-two subsample that keeps a [side]-px image at least [target] px. */
 fun sampleSize(side: Int, target: Int): Int = Integer.highestOneBit((side / target.coerceAtLeast(1)).coerceAtLeast(1))
+
+/** How to turn a photo with EXIF orientation [note] (1 to 8): degrees clockwise, then whether to mirror it. */
+fun photoTurn(note: Int): Pair<Int, Boolean> =
+    when (note) {
+        2 -> 0 to true
+        3 -> 180 to false
+        4 -> 180 to true
+        5 -> 90 to true
+        6 -> 90 to false
+        7 -> 270 to true
+        8 -> 270 to false
+        else -> 0 to false
+    }
 
 /**
  * A picked image icon as its URI and whether it is drawn in the icon shape: "uri:<uri>" is shaped, "uriraw:<uri>" is
@@ -2147,11 +2161,28 @@ class Icons(private val context: Context, private val looks: Looks, glass: Boole
         context.contentResolver.openInputStream(uri)!!.use {
             // Null for a file that isn't a readable image: the default icon shows, not an empty one.
             android.graphics.BitmapFactory.decodeStream(it, null, opts)?.let { b ->
-                BitmapDrawable(context.resources, b)
+                BitmapDrawable(context.resources, upright(b, uri))
             }
         }
     }
         .getOrNull()
+
+    /** [b] turned the way the photo at [uri] was taken: a camera saves what the sensor saw, with a note how to turn. */
+    private fun upright(b: Bitmap, uri: Uri): Bitmap {
+        val note =
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use {
+                    android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+                }
+            }
+                .getOrNull() ?: 1
+        val (degrees, mirrored) = photoTurn(note)
+        if (degrees == 0 && !mirrored) return b
+        val m = android.graphics.Matrix()
+        m.setRotate(degrees.toFloat())
+        if (mirrored) m.postScale(-1f, 1f)
+        return runCatching { Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true) }.getOrDefault(b)
+    }
 
     /** ADW-style theming for apps the pack doesn't list: back plate, masked and scaled icon, overlay. */
     private fun autogen(icon: Drawable, pkg: String, p: IconPack): Drawable? {

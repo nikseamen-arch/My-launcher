@@ -98,15 +98,29 @@ fun PageLayout.checked(): PageLayout {
     return PageLayout(items.mapNotNull(::wellFormed), n, defaultPage.coerceIn(0, n - 1))
 }
 
-/** [items] with every icon picked in Edit back to its default, folders' apps too, and how many there were. */
+/** [items] with every icon picked in Edit (night ones and folders' apps too) back to its default, and how many. */
 fun withoutCustomIcons(items: List<Item>): Pair<List<Item>, Int> {
     var n = 0
     fun reset(i: Item): Item {
-        if (i.icon.isNotEmpty() && !(i.isApp && i.icon == "app:${i.pkg}/${i.cls}")) n++
+        fun picked(icon: String) = icon.isNotEmpty() && !(i.isApp && icon == "app:${i.pkg}/${i.cls}")
+        if (picked(i.icon) || picked(i.nightIcon)) n++
         val kids = i.children.map(::reset)
-        return if (i.icon.isEmpty() && kids == i.children) i else i.copy(icon = "", children = kids)
+        return if (i.icon.isEmpty() && i.nightIcon.isEmpty() && kids == i.children) i
+        else i.copy(icon = "", nightIcon = "", children = kids)
     }
     return items.map(::reset) to n
+}
+
+/** Whether an app's Edit entry [c] holds an icon picked by hand, for the day or the night. */
+fun hasCustomIcon(c: org.json.JSONObject?): Boolean =
+    c != null && listOf("icon", "night").any { c.optString(it).isNotEmpty() }
+
+/** Takes the picked icons out of Edit entry [c]; its name and its badge switch stay. True when nothing is left. */
+fun dropCustomIcon(c: org.json.JSONObject): Boolean {
+    c.remove("icon")
+    c.remove("night")
+    if (c.optString("label").isEmpty()) c.remove("label")
+    return c.length() == 0
 }
 
 /**

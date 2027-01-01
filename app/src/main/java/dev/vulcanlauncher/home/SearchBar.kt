@@ -160,7 +160,7 @@ private class BarMark(ink: Int, private val w: Int, private val h: Int) : androi
  */
 internal fun MainActivity.searchBarMenu() {
     val searchId = widgetFlow.searchBarWidgetId
-    val info = if (searchId > 0) awm.getAppWidgetInfo(searchId) else null
+    val info = widgetInfo(searchId)
     val hasWidget = info != null
     val reconfigurable =
         info?.configure != null &&

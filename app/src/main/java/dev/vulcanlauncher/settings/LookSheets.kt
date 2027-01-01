@@ -49,6 +49,8 @@ import dev.vulcanlauncher.model.nightMode
 import dev.vulcanlauncher.model.scheduleMinutes
 import dev.vulcanlauncher.model.scheduleName
 import dev.vulcanlauncher.model.scheduleTime
+import dev.vulcanlauncher.model.dropCustomIcon
+import dev.vulcanlauncher.model.hasCustomIcon
 import dev.vulcanlauncher.model.withoutCustomIcons
 import dev.vulcanlauncher.offered
 import dev.vulcanlauncher.panel
@@ -1194,7 +1196,7 @@ private fun SettingsActivity.customIconCount(): Int =
     withoutCustomIcons(home.items).second +
         synchronized(home.repo.customs) {
             home.repo.customs.keys().asSequence().count {
-                home.repo.customs.optJSONObject(it)?.optString("icon").orEmpty().isNotEmpty()
+                hasCustomIcon(home.repo.customs.optJSONObject(it))
             }
         }
 
@@ -1206,12 +1208,10 @@ private fun SettingsActivity.resetCustomIcons() {
         synchronized(h.repo.customs) {
             val keys =
                 h.repo.customs.keys().asSequence().toList().filter {
-                    h.repo.customs.optJSONObject(it)?.optString("icon").orEmpty().isNotEmpty()
+                    hasCustomIcon(h.repo.customs.optJSONObject(it))
                 }
             keys.forEach { k ->
-                val c = h.repo.customs.getJSONObject(k)
-                c.remove("icon")
-                if (c.optString("label").isEmpty()) h.repo.customs.remove(k)
+                if (dropCustomIcon(h.repo.customs.getJSONObject(k))) h.repo.customs.remove(k)
             }
             store.putObj("custom", h.repo.customs)
             keys.map { it.substringBefore('/') }.distinct()

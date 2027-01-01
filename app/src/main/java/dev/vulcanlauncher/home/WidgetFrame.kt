@@ -18,6 +18,21 @@ import kotlin.math.abs
 /** Clamps a [WidgetStack] horizontal swipe [raw] offset to one card [width] in either direction. */
 fun stackOffset(raw: Float, width: Int): Float = if (width > 0) raw.coerceIn(-width.toFloat(), width.toFloat()) else raw
 
+/** What a widget's own views may throw at home: shown or logged, never let to take the launcher down. */
+internal fun widgetFault(e: Throwable) = e is RuntimeException || e is StackOverflowError || e is OutOfMemoryError
+
+/**
+ * Whether widget [id] is still ours: its provider [known] to Android, or the ID in the host's own list ([hostIds], else
+ * [ask]; null when it can't be read, which never counts as gone).
+ */
+internal fun ownedWidget(id: Int, hostIds: Set<Int>?, known: () -> Boolean, ask: () -> Set<Int>?): Boolean {
+    if (id <= 0) return false
+    if (hostIds != null) return id in hostIds
+    if (known()) return true
+    val owned = ask() ?: return true
+    return id in owned
+}
+
 /** Wraps a widget so a long-press reaches us even though the widget handles its own touches. */
 open class WidgetFrame(context: Context) : FrameLayout(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -34,7 +49,7 @@ open class WidgetFrame(context: Context) : FrameLayout(context) {
     // In dispatch, not intercept: a touch on a part of the widget no child takes never reaches intercept again after
     // DOWN, so its UP didn't cancel the timer and a plain tap became a failed drag that left the widget hidden (#60).
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (parent is WidgetStack) return super.dispatchTouchEvent(ev)
+        if (parent is WidgetStack) return toWidget(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 fired = false
@@ -65,8 +80,17 @@ open class WidgetFrame(context: Context) : FrameLayout(context) {
         // The event that intercepting takes only cancels the widget and never reaches our touch listener: what must
         // happen
         // when a hold is let go goes through whenTouchEnds instead (the Now page's Remove, #105).
-        return super.dispatchTouchEvent(ev)
+        return toWidget(ev)
     }
+
+    private fun toWidget(ev: MotionEvent): Boolean =
+        try {
+            super.dispatchTouchEvent(ev)
+        } catch (e: Throwable) {
+            if (!widgetFault(e)) throw e
+            android.util.Log.w("Vulcan", "a widget failed on a touch", e)
+            false
+        }
 
     override fun onInterceptTouchEvent(ev: MotionEvent) = fired
 

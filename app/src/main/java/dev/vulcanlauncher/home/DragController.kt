@@ -1007,7 +1007,7 @@ class DragController(private val a: MainActivity) {
         val item = (p as? Item) ?: (p as? FolderChild)?.child ?: return null
         if (item.isWidget) {
             val shown = a.widgetFlow.shownWidget(item).takeIf { it != -1 } ?: item.widgetId
-            return (a.awm.getAppWidgetInfo(shown) ?: a.awm.getAppWidgetInfo(item.widgetId))?.let {
+            return (a.widgetInfo(shown) ?: a.widgetInfo(item.widgetId))?.let {
                 it.provider to it.profile
             }
         }

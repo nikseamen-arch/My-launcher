@@ -71,6 +71,18 @@ fun unwrap(x: Int, to: Int, n: Int, w: Int): Int {
 }
 
 /**
+ * Where a wrapping [Workspace.snapTo] starts and ends, as scroll positions. Already past the seam it goes straight to
+ * the page's own place, so the last frame has no jump to blank; from inside the pages it goes to [slot] (past an end),
+ * so the page being left slides off first.
+ */
+fun wrapSnap(scrollX: Int, slot: Int, current: Int, n: Int, w: Int): Pair<Int, Int> {
+    val end = current * w
+    if (w <= 0 || n <= 1) return scrollX to end
+    val to = if (slot != current && (scrollX < 0 || scrollX > (n - 1) * w)) end else slot * w
+    return unwrap(scrollX, to, n, w) to to
+}
+
+/**
  * Whether [Workspace] is actively scrolling (#279): during a horizontal drag or a snap, or while [scrollX] sits between
  * pages. By `scrollX % width` alone the layers dropped for a frame whenever a drag crossed a page's exact place.
  */
@@ -295,8 +307,9 @@ class Workspace(context: Context) : ViewGroup(context) {
         targetSlot = slot
         anim?.cancel()
         val end = current * width
-        val destination = slot * width
-        if (wraps) scrollTo(unwrap(scrollX, destination, childCount, width), 0)
+        val (from, destination) =
+            if (wraps) wrapSnap(scrollX, slot, current, childCount, width) else scrollX to slot * width
+        if (from != scrollX) scrollTo(from, 0)
         if (!animate || width == 0 || scrollX == destination) {
             targetSlot = current
             scrollTo(end, 0)
@@ -349,8 +362,10 @@ class Workspace(context: Context) : ViewGroup(context) {
         // (each page hardware layer allocates a full-screen ~10 MB Scratch RenderTarget). Only use a hardware layer
         // when a non-trivial transition effect is actively moving pages.
         val useLayer = moving && gap == 0f && effect != "simple"
+        var borrowed = false
         for (i in 0 until childCount) getChildAt(i).apply {
             val shift = wrapShift(i, l, w)
+            if (shift != wrapShift(i, oldl, w)) borrowed = true
             val o = (i * w + shift - l) / w.toFloat()
             applyTransform(if (gap > 0f) IDENTITY_TRANSFORM else pageTransform(effect, o))
             if (gap > 0f) translationX = gap * o.coerceIn(-1f, 1f)
@@ -361,6 +376,9 @@ class Workspace(context: Context) : ViewGroup(context) {
             val type = if (active) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
             if (layerType != type) setLayerType(type, null)
         }
+        // scrollTo redraws this view on the next frame, a page's translation on this one: a jump over the seam moves
+        // both, and drawn a frame apart they showed nothing.
+        if (borrowed || (wraps && abs(l - oldl) >= w)) invalidate()
         onScroll(l / width.toFloat())
     }
 

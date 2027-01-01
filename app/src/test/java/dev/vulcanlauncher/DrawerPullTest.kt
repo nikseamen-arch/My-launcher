@@ -143,6 +143,23 @@ class PagingTest {
     }
 
     @Test
+    fun aWrapPastTheSeamEndsOnThePagesOwnPlace() {
+        // On from page 4 of 5, past the seam: straight to page 0, with no jump on the last frame.
+        assertEquals(-700 to 0, dev.vulcanlauncher.home.wrapSnap(4300, 5, 0, 5, 1000))
+        // Back from page 0, past the seam: straight to page 4.
+        assertEquals(4700 to 4000, dev.vulcanlauncher.home.wrapSnap(-300, -1, 4, 5, 1000))
+        // Two pages, each way.
+        assertEquals(-700 to 0, dev.vulcanlauncher.home.wrapSnap(1300, 2, 0, 2, 1000))
+        assertEquals(1700 to 1000, dev.vulcanlauncher.home.wrapSnap(-300, -1, 1, 2, 1000))
+        // Still inside the pages: the one being left slides off first.
+        assertEquals(50 to -1000, dev.vulcanlauncher.home.wrapSnap(50, -1, 4, 5, 1000))
+        // No wrap, one page, or no width yet.
+        assertEquals(1300 to 2000, dev.vulcanlauncher.home.wrapSnap(1300, 2, 2, 5, 1000))
+        assertEquals(0 to 0, dev.vulcanlauncher.home.wrapSnap(0, 1, 0, 1, 1000))
+        assertEquals(0 to 0, dev.vulcanlauncher.home.wrapSnap(0, 2, 2, 5, 0))
+    }
+
+    @Test
     fun snapTakesLongerWhenSlower() {
         assertEquals(750L, snapDuration(500, 1000, 100f, 250f, 1500f)) // slow release: fixed 750 ms
         assertTrue(

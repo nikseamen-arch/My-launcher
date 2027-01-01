@@ -4,6 +4,18 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.39 (82)
+
+Not released; not checked on a device yet. Fixes from Vulcan 0.38.1 (`fd1487e0`), adapted by hand.
+
+- A widget stays while Android's widget host still owns it, even if its app can't be read for a moment; it is drawn again once its app is back.
+- A new widget is added to the layout as stored now, so nothing saved meanwhile is undone.
+- A widget that fails on a touch, or runs out of memory or stack, no longer takes the launcher down; the same for the widget list and the shortcut picker.
+- After an action shortcut or the settings button on App info, unfolding the phone no longer restarts home.
+- Resetting custom icons keeps apps' badge switch, and resets night icons too.
+- A photo picked as an icon is turned the way it was taken. Such icons are drawn anew once.
+- Infinite scroll has no blank frame as the last page wraps to the first.
+
 ## 0.37.3.38 (81)
 
 The owner approved release; not checked on a device yet.

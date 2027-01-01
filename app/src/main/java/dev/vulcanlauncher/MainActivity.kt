@@ -89,6 +89,7 @@ import dev.vulcanlauncher.home.markWelcome
 import dev.vulcanlauncher.home.nowCards
 import dev.vulcanlauncher.home.open
 import dev.vulcanlauncher.home.openFolder
+import dev.vulcanlauncher.home.ownedWidget
 import dev.vulcanlauncher.home.playWeather
 import dev.vulcanlauncher.home.prefetchWifi
 import dev.vulcanlauncher.home.pullNow
@@ -513,25 +514,23 @@ class MainActivity : VulcanActivity() {
     }
 
     /**
-     * Whether widget [id] should stay in saved state. When any profile is paused or locked, Android hides its providers
-     * (`getAppWidgetInfo` returns null while the host still owns [id]); preserve those IDs until every profile is
-     * active so Work and Private Space widgets aren't wiped at boot or while paused.
+     * Whether widget [id] should stay in saved state: while Android's widget host still owns it ([ownedWidget]). Its
+     * provider alone doesn't say: it is unreadable for a moment while the app updates, is missing or its profile is
+     * paused, and a widget dropped then is gone for good.
      */
-    fun widgetAlive(id: Int, hostIds: Set<Int>? = null): Boolean {
-        if (id <= 0) return false
-        if (hostIds != null && id !in hostIds) return false
-        if (awm.getAppWidgetInfo(id) != null) return true
-        // Android drops an uninstalled app's widgets from the host, but keeps a paused profile's.
-        val owned = hostIds ?: runCatching { host.appWidgetIds.toSet() }.getOrNull()
-        if (owned != null && id !in owned) return false
-        val profiles = runCatching { launcherApps.profiles }.getOrDefault(emptyList())
-        return profiles.any { repo.spaces.stateNow(it) != dev.vulcanlauncher.model.SpaceState.ON }
-    }
+    fun widgetAlive(id: Int, hostIds: Set<Int>? = null): Boolean =
+        ownedWidget(id, hostIds, { widgetInfo(id) != null }) {
+            runCatching { host.appWidgetIds.toSet() }.getOrNull()
+        }
+
+    /** Widget [id]'s provider, or null while it has none or Android can't be asked. */
+    fun widgetInfo(id: Int): android.appwidget.AppWidgetProviderInfo? =
+        if (id <= 0) null else runCatching { awm.getAppWidgetInfo(id) }.getOrNull()
 
     /** [pkg] was removed for [user]: also gone while the widget service, told separately, still has its provider. */
     private fun widgetLeft(id: Int, pkg: String, user: UserHandle) =
         !widgetAlive(id) ||
-            awm.getAppWidgetInfo(id).let { it != null && it.provider.packageName == pkg && it.profile == user }
+            widgetInfo(id).let { it != null && it.provider.packageName == pkg && it.profile == user }
 
     private val sweepWidgets = Runnable {
         if (!isDestroyed && store.layoutReadable)
@@ -1758,7 +1757,9 @@ class MainActivity : VulcanActivity() {
         endCircle()
         // Stops the host id for the whole process: only the live copy may (see onDestroy).
         mainHandler.removeCallbacks(listenAgain)
-        if (running?.get() === this) host.stopListening()
+        if (running?.get() === this)
+            runCatching { host.stopListening() }
+                .onFailure { android.util.Log.w("Vulcan", "widget host: can't stop listening", it) }
         drawerOrNull?.let { d ->
             if (d.closeOnStop || d.closing) {
                 d.closeOnStop = false
@@ -2043,7 +2044,11 @@ class MainActivity : VulcanActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
+        // Another way in (an action shortcut, the settings button on App info) brings no HOME category. Kept as the
+        // activity's intent it made the next recreate, as the Fold opens, take this home for a stray copy
+        // ([handOffToHome]), finish it and start again.
+        if (!this.intent.hasCategory(Intent.CATEGORY_HOME) || intent.hasCategory(Intent.CATEGORY_HOME))
+            setIntent(intent)
         if (!viewsReady) return // handed off to home in onCreate; Android 11 still delivers that home intent here
         stashShortcutAction(intent)?.let { code ->
             pendingShortcutAction = null
@@ -2277,7 +2282,7 @@ class MainActivity : VulcanActivity() {
                 if (isDestroyed) return
                 widgetFlow.searchBarWidgetId.let { id ->
                     if (id <= 0) return@let
-                    val info = awm.getAppWidgetInfo(id)
+                    val info = widgetInfo(id)
                     if (
                         !widgetAlive(id) ||
                             (info != null &&
@@ -2345,6 +2350,11 @@ class MainActivity : VulcanActivity() {
                     redraw ||
                         (items + items.flatMap { it.children }).any {
                             it.pkg in allPkgs || customIconTarget(it.icon) in iconPkgs
+                        } ||
+                        // A widget left out while its provider couldn't be read: drawn again now that it can.
+                        items.any { i ->
+                            i.isWidget && i !in views &&
+                                i.widgetIds.any { widgetInfo(it)?.provider?.packageName in allPkgs }
                         }
                 if (homeAffected) cutTouch()
                 if (allPkgs.isNotEmpty()) {
@@ -2974,7 +2984,8 @@ class MainActivity : VulcanActivity() {
 
     /** An app's own "add a shortcut" screen answered: with a pin request, or as before Android 8 (#260). */
     private fun addShortcut(data: Intent) {
-        val req = launcherApps.getPinItemRequest(data)
+        // Another app's extras: they may not parse.
+        val req = runCatching { launcherApps.getPinItemRequest(data) }.getOrNull()
         if (req == null) {
             legacyShortcut(data)?.let {
                 addItem(Item(0, 0, 0, sub, sub, action = it.code, label = it.label, icon = it.icon))

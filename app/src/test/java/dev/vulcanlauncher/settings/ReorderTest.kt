@@ -127,6 +127,9 @@ class ReorderTest {
         assertEquals(113, nowCardSteps(900f, 48))
         // A minimum between steps rounds up, so the card is never shorter than it.
         assertEquals(14, nowCardSteps(60f, 110))
+        // A widget whose least height is past the greatest keeps its own instead of throwing.
+        assertEquals(126, nowCardSteps(500f, 1001))
+        assertEquals(120, nowCardSteps(5000f, 960))
         // Saved heights are at least NOW_CARD_MIN, so never 1, the widget's own height.
         assertTrue(nowCardSteps(0f, NOW_CARD_MIN) > 1)
     }

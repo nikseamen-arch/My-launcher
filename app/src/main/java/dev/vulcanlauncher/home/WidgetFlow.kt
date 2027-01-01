@@ -120,7 +120,7 @@ class WidgetFlow(private val a: MainActivity) {
     private val tints = HashMap<Int, String>()
 
     fun widgetView(item: Item): View? {
-        val info = a.awm.getAppWidgetInfo(item.widgetId) ?: return null
+        val info = a.widgetInfo(item.widgetId) ?: return null
         // Android's own widget padding, scaled by the widget's own Padding or else Widget padding (0–200%, as
         // Lawnchair; #121).
         val pad = if (item.pad >= 0) item.pad else a.looks.int("widgetPadding")
@@ -175,7 +175,7 @@ class WidgetFlow(private val a: MainActivity) {
     fun previewPadding(item: Item, pct: Int) {
         for (id in item.widgetIds) {
             val hv = widgetFrames[id]?.getChildAt(0) as? AppWidgetHostView ?: continue
-            val info = a.awm.getAppWidgetInfo(id) ?: continue
+            val info = a.widgetInfo(id) ?: continue
             style(id, hv, info, pct / 100f, item.tint)
         }
     }
@@ -400,8 +400,8 @@ class WidgetFlow(private val a: MainActivity) {
     /** Replaces the built-in home search bar with [id] (or restores Vulcan's pill for <= 0) and rebuilds home. */
     fun setSearchBarWidget(id: Int) {
         val old = searchBarWidgetId
-        if (old > 0 && old != id) dropWidget(old)
         a.store.edit { data.apply { if (id > 0) putInt(SEARCH_WIDGET_ID, id) else remove(SEARCH_WIDGET_ID) } }
+        if (old > 0 && old != id) dropWidget(old) // once nothing saved names it
         a.rebuild()
     }
 
@@ -412,7 +412,7 @@ class WidgetFlow(private val a: MainActivity) {
     fun searchBarWidgetView(): View? {
         val id = searchBarWidgetId
         if (id <= 0) return null
-        val info = a.awm.getAppWidgetInfo(id) ?: return null
+        val info = a.widgetInfo(id) ?: return null
         return hostFrame(id, info, 0f)?.apply {
             onHold { a.searchBarMenu() }
         }
@@ -474,8 +474,6 @@ class WidgetFlow(private val a: MainActivity) {
         return "${app.pkg} ${app.serial}" in known
     }
 
-    private val widgetPickerWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
-
     /** [pkg] and [user]: only that app's widgets. [target]: where the picked widget lands. */
     fun pickWidget(
         pkg: String? = null,
@@ -492,7 +490,7 @@ class WidgetFlow(private val a: MainActivity) {
         val page = a.pages.getOrElse(a.workspace.current) { a.pages.first() }
         val appSnapshot = a.repo.apps
         val me = android.os.Process.myUserHandle()
-        widgetPickerWorker.execute {
+        pickerWork {
             val order = labelOrder()
             fun ownerOf(key: Pair<String, android.os.UserHandle>) =
                 appSnapshot.values.firstOrNull { it.pkg == key.first && it.info.user == key.second }
@@ -603,7 +601,7 @@ class WidgetFlow(private val a: MainActivity) {
                         tag = key
                         if (key in previewCache) setImageDrawable(previewCache[key])
                         else {
-                            widgetPickerWorker.execute {
+                            pickerWork {
                                 val img = runCatching { info.loadPreviewImage(a, 0) ?: info.loadIcon(a, 0) }.getOrNull()
                                 a.runOnUiThread {
                                     previewCache[key] = img
@@ -1076,14 +1074,22 @@ class WidgetFlow(private val a: MainActivity) {
                 page.rows,
                 a.sub,
             )
-        val room = a.pageLayout.roomFor(w, h, a.looks.cols * a.sub, a.looks.rows * a.sub, s.page)
-        if (room == null) {
+        // Room is looked for in what is stored now: home's copy may be from before a setup screen, and putting it back
+        // would undo what another screen saved meanwhile.
+        var placed: Item? = null
+        a.editLayout { now ->
+            val (roomy, spot) =
+                now.roomFor(w, h, a.looks.cols * a.sub, a.looks.rows * a.sub, s.page.coerceIn(0, now.pages - 1))
+                    ?: return@editLayout now
+            placed = spot
+            roomy.copy(items = roomy.items + Item(spot.page, spot.x, spot.y, w, h, widgetId = id))
+        }
+        val spot = placed
+        if (spot == null) {
             dropWidget(id)
             a.toast(R.string.no_room)
             return
         }
-        val (roomy, spot) = room
-        a.editLayout { roomy.copy(items = roomy.items + Item(spot.page, spot.x, spot.y, w, h, widgetId = id)) }
         if (spot.page != a.workspace.current) a.workspace.snapTo(spot.page)
     }
 
@@ -1098,7 +1104,7 @@ class WidgetFlow(private val a: MainActivity) {
         val cell = v.parent as? CellLayout ?: return
         // The clock and imported widget slots resize directly; a gone widget with no live sibling has nothing to
         // resize.
-        if (!item.isClock && !item.isWidgetSlot && item.widgetIds.none { a.awm.getAppWidgetInfo(it) != null }) return
+        if (!item.isClock && !item.isWidgetSlot && item.widgetIds.none { a.widgetInfo(it) != null }) return
         // As Nova, every widget resizes both ways and down to a single cell, whatever its resizeMode and minResize
         // say (#74, #115): the grid's half cells are finer than a widget declares, and the user sees what still fits.
         val minW = if (item.isClock) minOf(2 * a.sub, item.w) else 1
@@ -1225,6 +1231,17 @@ fun <G, W> filterWidgets(
     }
 }
 
+private val PICKER_WORKER =
+    java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "vulcan-widget-picker").apply { isDaemon = true }
+    }
+
+/** Runs [work] off the UI thread: another app's label or picture that can't be read must not take home down. */
+private fun pickerWork(work: () -> Unit) =
+    PICKER_WORKER.execute {
+        runCatching(work).onFailure { android.util.Log.w("Vulcan", "widget picker", it) }
+    }
+
 private val WIDGET_INFLATOR =
     java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "vulcan-widget-inflate").apply { isDaemon = true }
@@ -1284,10 +1301,12 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
     private val hidden = ArrayList<Pair<View, Int>>()
     internal var asyncExecutor: java.util.concurrent.Executor? = null
 
-    private fun failed(e: RuntimeException) {
+    /** [e] came from the widget's own views ([widgetFault]; else it is thrown on): shows an error view instead. */
+    private fun failed(e: Throwable) {
+        if (!widgetFault(e)) throw e
         if (fallback != null) return
         android.util.Log.w("Vulcan", "Cannot display widget $appWidgetId", e)
-        val error = getErrorView()
+        val error = runCatching { getErrorView() }.getOrNull() ?: return
         fallback = error
         // Never change the child list during traversal. A newer provider update may win this race.
         post {
@@ -1320,7 +1339,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
         if (exec != null && Build.VERSION.SDK_INT >= 28) setExecutor(null)
         try {
             super.updateAppWidget(views)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             failed(e)
         } finally {
             if (exec != null && Build.VERSION.SDK_INT >= 28) setExecutor(exec)
@@ -1331,7 +1350,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         try {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             failed(e)
             setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
         }
@@ -1340,7 +1359,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         try {
             super.onLayout(changed, left, top, right, bottom)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             failed(e)
         }
     }
@@ -1349,7 +1368,7 @@ class WidgetHostView(context: Context) : AppWidgetHostView(context) {
         val save = canvas.saveCount
         try {
             super.dispatchDraw(canvas)
-        } catch (e: RuntimeException) {
+        } catch (e: Throwable) {
             canvas.restoreToCount(save)
             failed(e)
         }
