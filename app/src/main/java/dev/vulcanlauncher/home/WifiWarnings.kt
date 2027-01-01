@@ -1,7 +1,10 @@
 package dev.vulcanlauncher.home
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -110,14 +113,33 @@ class WifiWarnings(private val a: MainActivity) {
             Bundle().apply {
                 putString("id", id)
                 putBoolean("yes", yes)
+                // "Choose" opens WiFi Traffic's own window: a provider can't, the home screen in front can.
+                putBoolean("window", true)
             }
         wifiIo.execute {
             val done =
                 runCatching { a.contentResolver.call(Uri.parse("content://$p.launcher"), "eventAction", null, extras) }
                     .getOrNull()
             // It says itself why it couldn't; nothing back means that it never got the answer.
-            if (done == null) a.runOnUiThread { if (!a.isDestroyed) a.toast(R.string.wifi_answer_failed) }
+            a.runOnUiThread {
+                if (a.isDestroyed) return@runOnUiThread
+                if (done == null) return@runOnUiThread a.toast(R.string.wifi_answer_failed)
+                @Suppress("DEPRECATION") val window = done.getParcelable<PendingIntent>("open")
+                if (window != null) open(window)
+            }
         }
+    }
+
+    private fun open(window: PendingIntent) {
+        // From Android 14 the sender has to say that its own visibility may start the window.
+        val options =
+            if (Build.VERSION.SDK_INT >= 34)
+                ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                    .toBundle()
+            else null
+        runCatching { window.send(a, 0, null, null, null, null, options) }
+            .onFailure { a.toast(R.string.wifi_answer_failed) }
     }
 
     private fun card(p: String, event: Warning): View {

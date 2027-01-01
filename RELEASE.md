@@ -1,9 +1,8 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.43
+### Что нового в 0.37.3.44
 
-- Док: стеклянные значки теперь могут быть и в доке. Настройки → Док → «Значки как на столе», по умолчанию выключено. Строка видна, когда у значков включена стеклянная подложка.
-- Страница с карточками: «Часто используемые» выключается отдельно от ваших карточек с программами. Шестерёнка на странице → «Настройка страницы».
+- Карточка WiFi Traffic: «Выбрать» сразу открывает окно с сетями. Нужна WiFi Traffic 1.35.5.
 
 ### Установка
 
@@ -13,4 +12,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.43: glass icons can be used in the dock too (Settings, Dock, Icons as on home), and the Frequent apps card on the side page has its own switch. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.44: Choose on the WiFi Traffic card opens the network window at once (needs WiFi Traffic 1.35.5). Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

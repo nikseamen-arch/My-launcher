@@ -4,6 +4,10 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.44 (87)
+
+- WiFi Traffic card: Choose opens the network window at once, instead of only sending a notification. Needs WiFi Traffic 1.35.5.
+
 ## 0.37.3.43 (86)
 
 First release with the changes of 0.37.3.42 below.
