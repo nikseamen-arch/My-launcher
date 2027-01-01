@@ -75,4 +75,18 @@ class ToolsPageTest {
         assertFalse(toolsEventOverlaps(20, 21, 10, 20))
         assertFalse(toolsEventOverlaps(20, 20, 10, 20))
     }
+
+    @Test
+    fun frequentAppsHaveTheirOwnSwitch() {
+        val onlyFrequent = toolsConfig("medium", toolsHiddenValue(listOf("frequent")))
+        assertFalse(onlyFrequent.shows("frequent"))
+        assertTrue(onlyFrequent.shows("apps"))
+        val onlyApps = toolsConfig("medium", toolsHiddenValue(listOf("apps")))
+        assertTrue(onlyApps.shows("frequent"))
+        assertFalse(onlyApps.shows("apps"))
+        // Saved before the switch was split: "apps" hid both, and still does.
+        assertFalse(toolsConfig("medium", "apps").shows("frequent"))
+        assertTrue(toolsConfig("medium", "media").shows("frequent"))
+        assertTrue(toolsConfig(null, null).shows("frequent"))
+    }
 }

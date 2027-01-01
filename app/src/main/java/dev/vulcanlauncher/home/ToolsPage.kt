@@ -64,7 +64,9 @@ private val toolsWorker = Executors.newSingleThreadExecutor()
 
 internal const val TOOLS_SIZE = "toolsCalendarSize"
 internal const val TOOLS_HIDDEN = "toolsHiddenCards"
-internal val TOOLS_SECTIONS = listOf("calendar", "events", "search", "media", "apps", "contacts", "widgets")
+internal val TOOLS_SECTIONS = listOf("calendar", "events", "search", "media", "frequent", "apps", "contacts", "widgets")
+/** In [TOOLS_HIDDEN] once the frequent apps have a switch of their own; before, "apps" hid them too. */
+private const val TOOLS_SPLIT = "split"
 internal data class ToolsConfig(val size: String, val hidden: Set<String>) {
     fun shows(key: String) = key !in hidden
 
@@ -77,11 +79,17 @@ internal data class ToolsConfig(val size: String, val hidden: Set<String>) {
         },
     )
 }
-internal fun toolsConfig(size: String?, hidden: String?): ToolsConfig =
-    ToolsConfig(
+internal fun toolsConfig(size: String?, hidden: String?): ToolsConfig {
+    val stored = hidden?.split(',')
+    val off = stored?.filter { it in TOOLS_SECTIONS }?.toSet() ?: setOf("contacts")
+    return ToolsConfig(
         size?.takeIf { it in listOf("mini", "medium", "maxi") } ?: "medium",
-        hidden?.split(',')?.filter { it in TOOLS_SECTIONS }?.toSet() ?: setOf("contacts"),
+        if (stored != null && TOOLS_SPLIT !in stored && "apps" in off) off + "frequent" else off,
     )
+}
+
+/** What [TOOLS_HIDDEN] keeps for these [hidden] sections. */
+internal fun toolsHiddenValue(hidden: List<String>) = (hidden + TOOLS_SPLIT).joinToString(",")
 
 internal fun MainActivity.toolsConfig(): ToolsConfig {
     val hidden = store.data.getString(TOOLS_HIDDEN, null) ?: listOf(
@@ -120,7 +128,7 @@ private fun MainActivity.showToolsSettings(config: ToolsConfig) {
     }
     body.addView(group)
     val labels = listOf(R.string.badge_sample_calendar, R.string.set_nowCalendar, R.string.sec_search_bar,
-        R.string.now_media, R.string.now_card_apps, R.string.now_favourites, R.string.widgets)
+        R.string.now_media, R.string.now_frequent, R.string.now_card_apps, R.string.now_favourites, R.string.widgets)
     val toggles = TOOLS_SECTIONS.zip(labels).map { (key, title) ->
         key to Switch(this).apply {
             text = getString(title)
@@ -138,7 +146,7 @@ private fun MainActivity.showToolsSettings(config: ToolsConfig) {
             val hidden = toggles.filterNot { it.second.isChecked }.map { it.first }
             store.edit {
                 data.putString(TOOLS_SIZE, size)
-                data.putString(TOOLS_HIDDEN, hidden.joinToString(","))
+                data.putString(TOOLS_HIDDEN, toolsHiddenValue(hidden))
             }
             reopenNow()
         }

@@ -749,7 +749,7 @@ private fun MainActivity.buildNow(toolsDay: java.time.LocalDate? = null): NowPan
     }
 
     fun apps(): View? {
-        if (!(tools?.shows("apps") ?: looks.on("nowApps"))) return null
+        if (!(tools?.shows("frequent") ?: looks.on("nowApps"))) return null
         val counts = launches()
         val hidden = repo.spaces.hidden
         fun shows(key: String) = repo.apps[key]?.let { repo.spaces.shows(it, Surface.SUGGEST, hidden) } == true
