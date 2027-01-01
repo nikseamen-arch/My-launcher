@@ -342,8 +342,8 @@ android {
         applicationId = "com.premiumnews.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 82
-        versionName = "0.37.3.39"
+        versionCode = 83
+        versionName = "0.37.3.40"
         // On-device gesture check (app/src/androidTest); a plain Instrumentation, no test libraries.
         testInstrumentationRunner = "dev.vulcanlauncher.DeviceCheck"
     }

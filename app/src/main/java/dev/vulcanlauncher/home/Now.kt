@@ -1098,6 +1098,7 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
     }
     var downY = 0f
     var start = 0
+    var before = 0
     var steps = -1
     card.addView(
         FrameLayout(this).apply {
@@ -1113,6 +1114,7 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
                     MotionEvent.ACTION_DOWN -> {
                         downY = ev.rawY
                         start = frame.height
+                        before = frame.layoutParams.height
                         v.parent.requestDisallowInterceptTouchEvent(true)
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -1121,10 +1123,15 @@ private fun MainActivity.resizeNowCard(c: Item, info: android.appwidget.AppWidge
                         frame.requestLayout()
                     }
                     // Removed once the touch is through: removing a view while it's handling the touch crashes.
-                    MotionEvent.ACTION_UP,
-                    MotionEvent.ACTION_CANCEL -> {
+                    MotionEvent.ACTION_UP -> {
                         card.post { card.removeView(v) }
                         if (steps > 0) save(steps)
+                    }
+                    // Taken away mid-drag (the phone unfolded, a system gesture): as it was, and nothing saved.
+                    MotionEvent.ACTION_CANCEL -> {
+                        card.post { card.removeView(v) }
+                        frame.layoutParams.height = before
+                        frame.requestLayout()
                     }
                 }
                 true

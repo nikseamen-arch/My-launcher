@@ -2352,10 +2352,9 @@ class MainActivity : VulcanActivity() {
                             it.pkg in allPkgs || customIconTarget(it.icon) in iconPkgs
                         } ||
                         // A widget left out while its provider couldn't be read: drawn again now that it can.
-                        items.any { i ->
-                            i.isWidget && i !in views &&
-                                i.widgetIds.any { widgetInfo(it)?.provider?.packageName in allPkgs }
-                        }
+                        items.any { i -> i.widgetIds.any { widgetFlow.cameBack(it, allPkgs) } }
+                // The search bar is made with home itself: build it again with the widget in place of the pill.
+                if (widgetFlow.cameBack(widgetFlow.searchBarWidgetId, allPkgs)) stale = true
                 if (homeAffected) cutTouch()
                 if (allPkgs.isNotEmpty()) {
                     // Suspend/unsuspend only flips FLAG_SUSPENDED; passing iconPkgs (empty for state-only batches)

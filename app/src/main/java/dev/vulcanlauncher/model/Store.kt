@@ -702,6 +702,15 @@ class Store(private val context: Context) {
         return decodeLayout(selected["items"], selected["version"], selected["sub"]).value?.items.orEmpty()
     }
 
+    /**
+     * The store of a foldable's other screen, to edit its layout without switching this one; null when that screen has
+     * no layout of its own, or none this build can read.
+     */
+    fun other(): Store? {
+        if (!prefs.contains(if (inner) "items" else "innerItems")) return null
+        return Store(context).also { it.useInner(!inner) }.takeIf { it.layoutReadable }
+    }
+
     /** Widget IDs the layout not in use holds, which nothing may free; null when it can't be read. */
     fun otherWidgetIds(): Set<Int>? {
         val all = prefs.all.let { if (inner) it else innerOf(it) }

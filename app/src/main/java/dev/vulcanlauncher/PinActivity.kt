@@ -110,13 +110,13 @@ class PinActivity : Activity() {
             finish()
             return
         }
-        val looks = Looks(this)
+        val (looks, store) = pinTarget(this)
         val sub = looks.sub
         val cols = looks.cols * sub
         val rows = looks.rows * sub
         val cell = resources.displayMetrics.widthPixels / cols.toFloat().coerceAtLeast(1f)
         val (w, h) = widgetSpan(info.targetCells(), info.minWidth, info.minHeight, cell, cell, cols, rows, sub)
-        if (Store(this).load(sub).roomFor(w, h, cols, rows) == null) {
+        if (store.load(sub).roomFor(w, h, cols, rows) == null) {
             Toast.makeText(this, R.string.no_room, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -186,6 +186,13 @@ class PinActivity : Activity() {
 private fun pinHost(activity: Activity): AppWidgetHost =
     MainActivity.running?.get()?.takeIf { !it.isDestroyed }?.host ?: AppWidgetHost(activity, MainActivity.HOST_ID)
 
+/** The settings and layout of the screen something is pinned on: an unfolded foldable may have its own. */
+private fun pinTarget(activity: Activity): Pair<Looks, Store> {
+    val looks = Looks(activity)
+    looks.inner = dev.vulcanlauncher.model.innerScreen(activity, looks)
+    return looks to Store(activity).also { it.useInner(looks.inner) }
+}
+
 /** Merges app-supplied [extras] from `requestPinAppWidget` with initial size and category options for widget bind. */
 fun pinBindOptions(extras: Bundle?, wDp: Int, hDp: Int): Bundle =
     (extras?.let { Bundle(it) } ?: Bundle()).apply {
@@ -216,10 +223,7 @@ fun addPinned(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: In
 }
 
 private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: Int): Boolean {
-    val store = Store(activity)
-    val looks = Looks(activity)
-    looks.inner = dev.vulcanlauncher.model.innerScreen(activity, looks)
-    store.useInner(looks.inner)
+    val (looks, store) = pinTarget(activity)
     val sub = looks.sub
     val layout = store.load(sub)
     val serial = { h: android.os.UserHandle ->
@@ -277,7 +281,11 @@ private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: 
             if (!accepted) return false
             Item(spot.page, spot.x, spot.y, w, h, widgetId = widgetId)
         }
-    store.editLayout(sub) { it.copy(items = it.items + added, pages = maxOf(it.pages, roomy.pages)) }
+    store.editLayout(sub) { now ->
+        // Room again in what is stored now: something may have been saved while the other app was told.
+        val (next, at) = now.roomFor(w, h, looks.cols * sub, looks.rows * sub) ?: (now.copy(pages = roomy.pages) to spot)
+        next.copy(items = next.items + added.copy(page = at.page, x = at.x, y = at.y))
+    }
     Toast.makeText(activity, R.string.added_to_home, Toast.LENGTH_SHORT).show()
     return true
 }

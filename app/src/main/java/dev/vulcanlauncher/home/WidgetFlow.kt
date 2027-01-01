@@ -65,7 +65,8 @@ const val SEARCH_WIDGET_ID = "searchWidgetId"
 
 /**
  * A widget being added: its [id], provider, where it lands (from home page [page] on), and the imported spot it fills
- * ([slot], during a restore).
+ * ([slot], during a restore). [inner]: picked on a foldable's unfolded screen with a layout of its own; [span]: its size
+ * there in sub-cells, null while home has no cell size. Both hold even if the phone is folded before it is placed.
  */
 class WidgetSetup(
     val id: Int,
@@ -73,6 +74,8 @@ class WidgetSetup(
     val target: WidgetTarget,
     val slot: Item?,
     val page: Int,
+    val inner: Boolean,
+    val span: Pair<Int, Int>?,
 )
 
 /**
@@ -93,12 +96,26 @@ class WidgetFlow(private val a: MainActivity) {
     /** Widget IDs waiting on an active Undo snackbar, so startup sweep doesn't free them prematurely. */
     val undoWidgetIds = HashSet<Int>()
 
+    /** Widgets left out when last drawn, as their provider or view couldn't be had ([cameBack]). */
+    private val missing = HashSet<Int>()
+
+    /** Whether widget [id] was left out when last drawn and its app, one of [pkgs], can be read again. */
+    fun cameBack(id: Int, pkgs: Collection<String>) =
+        id in missing && a.widgetInfo(id)?.provider?.packageName in pkgs
+
+    /** Notes whether widget [id] could be drawn as [view]. */
+    private fun <V : View> drawn(id: Int, view: V?): V? {
+        if (view == null) missing += id else missing -= id
+        return view
+    }
+
     /** Forgets the kept views of every widget not in [ids]. */
     fun keepViews(ids: Set<Int>) {
         val held = ids + undoWidgetIds
         widgetFrames.keys.retainAll(held)
         tints.keys.retainAll(held)
         stackShown.keys.retainAll(held)
+        missing.retainAll(held)
     }
 
     /** Evicts any kept view/state for [id] and frees the widget ID from Android's host. */
@@ -107,6 +124,7 @@ class WidgetFlow(private val a: MainActivity) {
         widgetFrames.remove(id)
         tints.remove(id)
         stackShown.remove(id)
+        missing.remove(id)
         runCatching { a.host.deleteAppWidgetId(id) }
     }
 
@@ -120,11 +138,11 @@ class WidgetFlow(private val a: MainActivity) {
     private val tints = HashMap<Int, String>()
 
     fun widgetView(item: Item): View? {
-        val info = a.widgetInfo(item.widgetId) ?: return null
+        val info = a.widgetInfo(item.widgetId) ?: return drawn(item.widgetId, null)
         // Android's own widget padding, scaled by the widget's own Padding or else Widget padding (0–200%, as
         // Lawnchair; #121).
         val pad = if (item.pad >= 0) item.pad else a.looks.int("widgetPadding")
-        return hostFrame(item.widgetId, info, pad / 100f, item.tint)
+        return drawn(item.widgetId, hostFrame(item.widgetId, info, pad / 100f, item.tint))
     }
 
     /**
@@ -412,8 +430,8 @@ class WidgetFlow(private val a: MainActivity) {
     fun searchBarWidgetView(): View? {
         val id = searchBarWidgetId
         if (id <= 0) return null
-        val info = a.widgetInfo(id) ?: return null
-        return hostFrame(id, info, 0f)?.apply {
+        val info = a.widgetInfo(id) ?: return drawn(id, null)
+        return drawn(id, hostFrame(id, info, 0f))?.apply {
             onHold { a.searchBarMenu() }
         }
     }
@@ -911,7 +929,7 @@ class WidgetFlow(private val a: MainActivity) {
             runCatching { a.host.allocateAppWidgetId() }
                 .onFailure { android.util.Log.w("Vulcan", "can't allocate widget ID", it) }
                 .getOrNull() ?: return
-        val s = WidgetSetup(id, info, target, slot, a.workspace.current)
+        val s = WidgetSetup(id, info, target, slot, a.workspace.current, a.store.inner, spanHere(info))
         val opts = initialBindOptions(info, target, slot)
         val bound = runCatching {
             a.awm.bindAppWidgetIdIfAllowed(s.id, info.profile, info.provider, opts)
@@ -990,6 +1008,8 @@ class WidgetFlow(private val a: MainActivity) {
             .put("target", s.target.key)
             .put("slot", s.slot?.let { itemsToJson(listOf(it)) } ?: "")
             .put("page", s.page)
+            .put("inner", s.inner)
+            .apply { s.span?.let { (w, h) -> put("w", w).put("h", h) } }
             .toString()
 
     /** A hand-off's payload as the widget it was for; null when its provider or profile has gone meanwhile. */
@@ -1006,9 +1026,59 @@ class WidgetFlow(private val a: MainActivity) {
             WidgetTarget.of(o.getString("target")),
             o.getString("slot").takeIf { it.isNotEmpty() }?.let { itemsFromJson(it).firstOrNull() },
             o.optInt("page", a.workspace.current),
+            o.optBoolean("inner", a.store.inner),
+            (o.optInt("w") to o.optInt("h")).takeIf { (w, h) -> w > 0 && h > 0 },
         )
     }
         .getOrNull()
+
+    /** [info]'s size on home as it is now, in sub-cells; null before home's first layout. */
+    private fun spanHere(info: AppWidgetProviderInfo): Pair<Int, Int>? {
+        val page = a.pages.getOrElse(a.workspace.current) { a.pages.first() }
+        if (page.width == 0) return null
+        return widgetSpan(
+            info.targetCells(),
+            info.minWidth,
+            info.minHeight,
+            page.cellW.toFloat(),
+            page.cellH.toFloat(),
+            page.cols,
+            page.rows,
+            a.sub,
+        )
+    }
+
+    /** Puts widget [id] in [slot]'s spot in [list]; false when that spot is gone. */
+    private fun fillSpot(list: MutableList<Item>, slot: Item, id: Int): Boolean {
+        val i = list.indexOfFirst {
+            it.page == slot.page && it.x == slot.x && it.y == slot.y && it.fillSlot(slot, id) != null
+        }
+        if (i < 0) return false
+        list[i] = list[i].fillSlot(slot, id)!!
+        return true
+    }
+
+    /** The phone was folded or unfolded during [s]'s setup: the widget goes on the screen it was picked on. */
+    private fun placeOnOther(s: WidgetSetup) {
+        setup = null
+        val looks = dev.vulcanlauncher.model.Looks(a).apply { inner = s.inner }
+        var done = false
+        a.store.other()?.editLayout(a.sub) { now ->
+            if (s.slot != null) {
+                val list = now.items.toMutableList()
+                done = fillSpot(list, s.slot, s.id)
+                return@editLayout if (done) now.copy(items = list) else now
+            }
+            val (w, h) = s.span ?: return@editLayout now
+            val (roomy, spot) =
+                now.roomFor(w, h, looks.cols * a.sub, looks.rows * a.sub, s.page.coerceIn(0, now.pages - 1))
+                    ?: return@editLayout now
+            done = true
+            roomy.copy(items = roomy.items + Item(spot.page, spot.x, spot.y, w, h, widgetId = s.id))
+        }
+        if (!done) dropWidget(s.id)
+        if (s.slot != null) restoreNextWidget() else a.toast(if (done) R.string.added_to_home else R.string.no_room)
+    }
 
     private fun placeWidget(s: WidgetSetup) {
         val (id, info) = s.id to s.info
@@ -1026,26 +1096,22 @@ class WidgetFlow(private val a: MainActivity) {
             }
             WidgetTarget.HOME -> {}
         }
+        if (s.inner != a.store.inner) {
+            placeOnOther(s)
+            return
+        }
         s.slot?.let { slot ->
             setup = null
             var filled = false
-            a.editItems { list ->
-                val i = list.indexOfFirst {
-                    it.page == slot.page && it.x == slot.x && it.y == slot.y && it.fillSlot(slot, id) != null
-                }
-                if (i >= 0) {
-                    list[i] = list[i].fillSlot(slot, id)!!
-                    filled = true
-                }
-            }
+            a.editItems { list -> filled = fillSpot(list, slot, id) }
             if (!filled) dropWidget(id)
             restoreNextWidget()
             return
         }
-        val page = a.pages.getOrElse(a.workspace.current) { a.pages.first() }
+        val span = spanHere(info)
         // After a restart the result arrives before the first layout; with no cell size yet the widget would fill the
         // page.
-        if (page.width == 0) {
+        if (span == null) {
             setup = s
             // On the window, not the page: a rebuild before the first layout replaces the page, and its listener with
             // it.
@@ -1063,17 +1129,7 @@ class WidgetFlow(private val a: MainActivity) {
             return
         }
         setup = null
-        val (w, h) =
-            widgetSpan(
-                info.targetCells(),
-                info.minWidth,
-                info.minHeight,
-                page.cellW.toFloat(),
-                page.cellH.toFloat(),
-                page.cols,
-                page.rows,
-                a.sub,
-            )
+        val (w, h) = span
         // Room is looked for in what is stored now: home's copy may be from before a setup screen, and putting it back
         // would undo what another screen saved meanwhile.
         var placed: Item? = null

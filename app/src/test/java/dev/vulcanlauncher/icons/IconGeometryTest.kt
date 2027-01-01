@@ -37,6 +37,8 @@ class IconGeometryTest {
         assertEquals(11L, badgeKeyProfile("com.example#11"))
         assertNull(badgeKeyProfile("com.a#11|com.b")) // a folder shows no profile badge
         assertNull(badgeKeyProfile(""))
+        assertEquals(11L, badgeKeyProfile("com.example#11/chat"))
+        assertNull(badgeKeyProfile("com.example/chat#11")) // the shortcut's own ID
     }
 
     @Test

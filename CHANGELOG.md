@@ -4,6 +4,17 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.40 (83)
+
+Not released; not checked on a device yet. From GPT's audit of 0.37.3.39, each finding checked against the code.
+
+- Something pinned from another app is checked for room on the screen it goes to, folded or unfolded.
+- A widget whose setup the phone was folded or unfolded in goes on the screen it was picked on.
+- A widget in a stack or in place of the search bar is drawn again once its app is back.
+- A Now page card keeps its height when the drag that resizes it is cut short.
+- Resetting custom icons covers both screens of a foldable.
+- A work profile's shortcut shows its profile's badge.
+
 ## 0.37.3.39 (82)
 
 Not released; not checked on a device yet. Fixes from Vulcan 0.38.1 (`fd1487e0`), adapted by hand.

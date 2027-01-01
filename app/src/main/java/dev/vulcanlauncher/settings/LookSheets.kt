@@ -1191,19 +1191,27 @@ private fun SettingsActivity.showIconShapeSheet() {
     compositeSheet(R.string.sheet_icon_shape_style, root, staged = false)
 }
 
-/** Icons picked in Edit: on home, in the dock and folders ([withoutCustomIcons]) and in the drawer (repo.customs). */
+/**
+ * Icons picked in Edit: on home, in the dock and folders ([withoutCustomIcons]), on both screens of a foldable, and in
+ * the drawer (repo.customs).
+ */
 private fun SettingsActivity.customIconCount(): Int =
     withoutCustomIcons(home.items).second +
+        (home.store.other()?.load(home.sub)?.let { withoutCustomIcons(it.items).second } ?: 0) +
         synchronized(home.repo.customs) {
             home.repo.customs.keys().asSequence().count {
                 hasCustomIcon(home.repo.customs.optJSONObject(it))
             }
         }
 
-/** Puts every icon picked in Edit back to the default, in one layout edit; names and other edits stay. */
+/** Puts every icon picked in Edit back to the default, on both screens of a foldable; names and other edits stay. */
 private fun SettingsActivity.resetCustomIcons() {
     val h = home
     h.editLayout(redraw = false) { it.copy(items = withoutCustomIcons(it.items).first) }
+    h.store.other()?.let { other ->
+        if (withoutCustomIcons(other.load(h.sub).items).second > 0)
+            other.editLayout(h.sub) { it.copy(items = withoutCustomIcons(it.items).first) }
+    }
     val pkgs =
         synchronized(h.repo.customs) {
             val keys =

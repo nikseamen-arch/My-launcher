@@ -66,9 +66,11 @@ fun resolveAppKey(key: String, activeKeys: Set<String>): String? {
 
 /**
  * The profile serial an icon's badge key ([AppRepo.badgeKey]) names, or null for the user's own profile and for a
- * folder's joined keys: an icon shows its profile's badge from this, so no icon is loaded with one baked in (#320).
+ * folder's joined keys: an icon shows its profile's badge from this, so no icon is loaded with one baked in (#320). A
+ * shortcut's key goes on with "/" and its ID, which may hold any text, a "#" too.
  */
-fun badgeKeyProfile(key: String): Long? = if ('|' in key) null else key.substringAfter('#', "").toLongOrNull()
+fun badgeKeyProfile(key: String): Long? =
+    if ('|' in key) null else key.substringBefore('/').substringAfter('#', "").toLongOrNull()
 
 /** Rebinds stale `<activity-alias>` classes on home/dock items and folder children using [resolve]. */
 fun rebindItems(items: List<Item>, resolve: (String) -> String?): Pair<List<Item>, Boolean> {
