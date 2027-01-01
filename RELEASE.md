@@ -1,8 +1,8 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.44
+### Что нового в 0.37.3.45
 
-- Карточка WiFi Traffic: «Выбрать» сразу открывает окно с сетями. Нужна WiFi Traffic 1.35.5.
+- Карточка WiFi Traffic «К какой сети подключить?»: сеть выбирается прямо на карточке, затем «Подключить». Нужна WiFi Traffic 1.35.6.
 
 ### Установка
 
@@ -12,4 +12,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.44: Choose on the WiFi Traffic card opens the network window at once (needs WiFi Traffic 1.35.5). Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.45: the network is chosen right on the WiFi Traffic card (needs WiFi Traffic 1.35.6). Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

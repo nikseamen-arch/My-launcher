@@ -4,6 +4,10 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.45 (88)
+
+- WiFi Traffic card: the network is chosen on the card itself, then Connect. Needs WiFi Traffic 1.35.6.
+
 ## 0.37.3.44 (87)
 
 - WiFi Traffic card: Choose opens the network window at once, instead of only sending a notification. Needs WiFi Traffic 1.35.5.

@@ -22,6 +22,7 @@ import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.ScrollView
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
@@ -94,7 +95,7 @@ fun VulcanActivity.wifiCard(
                 addView(cardButton(other, false, null, paint), LinearLayout.LayoutParams(0, -1, 1f))
                 main?.let {
                     addView(
-                        cardButton(it, asks, null, paint),
+                        cardButton(it, asks, null, paint).apply { tag = CARD_MAIN },
                         LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = pad / 2 },
                     )
                 }
@@ -369,6 +370,64 @@ class WifiChoice(a: VulcanActivity, name: String, value: String, pkg: String = "
         info.isCheckable = true
         @Suppress("DEPRECATION")
         info.isChecked = box.isChecked
+    }
+}
+
+/** The tag of a card's main button, for a card that keeps it off until something is chosen. */
+const val CARD_MAIN = "main"
+
+/** One network of WiFi Traffic's question. One that can't be chosen is dimmed and says why in [mark]. */
+class WifiNetwork(a: VulcanActivity, name: String, note: String, mark: String) : LinearLayout(a) {
+    private val radio = RadioButton(a)
+    var chosen
+        get() = radio.isChecked
+        set(value) {
+            radio.isChecked = value
+        }
+
+    init {
+        val glass = a.cardGlass()
+        val paint = a.surfacePalette("now")
+        val ink = glass?.ink ?: paint.onSurface
+        val soft = glass?.inkQuiet ?: paint.onSurfaceVariant
+        val dp = a.dp
+        val usable = mark.isEmpty()
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = (56 * dp).toInt()
+        setPaddingRelative((8 * dp).toInt(), (6 * dp).toInt(), (14 * dp).toInt(), (6 * dp).toInt())
+        if (usable) background = a.pressable(null, 0f, ink)
+        radio.apply {
+            isClickable = false
+            isFocusable = false
+            background = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            buttonTintList =
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(glass?.inkAccent ?: paint.primary, soft),
+                )
+        }
+        addView(radio)
+        addView(
+            LinearLayout(context).apply {
+                orientation = VERTICAL
+                addView(a.text(name, 15f, ink, medium = true))
+                addView(a.text(note, 13f, soft))
+            },
+            LayoutParams(0, -2, 1f).apply { marginStart = (6 * dp).toInt() },
+        )
+        if (!usable) addView(a.text(mark, 12f, soft, medium = true))
+        isEnabled = usable
+        alpha = if (usable) 1f else .45f
+        contentDescription = listOf(name, note, mark).filter { it.isNotEmpty() }.joinToString(", ")
+    }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = RadioButton::class.java.name
+        info.isCheckable = true
+        @Suppress("DEPRECATION")
+        info.isChecked = radio.isChecked
     }
 }
 

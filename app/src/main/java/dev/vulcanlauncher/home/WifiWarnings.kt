@@ -11,8 +11,10 @@ import android.os.Looper
 import android.view.View
 import dev.vulcanlauncher.MainActivity
 import dev.vulcanlauncher.R
+import dev.vulcanlauncher.ui.CARD_MAIN
 import dev.vulcanlauncher.ui.CardButton
 import dev.vulcanlauncher.ui.CardFrame
+import dev.vulcanlauncher.ui.WifiNetwork
 import dev.vulcanlauncher.ui.wifiCard
 import dev.vulcanlauncher.ui.wifiFact
 import org.json.JSONArray
@@ -107,7 +109,7 @@ class WifiWarnings(private val a: MainActivity) {
         }
     }
 
-    private fun answer(p: String, id: String, yes: Boolean) {
+    private fun answer(p: String, id: String, yes: Boolean, slot: Int = -1) {
         a.overlays.close(a.overlays.menu)
         val extras =
             Bundle().apply {
@@ -115,6 +117,8 @@ class WifiWarnings(private val a: MainActivity) {
                 putBoolean("yes", yes)
                 // "Choose" opens WiFi Traffic's own window: a provider can't, the home screen in front can.
                 putBoolean("window", true)
+                // The network chosen on the card: WiFi Traffic checks it again and connects without its list.
+                if (slot >= 0) putInt("slot", slot)
             }
         wifiIo.execute {
             val done =
@@ -142,7 +146,41 @@ class WifiWarnings(private val a: MainActivity) {
             .onFailure { a.toast(R.string.wifi_answer_failed) }
     }
 
+    /** "Which network?" with the networks on the card itself; "connect" stays off until one is chosen. */
+    private fun choice(p: String, event: Warning): View {
+        var slot = -1
+        val rows = event.networks.map { WifiNetwork(a, it.name, it.note, it.mark) }
+        val card =
+            a.wifiCard(
+                event.title,
+                rows = rows,
+                above = event.lines,
+                other = CardButton(event.secondary) { answer(p, event.id, false) },
+                main =
+                    CardButton(a.getString(R.string.wifi_sample_connect)) {
+                        if (slot >= 0) answer(p, event.id, true, slot)
+                    },
+                asks = true,
+            )
+        val main = card.findViewWithTag<View>(CARD_MAIN)
+        fun arm() {
+            main.isEnabled = slot >= 0
+            main.alpha = if (slot >= 0) 1f else .4f
+        }
+        arm()
+        rows.zip(event.networks).forEach { (row, network) ->
+            if (network.mark.isEmpty())
+                row.setOnClickListener {
+                    slot = network.slot
+                    rows.forEach { other -> other.chosen = other === row }
+                    arm()
+                }
+        }
+        return CardFrame(a, card, a.wifiPlace, a.insets.top, a.insets.bottom)
+    }
+
     private fun card(p: String, event: Warning): View {
+        if (event.primary.isNotEmpty() && event.networks.isNotEmpty()) return choice(p, event)
         val card =
             a.wifiCard(
                 event.title,
@@ -164,4 +202,14 @@ private class Warning(json: JSONObject) {
     val lines = json.getJSONArray("lines").let { l -> (0 until l.length()).map { l.getString(it) } }
     val primary: String = json.optString("primary")
     val secondary: String = json.optString("secondary")
+    /** The accounts of a "which network?" question; empty for every other warning. */
+    val networks =
+        json.optJSONArray("rows")?.let { r ->
+            (0 until r.length()).map {
+                val row = r.getJSONObject(it)
+                Network(row.getInt("slot"), row.getString("name"), row.optString("note"), row.optString("tag"))
+            }
+        } ?: emptyList()
 }
+
+private class Network(val slot: Int, val name: String, val note: String, val mark: String)
