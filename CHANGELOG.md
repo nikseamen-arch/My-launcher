@@ -6,13 +6,11 @@
 
 ## 0.37.3.43 (86)
 
-Not released.
+First release with the changes of 0.37.3.42 below.
 
 - Side page with cards: Frequent apps has a switch of its own in Page settings; before, only Apps hid it, together with your own app cards. Hidden before, it stays hidden.
 
 ## 0.37.3.42 (85)
-
-Not released.
 
 - Dock: Icons as on home keeps the glass behind the icons in the dock too. Off by default; shown only while app icons stand on glass.
 
