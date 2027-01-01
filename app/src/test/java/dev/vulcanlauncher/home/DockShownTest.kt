@@ -32,6 +32,7 @@ class DockShownTest {
             ),
             Triple("MainActivity.kt", "looks.on(\"dockOverlay\") && looks.dockOn", "setting: the pages' space"),
             Triple("MainActivity.kt", "looks.on(\"dockBehindNav\") && looks.dockOn", "setting: the dock's space"),
+            Triple("SettingsUi.kt", "|| looks.dockOn && glassBehindIcons()", "setting: a settings row"),
             Triple("SettingsUi.kt", "&& !looks.dockOn", "setting: a settings row"),
             Triple("SettingsUi.kt", "if (looks.dockOn) dockIconsLayoutRow()", "setting: a settings row"),
             Triple("SettingsUi.kt", "if (looks.dockOn) dockBackgroundRow()", "setting: a settings row"),

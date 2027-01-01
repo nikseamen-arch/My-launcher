@@ -90,8 +90,8 @@ import dev.vulcanlauncher.model.choiceName
 import dev.vulcanlauncher.model.choiceValueName
 import dev.vulcanlauncher.model.foldable
 import dev.vulcanlauncher.model.groupsFromJson
-import dev.vulcanlauncher.model.iconGlassStyle
 import dev.vulcanlauncher.model.groupsToJson
+import dev.vulcanlauncher.model.iconGlassStyle
 import dev.vulcanlauncher.model.importedLayout
 import dev.vulcanlauncher.model.innerScreen
 import dev.vulcanlauncher.model.isDock
