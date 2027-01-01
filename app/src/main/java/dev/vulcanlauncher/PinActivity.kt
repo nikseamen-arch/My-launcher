@@ -283,7 +283,8 @@ private fun pin(activity: Activity, req: LauncherApps.PinItemRequest, widgetId: 
         }
     store.editLayout(sub) { now ->
         // Room again in what is stored now: something may have been saved while the other app was told.
-        val (next, at) = now.roomFor(w, h, looks.cols * sub, looks.rows * sub) ?: (now.copy(pages = roomy.pages) to spot)
+        val (next, at) =
+            now.roomFor(w, h, looks.cols * sub, looks.rows * sub) ?: (now.copy(pages = roomy.pages) to spot)
         next.copy(items = next.items + added.copy(page = at.page, x = at.x, y = at.y))
     }
     Toast.makeText(activity, R.string.added_to_home, Toast.LENGTH_SHORT).show()

@@ -1,16 +1,13 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.38
+### Что нового в 0.37.3.41
 
-- Подтверждённо удалённые приложения не занимают места в списке панели; временно недоступные сохраняются. Кнопка «Как на рабочем столе (авто)» возвращает автоподбор для выбранного профиля Fold.
-
-- При блокировке из лаунчера док, точки страниц и индикатор уведомлений панели скрываются перед системным переходом, а после разблокировки восстанавливаются. Настройки жестов не менялись.
-
-- Выдвижная панель приложений из дока: по касанию свободного места рабочего стола. Настройки → Док → Выдвижная панель. Выбор программ и порядка, размеры сетки, три стиля, прозрачность, скорость появления, отдельные параметры экранов Fold. Выбор сохраняется одним подтверждением; перестановка открывается отдельно, клавиатура только при поиске. Выключена по умолчанию. Значки стола и виджеты сохраняются.
-
-- Три режима уведомлений закрытой панели: точка, общий счётчик, мини-значки; можно выключить. Двойной тап по свободному месту снова выполняет назначенный жест.
-
-- Исправления панели: видимые ячейки при переносе и изменении размера виджетов, закрытие при открытии меню/поиска, стрелка меню, автоподбор по вместимости и безопасный предел выбора 27 приложений.
+- Виджеты надёжнее: не пропадают со стола, пока их программа обновляется, и возвращаются сами, в том числе в стопке и на месте строки поиска. Сбой чужого виджета не роняет лаунчер.
+- Galaxy Fold: виджет, который добавляли на одном экране, попадает именно на него, даже если телефон сложили во время настройки. Раскрытие телефона больше не перезапускает рабочий стол после запуска ярлыка.
+- Сброс своих значков действует на оба экрана Fold и ночные значки, а выключенные метки уведомлений не включает.
+- Фото, выбранное значком, не ложится на бок. При прокрутке столов по кругу нет пустого кадра.
+- Страница Now: прерванное изменение высоты карточки не сохраняется.
+- «Умные папки» работают с моделью Gemma 4. У ярлыков рабочего профиля виден его значок.
 
 ### Установка
 
@@ -20,4 +17,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.38: free panel slots for confirmed uninstalled apps, keep temporarily unavailable apps, and return to automatic selection for each Fold profile. Also: hide the dock and notification indicator before the launcher locks the screen, and restore on unlocked home. Also included: an optional slide-out dock panel with customizable app selection and separate Fold profiles; one-step selection, optional reordering and no automatic keyboard. Closed-panel notifications can be shown as a dot, total count, or mini icons. Assigned double taps work again. Drag and resize show saved icons; the drawer and its arrow no longer conflict with the panel. Automatic selection fits its capacity and the picker preserves the selection at the limit. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.41: widgets stay while their app updates and come back by themselves, and a failing widget no longer takes the launcher down; on a foldable a new widget lands on the screen it was picked on, and unfolding no longer restarts home after a shortcut; resetting custom icons covers both screens; photo icons are turned upright; smart folders work with Gemma 4. Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

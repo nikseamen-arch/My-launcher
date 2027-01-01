@@ -4,6 +4,11 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.41 (84)
+
+- Smart folders work with Gemma 4, as Premium News 1.13 can hand it over: the model is asked not to think, or its answer comes empty.
+- First release with the changes of 0.37.3.39 and 0.37.3.40 below.
+
 ## 0.37.3.40 (83)
 
 Not released; not checked on a device yet. From GPT's audit of 0.37.3.39, each finding checked against the code.

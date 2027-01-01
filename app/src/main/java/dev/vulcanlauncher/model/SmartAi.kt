@@ -62,6 +62,11 @@ private fun chat(model: String, system: String, user: String, maxTokens: Int) =
                 .put(JSONObject().put("role", "user").put("content", user)),
         )
         .put("max_tokens", maxTokens)
+        .apply {
+            // Gemma 4 spends the whole answer on thinking and returns no text, unless told not to.
+            if ("@cf/" in model && "gemma-4" in model)
+                put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
+        }
         .toString()
 
 fun aiPing(model: String) = chat(model, "Reply only OK", "OK", 16)
