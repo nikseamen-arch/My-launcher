@@ -4,6 +4,10 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.47 (90)
+
+- An empty drawer folder's window is larger, with Add and Delete of a full touch size: 0.37.3.46 drew them at less than half the height meant.
+
 ## 0.37.3.46 (89)
 
 - App drawer: a folder left empty no longer goes or stays depending on how its last app was taken out. It stays and asks: its window says it is empty and offers Add and Delete.

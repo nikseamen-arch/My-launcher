@@ -2690,7 +2690,9 @@ class Drawer(private val a: MainActivity) {
         if (!visible) return
         val open = a.overlay?.kind == OverlayKind.FOLDER
         if (a.looks.str("folderEmpty") != "dialog") {
-            if (!open) openGroup(g, folderTile(name))
+            // One already open was laid out for its apps: made again, at the size of its question.
+            if (open) a.closeOverlay(animate = false)
+            openGroup(g, folderTile(name), still = open)
             return
         }
         if (open) a.closeOverlay()

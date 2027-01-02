@@ -997,28 +997,28 @@ fun folderGrid(
 private fun MainActivity.emptyFolderNote(tools: FolderTools, ink: Int): View {
     val light = android.graphics.Color.luminance(ink) > 0.5f
     val gap = (8 * dp).toInt()
+    val buttonH = (56 * dp).toInt()
     fun button(label: Int, color: Int, click: () -> Unit) =
-        text(getString(label), 14f, color, medium = true).apply {
+        text(getString(label), 17f, color, medium = true).apply {
             gravity = Gravity.CENTER
-            minHeight = (48 * dp).toInt()
             setSingleLine()
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(gap, 0, gap, 0)
-            background = pressable(rounded(color and 0xFFFFFF or 0x24000000, 24 * dp), 24 * dp, color)
+            background = pressable(rounded(color and 0xFFFFFF or 0x24000000, 28 * dp), 28 * dp, color)
             setOnClickListener { click() }
         }
     return LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(0, 0, 0, gap)
-        addView(text(getString(R.string.folder_none), 15f, ink).apply { setPadding(gap, 0, gap, 2 * gap) })
+        setPadding(0, gap / 2, 0, gap)
+        addView(text(getString(R.string.folder_none), 17f, ink).apply { setPadding(gap, 0, gap, 2 * gap) })
         addView(
             LinearLayout(context).apply {
-                addView(button(R.string.menu_add, ink, tools.add), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(button(R.string.menu_add, ink, tools.add), LinearLayout.LayoutParams(0, buttonH, 1f))
                 tools.remove?.invoke()?.let { remove ->
                     val red = (if (light) 0xFFFFB4AB else 0xFFB3261E).toInt()
                     addView(
                         button(R.string.delete, red, remove),
-                        LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = gap },
+                        LinearLayout.LayoutParams(0, buttonH, 1f).apply { marginStart = gap },
                     )
                 }
             },
@@ -1493,7 +1493,17 @@ fun MainActivity.openFolderWindow(
         }
         if (children.isEmpty()) showsNone?.invoke(true)
     }
-    val w = cols * cellW + (32 * dp).toInt()
+    val gridW = cols * cellW + (32 * dp).toInt()
+    // An empty one is as wide as its two buttons need, whatever its grid would be.
+    val w =
+        if (tools?.remove != null && children.isEmpty())
+            maxOf(gridW, minOf((350 * dp).toInt(), right - left - 2 * margin))
+        else gridW
+    if (w != gridW && !full) {
+        val side = (20 * dp).toInt()
+        card.setPadding(side, side, side, side)
+        name.textSize = 22f
+    }
     val spot =
         if (full || anchor == null) null
         else {
