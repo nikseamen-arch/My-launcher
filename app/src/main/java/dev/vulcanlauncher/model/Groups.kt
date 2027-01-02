@@ -57,6 +57,13 @@ fun filledFolder(groups: List<Group>, name: String, apps: List<String>): List<Gr
     }
 }
 
+/** [groups] with app [key] taken out of tab or folder [name]; a folder left empty stays, for its owner to delete. */
+fun withoutApp(groups: List<Group>, name: String, key: String): List<Group> =
+    groups.mapNotNull { g ->
+        if (g.name != name) g
+        else g.copy(apps = g.apps - key).takeIf { it.apps.isNotEmpty() || it.type == GroupType.FOLDER }
+    }
+
 /** [groups] with every folder's apps shown in the folder only. */
 fun appsInFoldersOnly(groups: List<Group>) =
     groups.map { if (it.type == GroupType.FOLDER) it.copy(keepInDrawer = false) else it }

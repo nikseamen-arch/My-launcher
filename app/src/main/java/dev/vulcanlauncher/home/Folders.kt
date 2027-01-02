@@ -49,8 +49,10 @@ import dev.vulcanlauncher.ui.confirm
 import dev.vulcanlauncher.ui.iconButton
 import dev.vulcanlauncher.ui.luminance
 import dev.vulcanlauncher.ui.onHold
+import dev.vulcanlauncher.ui.pressable
 import dev.vulcanlauncher.ui.rounded
 import dev.vulcanlauncher.ui.softInk
+import dev.vulcanlauncher.ui.text
 import dev.vulcanlauncher.ui.tick
 import dev.vulcanlauncher.ui.withAlpha
 import kotlin.math.abs
@@ -991,6 +993,39 @@ fun folderGrid(
     return cols to minOf(cellW, avail / cols)
 }
 
+/** What an empty folder's window says, in its own colours: that there is nothing in it, Add, and Delete. */
+private fun MainActivity.emptyFolderNote(tools: FolderTools, ink: Int): View {
+    val light = android.graphics.Color.luminance(ink) > 0.5f
+    val gap = (8 * dp).toInt()
+    fun button(label: Int, color: Int, click: () -> Unit) =
+        text(getString(label), 14f, color, medium = true).apply {
+            gravity = Gravity.CENTER
+            minHeight = (48 * dp).toInt()
+            setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(gap, 0, gap, 0)
+            background = pressable(rounded(color and 0xFFFFFF or 0x24000000, 24 * dp), 24 * dp, color)
+            setOnClickListener { click() }
+        }
+    return LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, 0, 0, gap)
+        addView(text(getString(R.string.folder_none), 15f, ink).apply { setPadding(gap, 0, gap, 2 * gap) })
+        addView(
+            LinearLayout(context).apply {
+                addView(button(R.string.menu_add, ink, tools.add), LinearLayout.LayoutParams(0, -2, 1f))
+                tools.remove?.invoke()?.let { remove ->
+                    val red = (if (light) 0xFFFFB4AB else 0xFFB3261E).toInt()
+                    addView(
+                        button(R.string.delete, red, remove),
+                        LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = gap },
+                    )
+                }
+            },
+        )
+    }
+}
+
 /** Safe horizontal span `[left, right]` inside a [rootWidth]-px window, clear of bars, cutouts and a side dock. */
 fun folderHorizontalBounds(rootWidth: Int, insetLeft: Int, insetRight: Int, dockLeft: Int?): Pair<Int, Int> {
     val left = insetLeft.coerceIn(0, maxOf(0, rootWidth))
@@ -1178,6 +1213,8 @@ fun MainActivity.openFolderWindow(
         dragged?.let { place(it, to) }
         gap = to
     }
+    // Shows the words and buttons of an empty folder in place of its pages, or takes them away.
+    var showsNone: ((Boolean) -> Unit)? = null
     lateinit var fill: (List<Item>) -> Unit
     fun attachReorder(hostCell: CellLayout, offset: Int, pageSize: Int) {
         if (reorder == null) return
@@ -1338,6 +1375,7 @@ fun MainActivity.openFolderWindow(
             gridCell.removeAllViews()
             list.forEachIndexed { i, c -> buildTile(i, i, c)?.let(gridCell::addView) }
         }
+        showsNone?.invoke(list.isEmpty())
     }
     fill(children)
     if (cell != null) attachReorder(cell, 0, children.size)
@@ -1445,6 +1483,16 @@ fun MainActivity.openFolderWindow(
                 )
             }
         }
+    if (tools?.remove != null) {
+        var note: View? = null
+        showsNone = { none ->
+            note?.let(card::removeView)
+            note = if (none) emptyFolderNote(tools, ink).also { card.addView(it) } else null
+            grid.visibility = if (none) View.GONE else View.VISIBLE
+            folderIndicator?.visibility = if (none) View.GONE else View.VISIBLE
+        }
+        if (children.isEmpty()) showsNone?.invoke(true)
+    }
     val w = cols * cellW + (32 * dp).toInt()
     val spot =
         if (full || anchor == null) null

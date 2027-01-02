@@ -1,8 +1,9 @@
 **My Launcher** — лаунчер для Android, сделанный прежде всего под Samsung Galaxy Fold. Самостоятельная переделка [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (автор Krishnanunni R, лицензия MIT). Автор Vulcan к ней отношения не имеет, об ошибках пишите сюда.
 
-### Что нового в 0.37.3.45
+### Что нового в 0.37.3.46
 
-- Карточка WiFi Traffic «К какой сети подключить?»: сеть выбирается прямо на карточке, затем «Подключить». Нужна WiFi Traffic 1.35.6.
+- Меню приложений: пустая папка больше не удаляется сама и не остаётся пустым окном. Когда из неё убрали последнюю программу, она предлагает «Добавить» или «Удалить».
+- Настройки → Папки → «Вопрос о пустой папке»: в самой папке или отдельным окном.
 
 ### Установка
 
@@ -12,4 +13,4 @@
 
 ---
 
-**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.45: the network is chosen right on the WiFi Traffic card (needs WiFi Traffic 1.35.6). Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.
+**My Launcher** is an independent modification of [Vulcan Launcher](https://github.com/krishnanunnir/vulcan-launcher) 0.37.3 (MIT), made mainly for the Samsung Galaxy Fold. New in 0.37.3.46: a drawer folder left empty asks whether to delete it, in the folder or in a separate window (Settings, Folders). Android 8 or newer. No ads, no analytics. Not affiliated with Vulcan's author.

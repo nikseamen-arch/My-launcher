@@ -993,6 +993,13 @@
     <string name="folders_sorted">Ordenadas con las aplicaciones</string>
     <string name="your_folders">Tus carpetas</string>
     <string name="folders_empty">Aún no hay carpetas. Una carpeta reúne aplicaciones bajo un mismo icono en el cajón.</string>
+    <string name="folder_none">Aquí aún no hay aplicaciones.</string>
+    <string name="folder_empty_title">«%s» está vacía</string>
+    <string name="folder_empty_ask">Ya no contiene aplicaciones. ¿Eliminar la carpeta?</string>
+    <string name="folder_keep">Conservar</string>
+    <string name="set_folderEmpty">Aviso de carpeta vacía</string>
+    <string name="folderEmpty_folder">En la carpeta</string>
+    <string name="folderEmpty_dialog">Ventana aparte</string>
     <string name="folders_hint">Arrastra una carpeta para moverla. Desliza una hacia la izquierda para eliminarla; sus aplicaciones vuelven al cajón.</string>
     <string name="folders_hint_sorted">Las carpetas se mezclan con las aplicaciones, según el orden del cajón. Toca una para editarla o para mostrar también sus aplicaciones en el cajón. Arrastra una para fijar el orden que mantienen cuando van primero; desliza a la izquierda para eliminarla.</string>
     <string name="folder_keep_in_drawer">Mostrar también las aplicaciones en el cajón</string>

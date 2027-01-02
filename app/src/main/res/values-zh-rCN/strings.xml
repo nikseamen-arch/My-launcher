@@ -801,6 +801,13 @@
     <string name="folders_sorted">与应用一起排序</string>
     <string name="your_folders">你的文件夹</string>
     <string name="folders_empty">暂无文件夹。文件夹可在抽屉中用一个图标收纳多个应用。</string>
+    <string name="folder_none">这里还没有应用。</string>
+    <string name="folder_empty_title">“%s”是空的</string>
+    <string name="folder_empty_ask">里面已没有应用。要删除该文件夹吗？</string>
+    <string name="folder_keep">保留</string>
+    <string name="set_folderEmpty">空文件夹提示</string>
+    <string name="folderEmpty_folder">在文件夹中</string>
+    <string name="folderEmpty_dialog">单独窗口</string>
     <string name="folders_hint">点按文件夹可编辑，或设置是否在抽屉中同时显示其中的应用。拖动可调整顺序；左滑可删除文件夹，并将应用移回抽屉。</string>
     <string name="folders_hint_sorted">文件夹与应用一起按抽屉的排序方式排列。点按可编辑，或设置是否在抽屉中同时显示其中的应用。拖动可设置“优先显示”时的顺序；左滑可删除。</string>
     <string name="folder_keep_in_drawer">同时在抽屉中显示应用</string>

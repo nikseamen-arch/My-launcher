@@ -752,6 +752,13 @@ Einmal ausführen, dann den Launcher neu öffnen."</string>
     <string name="delete_group_title">%s löschen?</string>
     <string name="done">Fertig</string>
     <string name="folders_empty">Noch keine Ordner. Ein Ordner bündelt Apps unter einem Symbol in der App-Übersicht.</string>
+    <string name="folder_none">Hier sind noch keine Apps.</string>
+    <string name="folder_empty_title">„%s“ ist leer</string>
+    <string name="folder_empty_ask">Es sind keine Apps mehr darin. Ordner löschen?</string>
+    <string name="folder_keep">Behalten</string>
+    <string name="set_folderEmpty">Frage bei leerem Ordner</string>
+    <string name="folderEmpty_folder">Im Ordner</string>
+    <string name="folderEmpty_dialog">Eigenes Fenster</string>
     <string name="folders_first">Zuerst</string>
     <string name="folders_hint">Ziehe einen Ordner, um ihn zu verschieben. Wische ihn nach links, um ihn zu löschen; die enthaltenen Apps kehren in die App-Übersicht zurück.</string>
     <string name="folders_in_grid">Ordner im Raster</string>

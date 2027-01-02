@@ -232,7 +232,8 @@
             "folderAlpha",
             "folderRadius",
             "folderNames",
-            "folderSwipe"
+            "folderSwipe",
+            "folderEmpty"
           ],
           "title": "Folder window"
         },
@@ -2868,6 +2869,19 @@
             "popup",
             "bottom",
             "fullscreen"
+          ]
+        },
+        "folderEmpty": {
+          "default": "folder",
+          "x-names": {
+            "folder": "In the folder",
+            "dialog": "Separate window"
+          },
+          "description": "Folders. Values: folder (In the folder), dialog (Separate window).",
+          "title": "Empty folder question",
+          "enum": [
+            "folder",
+            "dialog"
           ]
         },
         "folderScroll": {

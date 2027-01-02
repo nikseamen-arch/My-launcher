@@ -984,6 +984,13 @@
     <string name="folders_sorted">Gesorteerd met apps</string>
     <string name="your_folders">Uw mappen</string>
     <string name="folders_empty">Nog geen mappen. Een map verzamelt apps onder één icoon in het app-overzicht.</string>
+    <string name="folder_none">Hier staan nog geen apps.</string>
+    <string name="folder_empty_title">‘%s’ is leeg</string>
+    <string name="folder_empty_ask">Er zitten geen apps meer in. Map verwijderen?</string>
+    <string name="folder_keep">Behouden</string>
+    <string name="set_folderEmpty">Vraag bij lege map</string>
+    <string name="folderEmpty_folder">In de map</string>
+    <string name="folderEmpty_dialog">Apart venster</string>
     <string name="folders_hint">Tik op een map om deze te bewerken of om de apps ook in het app-overzicht weer te geven. Sleep er één om deze te verplaatsen; schuif naar links om het te verwijderen en de apps terug te plaatsen in de la.</string>
     <string name="folders_hint_sorted">Mappen bevinden zich tussen de apps, in het app-overzicht. Tik op een ervan om deze te bewerken of om de apps ook in het app-overzicht weer te geven. Versleep er één om de volgorde in te stellen die ze aanhouden bij de eerste; schuif naar links om het te verwijderen.</string>
     <string name="folder_keep_in_drawer">Apps ook in het app-overzicht</string>

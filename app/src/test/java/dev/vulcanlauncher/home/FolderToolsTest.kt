@@ -7,6 +7,7 @@ import dev.vulcanlauncher.model.appsInFoldersOnly
 import dev.vulcanlauncher.model.choiceOf
 import dev.vulcanlauncher.model.filledFolder
 import dev.vulcanlauncher.model.labelOrder
+import dev.vulcanlauncher.model.withoutApp
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,5 +98,14 @@ class FolderToolsTest {
         assertEquals(listOf("b", "c"), filledFolder(groups, "Navi", emptyList())[1].apps)
         assertEquals(groups, filledFolder(groups, "Gone", listOf("a")))
         assertEquals(listOf(false, false, true), appsInFoldersOnly(groups).map { it.keepInDrawer })
+    }
+
+    @Test
+    fun aDrawerFolderLeftEmptyStays() {
+        val groups = listOf(Group("Games", GroupType.FOLDER, listOf("a")), Group("Tab", GroupType.TAB, listOf("a")))
+        val out = withoutApp(groups, "Games", "a")
+        assertEquals(listOf("Games", "Tab"), out.map { it.name })
+        assertEquals(listOf(emptyList(), listOf("a")), out.map { it.apps })
+        assertEquals(listOf("Games"), withoutApp(groups, "Tab", "a").map { it.name })
     }
 }

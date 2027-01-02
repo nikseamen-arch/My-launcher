@@ -999,6 +999,13 @@
     <string name="folders_sorted">Triés avec les applis</string>
     <string name="your_folders">Vos dossiers</string>
     <string name="folders_empty">Aucun dossier pour l’instant. Un dossier regroupe des applis sous une seule icône dans le tiroir.</string>
+    <string name="folder_none">Aucune appli ici pour l’instant.</string>
+    <string name="folder_empty_title">« %s » est vide</string>
+    <string name="folder_empty_ask">Il n’y a plus d’applis dedans. Supprimer le dossier ?</string>
+    <string name="folder_keep">Conserver</string>
+    <string name="set_folderEmpty">Question pour un dossier vide</string>
+    <string name="folderEmpty_folder">Dans le dossier</string>
+    <string name="folderEmpty_dialog">Fenêtre séparée</string>
     <string name="folders_hint">Touchez un dossier pour le modifier ou afficher aussi ses applis dans le tiroir. Faites-le glisser pour le déplacer ; balayez vers la gauche pour le supprimer et renvoyer ses applis dans le tiroir.</string>
     <string name="folders_hint_sorted">Les dossiers se placent parmi les applis, selon le tri du tiroir. Touchez-en un pour le modifier ou afficher aussi ses applis dans le tiroir. Faites-le glisser pour définir l’ordre conservé en mode En premier ; balayez vers la gauche pour le supprimer.</string>
     <string name="folder_keep_in_drawer">Afficher aussi les applis dans le tiroir</string>

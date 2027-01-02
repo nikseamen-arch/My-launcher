@@ -4,6 +4,11 @@
 
 Первый выпуск: 0.37.3.1 (44), 2026-12-28.
 
+## 0.37.3.46 (89)
+
+- App drawer: a folder left empty no longer goes or stays depending on how its last app was taken out. It stays and asks: its window says it is empty and offers Add and Delete.
+- Settings → Folders → Empty folder question: in the folder (default) or in a separate window.
+
 ## 0.37.3.45 (88)
 
 - WiFi Traffic card: the network is chosen on the card itself, then Connect. Needs WiFi Traffic 1.35.6.

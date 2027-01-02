@@ -1031,6 +1031,13 @@
     <string name="folders_sorted">Sortuj z aplikacjami</string>
     <string name="your_folders">Twoje foldery</string>
     <string name="folders_empty">Brak folderów. Folder grupuje aplikacje pod jedną ikoną w szufladzie.</string>
+    <string name="folder_none">Nie ma tu jeszcze aplikacji.</string>
+    <string name="folder_empty_title">Folder „%s” jest pusty</string>
+    <string name="folder_empty_ask">Nie ma w nim już aplikacji. Usunąć folder?</string>
+    <string name="folder_keep">Zachowaj</string>
+    <string name="set_folderEmpty">Pytanie o pusty folder</string>
+    <string name="folderEmpty_folder">W folderze</string>
+    <string name="folderEmpty_dialog">Osobne okno</string>
     <string name="folders_hint">Dotknij folderu, aby go edytować lub pokazywać jego aplikacje także w szufladzie. Przeciągnij, aby zmienić kolejność; przesuń w lewo, aby usunąć folder i przywrócić aplikacje do szuflady.</string>
     <string name="folders_hint_sorted">Foldery są wyświetlane między aplikacjami zgodnie z sortowaniem szuflady. Dotknij folderu, aby go edytować lub pokazywać jego aplikacje także w szufladzie. Przeciągnij, aby ustalić ich kolejność dla opcji Na początku; przesuń w lewo, aby usunąć.</string>
     <string name="folder_keep_in_drawer">Pokazuj aplikacje także w szufladzie</string>

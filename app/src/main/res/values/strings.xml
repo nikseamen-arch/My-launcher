@@ -1088,6 +1088,13 @@
     <string name="folders_sorted">Sorted with apps</string>
     <string name="your_folders">Your folders</string>
     <string name="folders_empty">No folders yet. A folder gathers apps under one icon in the drawer.</string>
+    <string name="folder_none">There are no apps here yet.</string>
+    <string name="folder_empty_title">“%s” is empty</string>
+    <string name="folder_empty_ask">No apps are left in it. Delete the folder?</string>
+    <string name="folder_keep">Keep</string>
+    <string name="set_folderEmpty">Empty folder question</string>
+    <string name="folderEmpty_folder">In the folder</string>
+    <string name="folderEmpty_dialog">Separate window</string>
     <string name="folders_hint">Tap a folder to edit it or show its apps in the drawer too. Drag one to move it; slide left to delete it and return its apps to the drawer.</string>
     <string name="folders_hint_sorted">Folders sit among the apps, in the drawer\'s sort. Tap one to edit it or show its apps in the drawer too. Drag one to set the order they keep when First; slide left to delete it.</string>
     <string name="folder_keep_in_drawer">Also show apps in drawer</string>

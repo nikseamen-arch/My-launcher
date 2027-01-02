@@ -985,6 +985,13 @@
     <string name="folders_sorted">Ordenadas com os aplicativos</string>
     <string name="your_folders">Suas pastas</string>
     <string name="folders_empty">Nenhuma pasta ainda. Uma pasta reúne aplicativos sob um único ícone na gaveta.</string>
+    <string name="folder_none">Ainda não há aplicativos aqui.</string>
+    <string name="folder_empty_title">“%s” está vazia</string>
+    <string name="folder_empty_ask">Não há mais aplicativos nela. Excluir a pasta?</string>
+    <string name="folder_keep">Manter</string>
+    <string name="set_folderEmpty">Pergunta sobre pasta vazia</string>
+    <string name="folderEmpty_folder">Na pasta</string>
+    <string name="folderEmpty_dialog">Janela separada</string>
     <string name="folders_hint">Toque em uma pasta para editá-la ou mostrar seus aplicativos também na gaveta. Arraste para mover; deslize para a esquerda para excluir e devolver os aplicativos à gaveta.</string>
     <string name="folders_hint_sorted">As pastas ficam entre os aplicativos, na ordenação da gaveta. Toque em uma para editá-la ou mostrar seus aplicativos também na gaveta. Arraste para definir a ordem quando estiverem em Primeiro; deslize para a esquerda para excluir.</string>
     <string name="folder_keep_in_drawer">Também mostrar aplicativos na gaveta</string>

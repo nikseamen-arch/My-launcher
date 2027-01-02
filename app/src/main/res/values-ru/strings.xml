@@ -804,6 +804,13 @@ adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS
     <string name="delete_group_title">Удалить %s?</string>
     <string name="done">Готово</string>
     <string name="folders_empty">Пока нет папок. Папка объединяет приложения под одним значком в меню приложений.</string>
+    <string name="folder_none">В папке пока нет программ.</string>
+    <string name="folder_empty_title">Папка «%s» пуста</string>
+    <string name="folder_empty_ask">В ней не осталось программ. Удалить папку?</string>
+    <string name="folder_keep">Оставить</string>
+    <string name="set_folderEmpty">Вопрос о пустой папке</string>
+    <string name="folderEmpty_folder">В самой папке</string>
+    <string name="folderEmpty_dialog">Отдельное окно</string>
     <string name="folders_first">Сначала</string>
     <string name="folders_hint">Перетащите папку, чтобы переместить её. Смахните её влево, чтобы удалить; приложения из неё вернутся в меню приложений.</string>
     <string name="folders_in_grid">Папки в сетке</string>

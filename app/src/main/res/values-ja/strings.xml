@@ -1051,6 +1051,13 @@
     <string name="folders_sorted">アプリと一緒に並べ替え</string>
     <string name="your_folders">あなたのフォルダ</string>
     <string name="folders_empty">フォルダはまだありません。フォルダを使うと、ドロワーで複数のアプリを1つのアイコンにまとめられます。</string>
+    <string name="folder_none">アプリはまだありません。</string>
+    <string name="folder_empty_title">「%s」は空です</string>
+    <string name="folder_empty_ask">アプリが残っていません。フォルダを削除しますか？</string>
+    <string name="folder_keep">残す</string>
+    <string name="set_folderEmpty">空のフォルダの確認</string>
+    <string name="folderEmpty_folder">フォルダ内</string>
+    <string name="folderEmpty_dialog">別ウィンドウ</string>
     <string name="folders_hint">フォルダをタップすると編集したり、そのアプリをドロワーにも表示したりできます。ドラッグで移動、左にスライドで削除してアプリをドロワーに戻せます。</string>
     <string name="folders_hint_sorted">フォルダはドロワーの並び順でアプリの間に置かれます。タップすると編集したり、そのアプリをドロワーにも表示したりできます。ドラッグで「先頭」のときの順序を設定し、左にスライドで削除できます。</string>
     <string name="folder_keep_in_drawer">アプリをドロワーにも表示</string>

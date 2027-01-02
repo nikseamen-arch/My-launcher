@@ -2788,14 +2788,13 @@ class MainActivity : VulcanActivity() {
         }
 
     /**
-     * Takes an app out of its drawer folder (from its menu: a drag only copies it to home); a folder left empty goes.
+     * Takes an app out of its drawer folder (from its menu: a drag only copies it to home); a folder left empty asks
+     * whether to go.
      */
-    fun removeFromGroup(p: GroupChild) =
-        saveGroups(
-            store.groups().mapNotNull { g ->
-                if (g.name != p.group) g else g.copy(apps = g.apps - p.app.key).takeIf { it.apps.isNotEmpty() }
-            },
-        )
+    fun removeFromGroup(p: GroupChild) {
+        saveGroups(dev.vulcanlauncher.model.withoutApp(store.groups(), p.group, p.app.key))
+        later { drawerOrNull?.askIfEmpty(p.group) }
+    }
 
     fun removeItem(item: Item) {
         if (item !in items) return // a second tap on Remove while the menu fades

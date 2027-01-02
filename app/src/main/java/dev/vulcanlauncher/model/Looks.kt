@@ -784,6 +784,15 @@ val LOOKS =
         ),
         sizes(FOLDERS, "folderIconSize", R.string.set_folderIconSize, "home", home = true),
         onOff(FOLDERS, "folderSwipe", R.string.set_folderSwipe, false, R.string.set_folderSwipe_info),
+        // A drawer folder left empty asks whether to go: in its own window, or in a dialog (Drawer.askIfEmpty).
+        Choice(
+            FOLDERS,
+            "folderEmpty",
+            R.string.set_folderEmpty,
+            "folder",
+            listOf("folder", "dialog"),
+            listOf(R.string.folderEmpty_folder, R.string.folderEmpty_dialog),
+        ),
         Choice(
             FOLDERS,
             "folderNames",
@@ -1192,7 +1201,7 @@ val SECTIONS: Map<String, List<Pair<Int, List<String>>>> =
                         "folderCols+folderRows",
                         "folderIconSize+folderNames+folderLabelSize+folderLabelFont+folderLabelColor",
                     ),
-                R.string.sec_folder_interaction to listOf("folderSwipe"),
+                R.string.sec_folder_interaction to listOf("folderSwipe", "folderEmpty"),
                 R.string.sec_advanced to listOf("folderClip", "folderFirstBig", "folderScroll"),
             ),
         SEARCH_GROUP to

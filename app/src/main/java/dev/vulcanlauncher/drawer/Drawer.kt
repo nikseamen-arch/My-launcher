@@ -2566,12 +2566,12 @@ class Drawer(private val a: MainActivity) {
                 return@later
             }
             a.saveGroups(
-                all.mapNotNull { g ->
+                all.map { g ->
                     when {
                         g.type != GroupType.FOLDER -> g
                         g.name == into?.name -> if (app.key in g.apps) g else g.copy(apps = g.apps + app.key)
-                        // A folder left empty goes, as from its menu.
-                        g.name == from -> g.copy(apps = g.apps - app.key).takeIf { it.apps.isNotEmpty() }
+                        // A folder left empty asks whether to go, as from its menu.
+                        g.name == from -> g.copy(apps = g.apps - app.key)
                         else -> g
                     }
                 },
@@ -2579,6 +2579,7 @@ class Drawer(private val a: MainActivity) {
             if (into != null) a.toast(R.string.added_to_folder, into.name)
             else from?.let { a.toast(R.string.removed_from_folder, it) }
             refresh()
+            from?.let { a.later { a.afterLayout(a.root) { askIfEmpty(it) } } }
         }
     }
 
@@ -2672,6 +2673,43 @@ class Drawer(private val a: MainActivity) {
         }
     }
 
+    private fun folderNamed(name: String) = groups().firstOrNull { it.name == name && it.type == GroupType.FOLDER }
+
+    /** Nothing in it but uninstalled apps; one with hidden apps isn't empty. */
+    private fun isEmptyFolder(g: Group) = g.apps.none { a.repo.app(it) != null }
+
+    private fun deleteFolder(name: String) =
+        a.saveGroups(groups().filterNot { it.name == name && it.type == GroupType.FOLDER })
+
+    /**
+     * Folder [name] just lost an app: left empty, it asks whether to go, in its own window (which offers Delete) or in
+     * a dialog, as Settings › Folders says. Closing either keeps it.
+     */
+    internal fun askIfEmpty(name: String) {
+        val g = folderNamed(name)?.takeIf(::isEmptyFolder) ?: return
+        if (!visible) return
+        val open = a.overlay?.kind == OverlayKind.FOLDER
+        if (a.looks.str("folderEmpty") != "dialog") {
+            if (!open) openGroup(g, folderTile(name))
+            return
+        }
+        if (open) a.closeOverlay()
+        val d =
+            a.dialog()
+                .setTitle(a.getString(R.string.folder_empty_title, g.name))
+                .setMessage(R.string.folder_empty_ask)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    // Only if nothing was put in it meanwhile.
+                    if (folderNamed(g.name)?.let(::isEmptyFolder) == true) deleteFolder(g.name)
+                }
+                .setNegativeButton(R.string.folder_keep, null)
+                .show()
+        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(a.m3.error)
+    }
+
+    private fun folderTile(name: String) =
+        folderTiles.entries.firstOrNull { it.value.name == name && it.key.isAttachedToWindow }?.key
+
     /** Opens drawer folder [shown] out of its tile [v]. [still]: at once, over the one just closed. */
     private fun openGroup(shown: Group, v: View?, still: Boolean = false) {
         var group = shown
@@ -2681,9 +2719,8 @@ class Drawer(private val a: MainActivity) {
         fun now() = groups().firstOrNull { it.name == group.name && it.type == GroupType.FOLDER }
         fun reopen() {
             a.closeOverlay(animate = false)
-            val live = now()?.takeIf { folderApps(it).isNotEmpty() } ?: return
-            val tile = folderTiles.entries.firstOrNull { it.value.name == live.name && it.key.isAttachedToWindow }?.key
-            openGroup(live, tile, still = true)
+            val live = now() ?: return
+            openGroup(live, folderTile(live.name), still = true)
         }
         a.openFolderWindow(
             group.name,
@@ -2721,7 +2758,11 @@ class Drawer(private val a: MainActivity) {
                         a.pickFolderApps(group.name, (now() ?: group).apps, where) { chosen ->
                             a.closeOverlay(animate = false) // it saves a name typed meanwhile
                             a.saveGroups(filledFolder(groups(), group.name, chosen))
-                            a.later { a.afterLayout(a.root) { reopen() } }
+                            a.later {
+                                a.afterLayout(a.root) {
+                                    if (now()?.let(::isEmptyFolder) == true) askIfEmpty(group.name) else reopen()
+                                }
+                            }
                         }
                     },
                     reopen = ::reopen,
@@ -2747,17 +2788,22 @@ class Drawer(private val a: MainActivity) {
                         }
                         put
                     },
+                    remove = {
+                        if (now()?.let(::isEmptyFolder) != true) null
+                        else
+                            ({
+                                a.closeOverlay(animate = false) // it saves a name typed meanwhile
+                                if (now()?.let(::isEmptyFolder) == true) deleteFolder(group.name)
+                            })
+                    },
                 ),
             reload = {
-                // None of its apps left (all uninstalled or hidden): it closes, as a home folder does, not an empty
-                // window.
-                now()
-                    ?.let {
-                        group = it
-                        apps = folderApps(it)
-                        folderItems(apps)
-                    }
-                    ?.takeIf { it.isNotEmpty() }
+                // None of its apps left: its window says so, and closes only when the folder itself is gone.
+                now()?.let {
+                    group = it
+                    apps = folderApps(it)
+                    folderItems(apps)
+                }
             },
             still = still,
         ) { i, item ->

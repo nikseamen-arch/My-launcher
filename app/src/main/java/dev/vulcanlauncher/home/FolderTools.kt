@@ -51,9 +51,15 @@ import dev.vulcanlauncher.ui.text
 
 /**
  * An open folder's buttons: [add] picks its apps, [reopen] shows it again at once after its look changed. [arrange]
- * notes the order its apps have now and gives back what puts them in another, or in that one again.
+ * notes the order its apps have now and gives back what puts them in another, or in that one again. [remove], for a
+ * folder that may stay empty (the drawer's): gives what deletes it, or null while it still holds an app that is hidden.
  */
-class FolderTools(val add: () -> Unit, val reopen: () -> Unit, val arrange: () -> (FolderOrder) -> Unit)
+class FolderTools(
+    val add: () -> Unit,
+    val reopen: () -> Unit,
+    val arrange: () -> (FolderOrder) -> Unit,
+    val remove: (() -> (() -> Unit)?)? = null,
+)
 
 /** What a folder's apps can be put in order by, once: OWN is the order they had before. */
 enum class FolderOrder {
